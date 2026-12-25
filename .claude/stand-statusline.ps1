@@ -150,40 +150,44 @@ if ($now - $last -ge 10) {
 }
 
 $E = [char]27
-$dot = " $E[2m$([char]0xB7)$E[0m "
 $de = [Globalization.CultureInfo]::GetCultureInfo('de-DE')
-function farbe($used) { if ($used -ge 90) { 31 } elseif ($used -ge 70) { 33 } else { 32 } }
-function kurz($n) { if ($n -ge 1e6) { ($n / 1e6).ToString('0.0', $de) + 'M' } elseif ($n -ge 1e3) { "$([math]::Round($n / 1e3))k" } else { "$n" } }
+
+# Same colours and tile glyphs as spanani-prompt.ps1
+$lila = '153;85;231'; $hell = '183;140;255'; $orange = '217;119;87'; $rot = '235;80;80'
+$grau = '110;100;125'; $kachel = '42;34;51'; $dunkel = '24;18;30'
+$matt = '156;145;175'; $leer = '78;65;97'  # labels and empty bar, readable on the dark tile
+$capL = [char]0xE0B6; $capR = [char]0xE0B4; $pfeil = [char]0xE0B0
+function fg($c) { "$E[38;2;${c}m" }
+function bg($c) { "$E[48;2;${c}m" }
+function farbe($used) { if ($used -ge 90) { $rot } elseif ($used -ge 70) { $orange } else { $hell } }
 function bis($at) {
   $t = [TimeSpan]::FromSeconds([math]::Max(0, [long]$at - $now))
   if ($t.Days) { "$($t.Days)d$($t.Hours)h" } elseif ($t.Hours) { "$($t.Hours)h$($t.Minutes.ToString('00'))m" } else { "$($t.Minutes)m" }
 }
 
-$l1 = @("$E[1m$($d.model.display_name)$E[0m")
+# Dark tile: context and limits. Every fact is drawn here and nowhere else (the hud mod draws none of them).
+$werte = @()
 $ctx = $d.context_window.used_percentage
 if ($null -ne $ctx) {
-  $full = [math]::Min(6, [math]::Round($ctx / 100 * 6))
-  $l1 += "Kontext $([math]::Round($ctx))% $E[$(farbe $ctx)m$([string][char]0x2588 * $full)$E[2m$([string][char]0x2591 * (6 - $full))$E[0m"
+  $full = [int][math]::Max(0, [math]::Min(8, [math]::Ceiling($ctx / 100 * 8)))
+  $werte += "$(fg $matt)Kontext $(fg (farbe $ctx))$([string][char]0x2588 * $full)$(fg $leer)$([string][char]0x2588 * (8 - $full)) $(fg (farbe $ctx))$([math]::Round($ctx))%"
 }
-if ($in -or $out) { $l1 += "$(kurz $in)$([char]0x2191) $(kurz $out)$([char]0x2193)" }
-if ($cost) { $l1 += "$($cost.ToString('0.00', $de)) `$" }
-if ($d.cost.total_duration_ms) {
-  $t = [TimeSpan]::FromMilliseconds($d.cost.total_duration_ms)
-  $l1 += if ($t.TotalHours -ge 1) { "$([math]::Floor($t.TotalHours))h$($t.Minutes.ToString('00'))m" } else { "$($t.Minutes)m$($t.Seconds.ToString('00'))s" }
-}
-if ($d.cost.total_lines_added -or $d.cost.total_lines_removed) { $l1 += "$E[32m+$($d.cost.total_lines_added)$E[0m $E[31m$([char]0x2212)$($d.cost.total_lines_removed)$E[0m" }
-$pc = $d.prompt_cache
-if ($null -ne $pc.hit_ratio) {
-  # Claude Code re-runs the status line when a warm cache reaches expires_at, so "kalt" shows up on time.
-  $state = if ($pc.warm -and [long]$pc.expires_at -gt $now) { "$E[33mwarm$E[0m $E[2m$(bis $pc.expires_at)$E[0m" } else { "$E[36mkalt$E[0m" }
-  $l1 += "Cache $([math]::Round($pc.hit_ratio * 100))% $state"
-}
-
-$l2 = @()
 foreach ($x in @(@('5h', $d.rate_limits.five_hour), @('Woche', $d.rate_limits.seven_day))) {
   if ($null -eq $x[1].used_percentage) { continue }
   $p = [math]::Round($x[1].used_percentage)
-  $l2 += "$E[2m$($x[0])$E[0m $E[1;$(farbe $p)m$p%$E[0m $E[2m$([char]0x21BB)$(bis $x[1].resets_at)$E[0m"
+  $werte += "$(fg $matt)$($x[0]) $(fg (farbe $p))$p% $(fg $matt)$([char]0x21BB) $(bis $x[1].resets_at)"
 }
-Write-Output ($l1 -join $dot)
-if ($l2) { Write-Output ($l2 -join $dot) }
+
+# Plain text after the tiles
+$rest = @()
+$pc = $d.prompt_cache
+# Claude Code re-runs the status line when a warm cache reaches expires_at, so "kalt" shows up on time.
+if ($null -ne $pc.hit_ratio -and -not ($pc.warm -and [long]$pc.expires_at -gt $now)) { $rest += "$(fg $orange)Cache kalt" }
+if ($cost) { $rest += "$(fg $grau)$($cost.ToString('0.00', $de)) `$" }
+
+# The leading reset lifts the dim style Claude Code puts on the whole line.
+$zeile = "$E[0m$(fg $lila)$capL$(bg $lila)$(fg $dunkel)$E[1m $([char]0x273B) $($d.model.display_name) $E[22m"
+if ($werte) { $zeile += "$(fg $lila)$(bg $kachel)$pfeil $($werte -join '   ') $E[0m$(fg $kachel)$capR" }
+else { $zeile += "$E[0m$(fg $lila)$capR" }
+if ($rest) { $zeile += "  $($rest -join "$(fg $grau) $([char]0xB7) ")" }
+Write-Output "$zeile$E[0m"

@@ -33,21 +33,18 @@ export function render(root, ctx, params = {}) {
       ? ctx.FLAGS
       : ctx.FLAGS.filter(f => f.k === activeContinent);
 
-    const totalFiltered = filteredFlags.length;
-    const stepMs = totalFiltered > 1 ? Math.min(8, 600 / totalFiltered) : 0;
-
     root.innerHTML = `
       <div class="wall-screen">
         <header class="quiz-top-bar">
-          <button class="btn-icon" id="wall-back" aria-label="${ctx.t('back')}">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button class="btn-icon" id="wall-back" type="button" aria-label="${ctx.t('back')}">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
               <path d="M19 12H5M12 19l-7-7 7-7"/>
             </svg>
           </button>
           <div class="quiz-top-center">
             <span>${ctx.t('mode_wall')}</span>
           </div>
-          <div style="width: 48px;"></div>
+          <div class="quiz-top-right"></div>
         </header>
 
         <div class="wall-header-info">
@@ -80,17 +77,14 @@ export function render(root, ctx, params = {}) {
           </div>
         </div>
 
-        <div class="wall-grid" role="region" aria-label="${ctx.t('mode_wall')}" style="--step: ${stepMs}ms;">
-          ${filteredFlags.map((f, i) => {
+        <div class="wall-grid" role="region" aria-label="${ctx.t('mode_wall')}">
+          ${filteredFlags.map(f => {
             const box = ctx.store.boxOf(f.c);
-            const boxColor = box > 0 ? `var(--box${box})` : 'var(--line)';
             const boxLabel = box > 0 ? ctx.t('box_n', { n: box }) : `${ctx.t('box_n', { n: 0 })}, ${ctx.t('not_seen_yet')}`;
             const tileAria = `${flagName(ctx.lang, f)}, ${boxLabel}`;
-            const delayMs = Math.round(i * stepMs);
 
             return `
-              <button class="wall-tile" data-code="${escapeHtml(f.c)}" type="button"
-                      style="border-bottom: 3px solid ${boxColor}; --i: ${i}; --delay: ${delayMs}ms;"
+              <button class="wall-tile" data-code="${escapeHtml(f.c)}" data-box="${box}" type="button"
                       aria-label="${escapeHtml(tileAria)}">
                 <img src="/flags/svg/${encodeURIComponent(f.c)}.svg" alt="" class="wall-tile-img" loading="lazy" decoding="async" />
               </button>
@@ -167,9 +161,9 @@ export function render(root, ctx, params = {}) {
       <div class="sheet-backdrop" id="sheet-backdrop"></div>
       <div class="bottom-sheet" id="bottom-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
         <div class="sheet-header">
-          <div class="sheet-handle-bar" aria-hidden="true"></div>
-          <button class="btn-icon sheet-close-btn" id="sheet-close" aria-label="${ctx.t('close')}">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <span class="sheet-header-label">${escapeHtml(contName(ctx.lang, flag.k))}</span>
+          <button class="btn-icon sheet-close-btn" id="sheet-close" type="button" aria-label="${ctx.t('close')}">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
               <line x1="18" y1="6" x2="6" y2="18"></line>
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
@@ -185,7 +179,6 @@ export function render(root, ctx, params = {}) {
             <h3 class="sheet-title" id="sheet-title">${escapeHtml(flagName(ctx.lang, flag))}</h3>
             <div class="sheet-names-sub">
               <span class="sheet-lang-name">EN: ${escapeHtml(flag.en)}</span>
-              <span class="sheet-sep">·</span>
               <span class="sheet-lang-name">DE: ${escapeHtml(flag.de)}</span>
             </div>
           </div>

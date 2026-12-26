@@ -5,8 +5,8 @@
   "start_url": "/flags/",
   "scope": "/flags/",
   "display": "standalone",
-  "background_color": "#100e17",
-  "theme_color": "#100e17",
+  "background_color": "#ffffff",
+  "theme_color": "#8a3fe0",
   "icons": [
     {
       "src": "/flags/icon-192.png",

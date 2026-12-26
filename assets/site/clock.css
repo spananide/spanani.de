@@ -1,0 +1,459 @@
+/* Clock poster */
+.clock-poster {
+  height: 100svh;
+  min-height: 560px;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+@media (orientation: landscape) and (max-height: 560px) {
+  .clock-poster {
+    min-height: 300px;
+  }
+}
+
+.clock-stage {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.clock-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  padding: max(12px, env(safe-area-inset-top)) max(var(--pad-x), env(safe-area-inset-right)) 8px max(var(--pad-x), env(safe-area-inset-left));
+  color: var(--field-ink);
+}
+
+.clock-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.clock-noscript {
+  position: absolute;
+  left: max(var(--pad-x), env(safe-area-inset-left));
+  right: max(var(--pad-x), env(safe-area-inset-right));
+  bottom: 24px;
+  margin: 0;
+  font-size: clamp(18px, 3vw, 26px);
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.clock-foot {
+  flex: 0 0 auto;
+  min-height: 104px;
+  background: var(--rest-bg);
+  color: var(--rest-ink);
+  padding: 10px max(var(--pad-x), env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(var(--pad-x), env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+}
+
+.clock-foot-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.clock-date {
+  margin: 0;
+  min-width: 0;
+  font-size: clamp(13px, 2.2vw, 16px);
+  line-height: 1.25;
+}
+
+.clock-foot-right {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.clock-ms-canvas {
+  display: block;
+  width: 58px;
+  height: 22px;
+  flex: 0 0 auto;
+}
+
+.clock-ms-canvas[hidden] {
+  display: none;
+}
+
+.clock-hands-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  color: currentColor;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 6px 4px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.clock-drift {
+  margin: 0;
+  font-size: clamp(16px, 2.6vw, 22px);
+  font-weight: 700;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 820px) {
+  .clock-foot {
+    min-height: 96px;
+    padding: 12px max(var(--pad-x), env(safe-area-inset-right)) 14px max(var(--pad-x), env(safe-area-inset-left));
+  }
+
+  .clock-foot-right {
+    gap: 14px;
+  }
+
+  .clock-hands-btn {
+    font-size: 16px;
+  }
+}
+
+/* Clock bands */
+.clock-bands .band-content {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 20px;
+}
+
+.cw-canvas-wrap {
+  width: 100%;
+  height: clamp(84px, 16vw, 160px);
+}
+
+.cw-digits-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cw-actions,
+.cw-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.cw-btn-sec {
+  background: transparent;
+  color: currentColor;
+  border-color: currentColor;
+}
+
+.cw-btn-sec[hidden],
+.band-open-btn[hidden] {
+  display: none;
+}
+
+/* Stopwatch laps */
+.cw-laps {
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+}
+
+.cw-laps:empty {
+  display: none;
+}
+
+.cw-lap-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cw-lap-row:last-child {
+  border-bottom: 0;
+}
+
+.cw-lap-val {
+  font-weight: 700;
+}
+
+/* Timer inputs */
+.cw-timer-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 12px 20px;
+  font-family: "Anybody", system-ui, sans-serif;
+  font-size: clamp(28px, 6vw, 52px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.cw-timer-inputs[hidden],
+.cw-presets[hidden] {
+  display: none;
+}
+
+.cw-ti-group {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.cw-ti-input {
+  appearance: textfield;
+  width: 2.5ch;
+  min-width: 44px;
+  min-height: 44px;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid currentColor;
+  border-radius: 0;
+  padding: 0;
+  text-align: center;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.cw-ti-input::-webkit-inner-spin-button,
+.cw-ti-input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.cw-timer-done {
+  margin: 0;
+  font-family: "Anybody", system-ui, sans-serif;
+  font-size: clamp(24px, 4vw, 36px);
+  font-weight: 800;
+}
+
+.cw-timer-done[hidden] {
+  display: none;
+}
+
+/* World list */
+.cw-world-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.cw-world-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.cw-world-row:last-child {
+  border-bottom: 0;
+}
+
+.cw-world-row--here {
+  border-bottom-width: 3px;
+}
+
+.cw-world-city {
+  font-family: "Anybody", system-ui, sans-serif;
+  font-size: clamp(22px, 4.5vw, 38px);
+  font-weight: 700;
+  font-variation-settings: "wdth" 95;
+  line-height: 1.05;
+  min-width: 0;
+}
+
+.cw-world-right {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  flex: 0 0 auto;
+  text-align: right;
+}
+
+.cw-world-day {
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.cw-world-time {
+  font-family: "Anybody", system-ui, sans-serif;
+  font-size: clamp(22px, 4.5vw, 38px);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+
+/* Globe */
+.cw-globe-wrap {
+  width: 100%;
+  max-width: 640px;
+  aspect-ratio: 1 / 1;
+  position: relative;
+  cursor: grab;
+  touch-action: none;
+}
+
+.cw-globe-wrap:active {
+  cursor: grabbing;
+}
+
+.cw-globe-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Place */
+.cw-place-info {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cw-place-name {
+  margin: 0;
+  font-family: "Anybody", system-ui, sans-serif;
+  font-size: clamp(24px, 4.5vw, 38px);
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.cw-place-zone,
+.cw-place-src,
+.cw-place-hint {
+  margin: 0;
+  font-size: 16px;
+}
+
+.cw-place-hint[hidden] {
+  display: none;
+}
+
+.cw-place-select {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  max-width: 360px;
+  width: 100%;
+}
+
+.cw-field-label {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cw-select {
+  width: 100%;
+  min-height: 44px;
+  appearance: none;
+  padding: 8px 40px 8px 12px;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12' fill='none' stroke='%239a5be6' stroke-width='4'%3E%3Cpath d='m2 2 8 8 8-8'/%3E%3C/svg%3E") no-repeat right 12px center / 18px auto;
+  color: currentColor;
+  border: 2px solid currentColor;
+  border-radius: 0;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.cw-select option,
+.cw-select optgroup {
+  background: var(--rest-bg);
+  color: var(--rest-ink);
+}
+
+/* Display */
+.cw-checks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.cw-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 18px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.cw-check input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: currentColor;
+  cursor: pointer;
+}
+
+/* Data */
+.cw-data-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.cw-data-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 10px 0;
+  border-bottom: 2px solid color-mix(in srgb, currentColor 22%, transparent);
+}
+
+.cw-data-row:last-child {
+  border-bottom: 0;
+}
+
+.cw-data-row dt {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.cw-data-row dd {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.cw-copy-btn {
+  appearance: none;
+  background: transparent;
+  color: currentColor;
+  border: 2px solid currentColor;
+  border-radius: 0;
+  min-height: 44px;
+  padding: 6px 12px;
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}

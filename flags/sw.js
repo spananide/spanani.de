@@ -1,4 +1,4 @@
-const CACHE = 'flags-v1';
+const CACHE = 'flags-v2';
 const ASSETS = [
   '/flags/',
   '/flags/index.html',
@@ -15,7 +15,9 @@ const ASSETS = [
   '/flags/icon.svg',
   '/flags/icon-180.png',
   '/flags/icon-192.png',
-  '/flags/icon-512.png'
+  '/flags/icon-512.png',
+  '/assets/site/fonts/anybody-var.woff2',
+  '/assets/site/fonts/atkinson-next-var.woff2'
 ];
 
 self.addEventListener('install', (event) => {
@@ -57,7 +59,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.startsWith('/flags/svg/') || url.pathname.startsWith('/assets/fonts/')) {
+  if (url.pathname.startsWith('/flags/svg/') || url.pathname.startsWith('/assets/site/fonts/') || url.pathname.startsWith('/assets/fonts/')) {
     event.respondWith(
       caches.match(request).then((hit) => {
         if (hit) return hit;

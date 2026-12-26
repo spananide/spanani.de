@@ -10,7 +10,7 @@ Static site (plain HTML, CSS, vanilla JS, no build step) on GitHub Pages from `m
 
 ## Languages, tools and third parties
 
-- `/`, `/projects`, `/services` and `/contact` have German twins at `/de/`, `/de/projekte/`, `/de/leistungen/`, `/de/kontakt/`. Any copy change goes into both. German marketing copy says "du"; the legal pages stay "Sie". Each pair links the other via `hreflang` alternates and a language link at the end of the nav.
+- `/`, `/projects`, `/services`, `/contact` and `/clock` have German twins at `/de/`, `/de/projekte/`, `/de/leistungen/`, `/de/kontakt/`, `/de/uhr/`. Any copy change goes into both. German marketing copy says "du"; the legal pages stay "Sie". Each pair links the other via `hreflang` alternates and a language link at the end of the nav.
 - `/tools/` (timestamp, permissions, embed, MOTD) is English only and runs client-side. Each tool page keeps its script inline. The Discord embed preview and the Minecraft MOTD preview use Discord's and Minecraft's own colors as page tokens: that's their job, not a site color.
 - `site.js` picks German UI strings when `<html lang="de">`. The Discord status (`[data-discord-status]`) uses Lanyard and stays hidden unless the account is in discord.gg/lanyard.
 - `/changelog/` (English only, linked from every footer) lists visible changes, newest first, grouped by month. Add an entry with each change a visitor can see. Big visual changes get a 1280x800 screenshot (WebP in `assets/img/changelog/`, `.change-shots`, one or two per entry). Never mention the private apps, hidden features or Daumenduell's assist there.
@@ -18,46 +18,17 @@ Static site (plain HTML, CSS, vanilla JS, no build step) on GitHub Pages from `m
 
 ## Design rules
 
-Direction: **Blockwerk** (since 2026-11-17). Deep violet ground, an isometric block grid as page texture, and "block" surfaces: panels with a hard solid offset shadow (`--block-edge`, `--block-depth`) like an extruded voxel. It comes from the 3D brand banner (`~/spananio-brand`, `render3d.py hero` renders `assets/img/hero/hero.webp`). Blocks fit the Minecraft and Discord audience. A site-wide command palette (Ctrl+K, `/`, the nav Search button) is the navigation signature.
+Direction: **Plakat** (since 2026-12-26). Poster type that fills the width, flat violet areas, square corners. No cards, shadows, gradients, glow, blur, capitals for labels, monospace labels, middle dots or em dashes.
 
-All tokens live once in `assets/css/design-system.css` `:root` (dark) and its `prefers-color-scheme: light` block. Never hardcode colors, sizes or radii in pages. `/clock`, `/pausenklau`, `/rust` and `/tennis` inherit the same token names, so keep the names stable; change values only.
+**These pages are generated. Never edit them here:** `/`, `/projects`, `/services`, `/contact`, their German twins, `/clock`, `/de/uhr`, `/rust`, `/tennis`, `/pausenklau/index.html`, `/tools/*`, `/changelog`, `/bot/*`, `/impressum`, `/datenschutz`, `404.html`, `/flags`, `assets/site/`, `assets/img/og/`. Source: private repo `spanani-redesign`, branch `web`: words in `site/content.mjs`, app pages in `site/pages/*.html`, clock in `site/clock.mjs` + `site/src/clock.*`, flags in `site/flags/`. Then `node site/build.mjs && node site/check.mjs` and copy `dist/` over this repo. Browser tests are in its `tools/`.
 
-### Color
-| Token | Dark | Light | Job |
-|---|---|---|---|
-| `--paper` | `#0f0a18` | `#efe9fa` | page ground |
-| `--paper-raised` | `#1a1228` | `#ffffff` | block surfaces |
-| `--block-edge` | `#2b1656` | `#c6b2ec` | the solid extrusion shadow |
-| `--ink` | `#f0ecf9` | `#1a1230` | text |
-| `--ink-soft` / `--ink-faint` | `#b3a9c8` / `#9489ab` | `#52486b` / `#605775` | secondary text (all AA) |
-| `--brand` | `#9955e7` | `#9955e7` | logo, current nav underline. Graphics only, never body text |
-| `--accent` | `#b892f2` | `#5f17b5` | links, primary buttons, focus ring |
-
-Gradients and glow are allowed only on the brand mark, the hero and primary buttons. The hero image is dark in both themes, so `.hero` re-declares dark tokens.
-
-### Type
-- `--font-display` Bricolage Grotesque, big and heavy: h1/h2 weight 800, letter-spacing about -0.035em, `--fs-hero` up to 120px, `--fs-display` up to 96px.
-- `--font-sans` Atkinson Hyperlegible Next (body and UI). `--font-mono` Atkinson Hyperlegible Mono for command names, handles, addresses, times, badges and filters. `--font-numeric` Fraunces only for the `/clock` digits.
-- Sentence case everywhere. No em dashes in copy.
-- Fonts are self-hosted in `assets/fonts` (GDPR; no Google Fonts requests), `font-display: optional`.
-
-### Shape and hierarchy
-- Main content units (`.block`, `.tile`, `.project`, `.service`, `.principle`, `.handle`, modals) are blocks: raised surface, 1px border, small radius (4 to 8px), hard offset shadow. Linked blocks lift 2px on hover and press flat on `:active`. Buttons press down the same way.
-- Page structure outside blocks stays flat, separated by 1px `--line` rules.
-- Projects and "what I build" use `.tiles`/`.blocks` grids with `.badge` (Live, Open source, Paused). The projects page filters with `data-filter` buttons (`assets/js/projects.js`); tiles carry `data-cats`.
-- Palette data is one `ITEMS` array in `assets/js/site.js` (EN and DE labels); add every new page, tool or project there.
-- Contact: `workers/contact-api` (Turnstile + Discord webhook), fallback is the copy/mail composer. The Turnstile site key and endpoint sit on the `<form data-brief>` in `contact/` and `de/kontakt/`.
-
-### Tool pages
-- `/rust` and `/tennis` load `design-system.css` and `site.js` and use the shared nav and footer. Their own `:root` tokens (`--bg`, `--text`, `--card`, …) only map onto the shared tokens; never give them literal colors again. Exceptions with a job: Rust's sulfur/warning colors, the visitor-chosen `--ac` accent (default brand `#9955e7`), and Tennis's `--opp` orange for the opponent (`--you` is the site accent).
+- Color: violet `#8a3fe0`, lavender `#cdb4f5`, deep `#2b0f52`; dark mode swaps their jobs through `light-dark()`.
+- Type: Anybody (variable width, headlines and big numbers), Atkinson Hyperlegible Next (text). Self-hosted in `assets/site/fonts`, no Google Fonts requests.
+- Never size anything by measuring text in a script: some iPhones report wrong widths. Word widths are known at build time.
+- Nothing may stay hidden while a script or stylesheet is missing. Everything respects `prefers-reduced-motion`.
+- `/pausenklau`: after a change to its page run `node pausenklau/check.mjs`; bump the cache name in `pausenklau/sw.js` when that file changes. `/clock`: `node clock/check.mjs`. `/flags`: bump `sw.js`, run `node flags/check.mjs && node --test flags/engine.test.mjs`.
+- `assets/css/design-system.css`, `assets/js/` and `assets/fonts/` are the old look; only `/bwinf` (css) and `/party` (fonts) still need them.
 - `/party` (Daumenduell) is a standalone game app, not a site page: no site nav, no `design-system.css`, dark only, louder on purpose but flat: bright solid player colors, app-icon game tiles, confetti, shake, sound, vibration; no glows, no gradients, no text shadows. Its tokens live once in the page `:root`: `--bg`/`--surface`, player colors `--p1`…`--p4` with `--p1-deep`…`--p4-deep` zone grounds (lila, orange, türkis, gelb; they also are the Farbfalle word colors, keep names and order), `--c-*` category colors, `--go`/`--run`/`--stop`. It keeps Impressum and Datenschutz links on its home screen and is an installable PWA (`manifest.webmanifest`, `sw.js`; bump the cache name in `sw.js` when cached files change). The game arena is fullscreen; top zones are rotated 180° in portrait so players across the table can read them. Player 1 has a hidden assist (`S.edge`, `g.edge(p)`, `g.tell()`): every new game needs a subtle hook for it, and it must never show up in the UI, copy or docs beyond this line. One-button input only: a tap (or hold, for Mutprobe) in the zone or Q/P/C/M. Every game lists the player counts it makes sense for in `players`; check new games against 1, 2, 3 and 4 players, give each round an end (time cap or elimination) and never award points when everyone scored zero.
-- `/flags` is a standalone PWA app like `/party` (own tokens in `flags/style.css`, dark only, flat), data generated by `flags/gen-data.mjs`, bump `sw.js` cache name when cached files change, run `node flags/check.mjs && node --test flags/engine.test.mjs` after touching data/engine.
-- `/clock` has its own Blockwerk stage in its page `<style>` (digits as blocks on the hero image, dark tokens re-declared in `.clock-hero`); its script stays inline and relies on the element ids, so restyle freely but keep the ids.
-- `/clock` keeps its script inline. Run `node clock/check.mjs` after touching its time parsing, drift text or land data. `LAND_BITS` is Natural Earth 1:50m land (npm `world-atlas`): one bit per point of the grid in `decodeLand()`, tested with `geoContains` from `d3-geo`.
-
-### Motion
-- Hero entrance and blocks rising in staggered order (`.rise`, `--i`, under 600ms), buttons and blocks pressing down.
-- No scroll reveals, no parallax. Everything respects `prefers-reduced-motion`.
 
 ### Copy
 - Plain, specific, first person. Buttons say exactly what happens: "Open in Discord" is the main action everywhere (links to discord.com/users/723110232263491635); "Copy Discord handle" is only a secondary option next to the visible @spanani. Also "Email about a bot", "Open the clock".

@@ -1,246 +1,193 @@
 <!DOCTYPE html>
 <html lang="de">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Websites, Discord-Bots und Minecraft-Mods — spanani</title>
-  <meta name="description" content="spanani, Softwareentwickler. Ich baue Websites, Discord-Bots, Minecraft-Mods, Server-Setups und eigene Tools, geplant, geschrieben und betrieben von einem Entwickler.">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#8a3fe0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#2b0f52" media="(prefers-color-scheme: dark)">
+  <title>spanani: Websites, Bots und Mods</title>
+  <meta name="description" content="Ich baue Websites, Discord-Bots und Minecraft-Mods. Schau dir meine Projekte an, probier sie direkt aus und frag dein eigenes an.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://spanani.de/de/">
   <link rel="alternate" hreflang="en" href="https://spanani.de/">
   <link rel="alternate" hreflang="de" href="https://spanani.de/de/">
   <link rel="alternate" hreflang="x-default" href="https://spanani.de/">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="spanani">
+  <meta property="og:title" content="spanani: Websites, Bots und Mods">
+  <meta property="og:description" content="Ich baue Websites, Discord-Bots und Minecraft-Mods. Schau dir meine Projekte an, probier sie direkt aus und frag dein eigenes an.">
   <meta property="og:url" content="https://spanani.de/de/">
-  <meta property="og:title" content="Websites, Discord-Bots und Minecraft-Mods — spanani">
-  <meta property="og:description" content="spanani, Softwareentwickler. Ich baue Websites, Discord-Bots, Minecraft-Mods, Server-Setups und eigene Tools, geplant, geschrieben und betrieben von einem Entwickler.">
+  <meta property="og:type" content="website">
   <meta property="og:image" content="https://spanani.de/assets/img/og/default.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="spanani: websites, Discord bots and Minecraft mods">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#efe9fa" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#0f0a18" media="(prefers-color-scheme: dark)">
-  <link rel="preload" as="image" href="/assets/img/hero/hero.webp">
-  <meta name="author" content="spanani">
-
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-
-  <link rel="preload" href="/assets/fonts/bricolage-grotesque-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/atkinson-next-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/atkinson-mono-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/design-system.css">
-
-  <script>
-    if (window.location.pathname.endsWith('/index.html')) {
-      const cleanPath = window.location.pathname.replace(/index\.html$/, '');
-      window.history.replaceState(null, '', cleanPath + window.location.search + window.location.hash);
-    }
-  </script>
-
-  <script src="/assets/js/site.js" defer></script>
+  <link rel="preload" href="/assets/site/fonts/anybody-var.woff2?v=041c6756" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site/site.css?v=2c558738">
+  <link rel="stylesheet" href="/assets/site/demos.css?v=67e0d4fe">
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"spanani","url":"https://spanani.de/","sameAs":["https://github.com/spananide"]}</script>
+  <script defer src="/assets/site/logo3d.js?v=4951f86f"></script>
+  <script defer src="/assets/site/digits.js?v=4276000a"></script>
+  <script defer src="/assets/site/demos.js?v=903a676f"></script>
+  <script defer src="/assets/site/request.js?v=71cbecad"></script>
+  <script defer src="/assets/site/site.js?v=6f8a2339"></script>
+  <script defer src="/assets/site/motion.js?v=07cf36a9"></script>
 </head>
 <body>
-
   <a class="skip-link" href="#main">Zum Inhalt springen</a>
 
-  <header class="site-nav">
-    <div class="nav-inner">
-      <a href="/de/" class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g transform="translate(3.4,3.7) scale(0.065)"><path fill="var(--brand)" fill-rule="evenodd" d="M 1 85.550 L 1 170.099 45.414 214.800 C 69.842 239.385, 90.098 259.768, 90.427 260.096 C 90.756 260.424, 81.124 270.774, 69.022 283.096 L 47.018 305.500 47.009 280.992 L 47 256.484 24 233.500 L 1 210.516 1 294.758 L 1 379 19.307 379 L 37.614 379 151.751 264.689 L 265.888 150.377 301.150 185.650 C 320.544 205.049, 336.206 221.134, 335.956 221.392 C 326.956 230.678, 284.700 273.491, 245.042 313.506 C 216.694 342.109, 190.474 368.659, 186.775 372.506 L 180.050 379.500 267.275 379.273 C 315.249 379.148, 362.038 379.035, 371.250 379.023 L 388 379 388 293.837 L 388 208.674 343.422 163.821 C 318.904 139.152, 298.992 118.563, 299.172 118.068 C 299.585 116.936, 340.785 75, 341.485 75 C 341.768 75, 342 85.628, 342 98.618 L 342 122.236 364.154 144.868 C 376.339 157.316, 386.689 167.650, 387.154 167.833 C 387.619 168.017, 388 130.554, 388 84.583 L 388 1 317.242 1 L 246.484 1 223.500 24 L 200.516 47 252.770 47 L 305.025 47 214.262 137.469 L 123.500 227.937 88.250 192.724 C 68.862 173.357, 53 157.237, 53 156.902 C 53 156.567, 86.862 122.187, 128.250 80.501 C 169.637 38.816, 204.088 3.875, 204.807 2.855 C 206.077 1.052, 203.240 1, 103.557 1 L 1 1 1 85.550 M 47.005 72.750 L 47.010 98.500 64.518 81 C 74.148 71.375, 85.430 59.788, 89.589 55.250 L 97.151 47 72.075 47 L 47 47 47.005 72.750 M 156.027 91.750 C 149.844 98.213, 132.798 115.538, 118.148 130.252 L 91.511 157.003 107.525 173.018 L 123.540 189.032 177.520 134.966 C 207.209 105.229, 231.687 80.697, 231.917 80.450 C 232.146 80.202, 217.694 80, 199.802 80 L 167.270 80 156.027 91.750 M 210.855 244.332 L 157.210 298.500 188.855 298.791 L 220.500 299.081 258.680 260.291 L 296.859 221.500 281.191 205.750 C 272.574 197.088, 265.293 190.037, 265.012 190.082 C 264.730 190.127, 240.360 214.539, 210.855 244.332 M 337.500 284.478 C 335.850 286.259, 324.379 297.905, 312.008 310.358 L 289.517 333 315.758 333 L 342 333 342 307 C 342 292.700, 341.663 281.054, 341.250 281.120 C 340.837 281.186, 339.150 282.697, 337.500 284.478 M 100.242 355.258 C 87.459 368.050, 77 378.737, 76.999 379.008 C 76.999 379.279, 91.511 379.383, 109.249 379.240 L 141.500 378.980 164.500 355.487 L 187.500 331.994 155.492 331.997 L 123.484 332 100.242 355.258"/></g></svg>spanani</a>
-      <nav class="nav-links" aria-label="Hauptnavigation">
-        <a class="nav-link" href="/de/projekte/">Projekte</a>
-        <a class="nav-link" href="/de/leistungen/">Für dich bauen</a>
-        <a class="nav-link" href="/tools/">Tools</a>
-        <a class="nav-link" href="/de/kontakt/">Kontakt</a>
-        <a class="nav-link" href="/" hreflang="en" lang="en">English</a>
+  <section class="field poster" aria-label="spanani">
+    <header class="topbar">
+      <a class="brand" href="/de/" aria-current="page">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(3.4,3.7) scale(0.065)"><path fill="currentColor" fill-rule="evenodd" d="M 1 85.550 L 1 170.099 45.414 214.800 C 69.842 239.385, 90.098 259.768, 90.427 260.096 C 90.756 260.424, 81.124 270.774, 69.022 283.096 L 47.018 305.500 47.009 280.992 L 47 256.484 24 233.500 L 1 210.516 1 294.758 L 1 379 19.307 379 L 37.614 379 151.751 264.689 L 265.888 150.377 301.150 185.650 C 320.544 205.049, 336.206 221.134, 335.956 221.392 C 326.956 230.678, 284.700 273.491, 245.042 313.506 C 216.694 342.109, 190.474 368.659, 186.775 372.506 L 180.050 379.500 267.275 379.273 C 315.249 379.148, 362.038 379.035, 371.250 379.023 L 388 379 388 293.837 L 388 208.674 343.422 163.821 C 318.904 139.152, 298.992 118.563, 299.172 118.068 C 299.585 116.936, 340.785 75, 341.485 75 C 341.768 75, 342 85.628, 342 98.618 L 342 122.236 364.154 144.868 C 376.339 157.316, 386.689 167.650, 387.154 167.833 C 387.619 168.017, 388 130.554, 388 84.583 L 388 1 317.242 1 L 246.484 1 223.500 24 L 200.516 47 252.770 47 L 305.025 47 214.262 137.469 L 123.500 227.937 88.250 192.724 C 68.862 173.357, 53 157.237, 53 156.902 C 53 156.567, 86.862 122.187, 128.250 80.501 C 169.637 38.816, 204.088 3.875, 204.807 2.855 C 206.077 1.052, 203.240 1, 103.557 1 L 1 1 1 85.550 M 47.005 72.750 L 47.010 98.500 64.518 81 C 74.148 71.375, 85.430 59.788, 89.589 55.250 L 97.151 47 72.075 47 L 47 47 47.005 72.750 M 156.027 91.750 C 149.844 98.213, 132.798 115.538, 118.148 130.252 L 91.511 157.003 107.525 173.018 L 123.540 189.032 177.520 134.966 C 207.209 105.229, 231.687 80.697, 231.917 80.450 C 232.146 80.202, 217.694 80, 199.802 80 L 167.270 80 156.027 91.750 M 210.855 244.332 L 157.210 298.500 188.855 298.791 L 220.500 299.081 258.680 260.291 L 296.859 221.500 281.191 205.750 C 272.574 197.088, 265.293 190.037, 265.012 190.082 C 264.730 190.127, 240.360 214.539, 210.855 244.332 M 337.500 284.478 C 335.850 286.259, 324.379 297.905, 312.008 310.358 L 289.517 333 315.758 333 L 342 333 342 307 C 342 292.700, 341.663 281.054, 341.250 281.120 C 340.837 281.186, 339.150 282.697, 337.500 284.478 M 100.242 355.258 C 87.459 368.050, 77 378.737, 76.999 379.008 C 76.999 379.279, 91.511 379.383, 109.249 379.240 L 141.500 378.980 164.500 355.487 L 187.500 331.994 155.492 331.997 L 123.484 332 100.242 355.258" /></g></svg>
+        <span>spanani</span>
+      </a>
+      <nav class="top-nav" aria-label="Navigation">
+        <a class="top-link" href="/de/projekte/">Projekte</a>
+        <a class="top-link top-link--services" href="/de/leistungen/">Leistungen</a>
+        <a class="top-link" href="#anfrage">Anfragen</a>
+        <a class="top-link top-link--lang" href="/" hreflang="en" lang="en" data-set-lang aria-label="English"><span class="lang-short" aria-hidden="true">EN</span><span class="lang-full">English</span></a>
       </nav>
-      <a class="time-pill" href="/clock/" aria-label="Aktuelle Uhrzeit in Berlin, Uhr öffnen"><span data-berlin-clock>--:--:--</span> Berlin</a>
-    </div>
-  </header>
+    </header>
 
-  <main id="main">
-
-    <section class="hero">
-      <img class="hero-bg" src="/assets/img/hero/hero.webp" width="1600" height="900" alt="" fetchpriority="high">
-      <div class="container hero-inner">
-        <p class="hero-eyebrow">Ich bin spanani, ein Entwickler, von Anfang bis Ende.</p>
-        <h1 style="--i:0">Websites. Bots. Mods.</h1>
-        <p class="lead" style="--i:1">Für Communities und kleine Teams, denen die fertigen Lösungen nicht mehr reichen. Ein Entwickler plant es, schreibt es und hält es am Laufen, von deiner ersten Nachricht bis zum letzten Fix.</p>
-        <div class="actions" style="--i:2">
-          <a class="btn btn-primary btn-lg" href="https://discord.com/users/723110232263491635" target="_blank" rel="noopener">In Discord öffnen</a>
-          <a class="btn btn-secondary btn-lg" href="/de/kontakt/#brief">Projekt starten</a>
-          <a class="btn btn-secondary btn-lg" href="mailto:webmaster@spanani.de?subject=Projektanfrage">Mail schreiben</a>
-        </div>
-        <button class="hero-search" type="button" data-palette-open style="--i:3"><span>Suchen oder springen…</span><kbd class="kbd">Ctrl K</kbd></button>
-        <p class="handle-line">Discord-Name <span class="handle-chip">@<span data-copy-target>spanani</span></span> <button class="btn btn-ghost btn-sm" type="button" data-copy="spanani" data-copy-message="Kopiert: „spanani“. Füg mich auf Discord hinzu.">Discord-Namen kopieren</button> <span class="discord-status" data-discord-status hidden><span class="dot-live"></span><span data-discord-status-text></span></span></p>
+    <main id="main" class="poster-main">
+      <div class="poster-fit" id="poster-fit">
+        <h1 class="poster-h1" id="poster-h1">
+          <span class="word-scroll"><span class="word-live"><span class="word-press"><a class="fit-line word-link" data-hero-line data-w0="2.6925" data-w1="8.0685" style="--em:2.8000;--wd:52.00;--i:0" href="/de/leistungen/#websites">Websites</a></span></span></span>
+        <span class="word-scroll"><span class="word-live"><span class="word-press"><a class="fit-line word-link" data-hero-line data-w0="1.2714" data-w1="4.0245" style="--em:1.9310;--wd:73.96;--i:1" href="/de/leistungen/#discord-bots">Bots</a></span></span></span>
+        <span class="word-scroll"><span class="word-live"><span class="word-press"><a class="fit-line word-link" data-hero-line data-w0="1.568" data-w1="4.5445" style="--em:1.9310;--wd:62.20;--i:2" href="/de/leistungen/#minecraft-mods">Mods</a></span></span></span>
+        </h1>
       </div>
-    </section>
 
-    <section class="section" id="build">
-      <div class="container">
-        <div class="section-intro">
-          <h2>Was ich baue</h2>
+      <div class="poster-foot">
+        <div class="actions">
+          <a class="btn btn-field-primary" href="#anfrage">Projekt anfragen</a>
+          <a class="field-link" href="https://discord.com/users/723110232263491635" target="_blank" rel="noopener">Auf Discord schreiben</a>
         </div>
-        <div class="blocks">
-          <a class="tile rise" style="--i:0" href="/de/leistungen/#websites">
-            <span class="tile-kind">/website</span>
-            <h3>Websites</h3>
-            <p>Handgebaute, schnelle Seiten für Communities, Gameserver und kleine Unternehmen.</p>
-            <span class="tile-arrow">→</span>
-          </a>
-          <a class="tile rise" style="--i:1" href="/de/leistungen/#discord-bots">
-            <span class="tile-kind">/discord-bot</span>
-            <h3>Discord-Bots</h3>
-            <p>Moderation, Tickets, Level, Giveaways oder etwas, das es noch nicht gibt.</p>
-            <span class="tile-arrow">→</span>
-          </a>
-          <a class="tile rise" style="--i:2" href="/de/leistungen/#minecraft-mods">
-            <span class="tile-kind">/minecraft-mod</span>
-            <h3>Minecraft-Mods</h3>
-            <p>Fabric-, NeoForge- oder Forge-Mods, Paper- oder Spigot-Plugins, die zu deiner Welt passen.</p>
-            <span class="tile-arrow">→</span>
-          </a>
-          <a class="tile rise" style="--i:3" href="/de/leistungen/#server-setup">
-            <span class="tile-kind">/server-setup</span>
-            <h3>Server-Setup</h3>
-            <p>Kanäle, Rollen, Rechte und ein Onboarding, das neue Mitglieder sofort verstehen.</p>
-            <span class="tile-arrow">→</span>
-          </a>
-          <a class="tile rise" style="--i:4" href="/de/leistungen/#custom">
-            <span class="tile-kind">/custom-tool</span>
-            <h3>Eigene Tools</h3>
-            <p>Rechner, Tracker, Dashboards, Automatisierungen und API-Verbindungen.</p>
-            <span class="tile-arrow">→</span>
-          </a>
+        <logo-3d class="poster-logo" variant="white" aria-label="Das spanani-Logo in 3D, zum Drehen ziehen"></logo-3d>
+      </div>
+    </main>
+  </section>
+
+  <section class="statement-sec" aria-label="spanani">
+    <p class="statement">Ich bin spanani. Das hier baue ich alles selbst, und du schreibst direkt mit mir, auf Deutsch oder Englisch.</p>
+  </section>
+
+  <section class="bands" aria-label="Projekte">
+    <details name="p" class="band" id="p-meta">
+      <summary class="band-summary">
+        <span class="band-name">Metawissen</span>
+        <span class="band-kind">Geo-Quiz</span>
+      </summary>
+      <div class="band-content">
+        <div class="band-demo" data-demo="meta"></div>
+        <div class="band-copy">
+          <p class="band-line">Erkenne Länder an Schildern, Masten und Straßenstrichen. Mit echten Straßenfotos, Training und Tageslektion.</p>
+          <a class="btn band-open-btn" href="https://geo.spanani.de/" target="_blank" rel="noopener">Öffnen</a>
         </div>
       </div>
-    </section>
-
-    <section class="section section--rule" id="work">
-      <div class="container">
-        <div class="section-intro">
-          <h2>Dinge, die ich gebaut habe, weil es sie geben sollte</h2>
-          <p class="lead">Kein Kundenauftrag, keine Deadline. Das baue ich, wenn die Messlatte ganz allein meine ist.</p>
-        </div>
-
-        <div class="tiles">
-          <a class="tile rise" style="--i:0" href="/clock/">
-            <img class="tile-img" src="/assets/img/projects/clock.webp" width="960" height="720" alt="" loading="lazy">
-            <div class="tile-top">
-              <span class="tile-kind">Web</span>
-              <span class="badge badge--live">Live</span>
-            </div>
-            <h3>Atomic Precision Clock</h3>
-            <p>Eine Uhr, die sich mit Zeitservern abgleicht und die Abweichung deines Geräts ausgleicht, mit Schweizer Zifferblatt, 3D-Globus, Weltuhren, Stoppuhr und Timer.</p>
-            <span class="tile-arrow">Öffnen ↗</span>
-          </a>
-
-          <a class="tile rise" style="--i:1" href="https://bauchgefuehl.spanani.workers.dev" target="_blank" rel="noopener">
-            <img class="tile-img" src="/assets/img/projects/bauchgefuehl.webp" width="960" height="720" alt="" loading="lazy">
-            <div class="tile-top">
-              <span class="tile-kind">Web</span>
-              <span class="badge badge--live">Live</span>
-            </div>
-            <h3>Bauchgefühl</h3>
-            <p>Ein Ernährungs- und Symptomtagebuch: Erfasse eine Mahlzeit im Satz oder per Barcode, tippe bei Bauchschmerzen und erkenne wiederkehrende Muster in deinen Daten.</p>
-            <span class="tile-arrow">Öffnen ↗</span>
-          </a>
-
-          <a class="tile rise" style="--i:2" href="https://geo.spanani.de/" target="_blank" rel="noopener">
-            <div class="tile-art" aria-hidden="true"></div>
-            <div class="tile-top">
-              <span class="tile-kind">Web</span>
-              <span class="badge badge--live">Live</span>
-            </div>
-            <h3>Tagesspiele</h3>
-            <p>Tägliche Geografie-, Wort- und Logikspiele mit Rangliste.</p>
-            <span class="tile-arrow">Öffnen ↗</span>
-          </a>
-
-          <a class="tile rise" style="--i:3" href="/flags/">
-            <div class="tile-art" aria-hidden="true"></div>
-            <div class="tile-top">
-              <span class="tile-kind">Spiele</span>
-              <span class="badge badge--live">Live</span>
-            </div>
-            <h3>Flaggen-Quiz</h3>
-            <p>Lern alle Flaggen der Welt: fünf Stufen von Starter bis Unmöglich, Karteikarten und eine Meisterwand.</p>
-            <span class="tile-arrow">Öffnen ↗</span>
-          </a>
-
-          <a class="tile rise" style="--i:4" href="/pausenklau/">
-            <img class="tile-img" src="/assets/img/projects/pausenklau.webp" width="960" height="720" alt="" loading="lazy">
-            <div class="tile-top">
-              <span class="tile-kind">Web</span>
-              <span class="badge badge--live">Live</span>
-            </div>
-            <h3>Pausenklau</h3>
-            <p>Lade ein Foto deines Stundenplans hoch und eine KI liest jede Stunde aus, inklusive Überziehungszähler, wenn der Unterricht länger dauert.</p>
-            <span class="tile-arrow">Öffnen ↗</span>
-          </a>
-
-          <a class="tile rise" style="--i:5" href="https://discord.gg/NfVExtZZJs" target="_blank" rel="noopener">
-            <img class="tile-img" src="/assets/img/projects/spanani-bot.webp" width="960" height="720" alt="" loading="lazy">
-            <div class="tile-top">
-              <span class="tile-kind">Discord</span>
-              <span class="badge badge--live">Live</span>
-            </div>
-            <h3>spanani bot</h3>
-            <p>Der Discord-Bot, der meinen Server betreibt, mit Projekt-Fortschrittskarten, Erinnerungen und kostenlosen Server-Tools.</p>
-            <span class="tile-arrow">Öffnen ↗</span>
-          </a>
-        </div>
-
-        <p class="more"><a class="text-link" href="/de/projekte/">Alle Projekte ansehen</a></p>
-      </div>
-    </section>
-
-    <section class="section section--rule" id="why">
-      <div class="container principles">
-        <h2>Ein Entwickler, von Anfang bis Ende</h2>
-        <div>
-          <div class="principle">
-            <h3>Alles aus einer Hand</h3>
-            <p>Du schreibst mir und bekommst mich: dieselbe Person, die plant, gestaltet, programmiert und später repariert. Nichts geht bei Übergaben zwischen Leuten verloren.</p>
-          </div>
-          <div class="principle">
-            <h3>Code, den du behalten kannst</h3>
-            <p>Lesbarer, kommentierter Code mit wenigen Abhängigkeiten, der komplett dir gehört. Wenn ihn irgendwann jemand anderes übernehmen soll, kann er das.</p>
-          </div>
-          <div class="principle">
-            <h3>Ehrliche Einschätzung</h3>
-            <p>Wenn deine Idee größer ist, als sie aussieht, oder kleiner, sage ich das, bevor es losgeht. Lieber rede ich dir einen schlechten Plan aus, als ihn umzusetzen.</p>
-          </div>
+    </details>
+    <details name="p" class="band" id="p-store">
+      <summary class="band-summary">
+        <span class="band-name">spanani Store</span>
+        <span class="band-kind">iPhone-App</span>
+      </summary>
+      <div class="band-content">
+        <img class="band-img band-img--wide" src="/assets/site/img/projects/store.webp?v=9bf83871" alt="Bild von spanani Store" width="1440" height="750" decoding="async" loading="lazy">
+        <div class="band-copy">
+          <p class="band-line">Mein eigener App-Store fürs iPhone: App aussuchen, mit kostenloser Apple-ID installieren, einmal pro Woche erneuern. Baut auf SideStore und LiveContainer auf, der Code ist offen.</p>
+          <a class="btn band-open-btn" href="https://github.com/spananide/spanani-store" target="_blank" rel="noopener">Öffnen</a>
         </div>
       </div>
-    </section>
-
-    <section class="section section--rule" id="contact">
-      <div class="container reach">
-        <h2>Hast du etwas, das gebaut werden soll?</h2>
-        <p class="lead">Schreib mir grob, was du brauchst und bis wann. Ich sage dir, ob ich der Richtige dafür bin, was dazugehört und wie lange es dauert.</p>
-        <div class="handle">
-          <span class="handle-label">Discord</span>
-          <span class="handle-value">@<span data-copy-target>spanani</span></span>
-          <a class="btn btn-primary" href="https://discord.com/users/723110232263491635" target="_blank" rel="noopener">In Discord öffnen</a>
-          <a class="btn btn-secondary" href="/de/kontakt/#brief">Anfrage schreiben</a>
-          <a class="btn btn-secondary" href="https://discord.gg/NfVExtZZJs" target="_blank" rel="noopener">Dem Discord-Server beitreten</a>
-          <button class="btn btn-ghost" type="button" data-copy="spanani" data-copy-message="Kopiert: „spanani“. Füg mich auf Discord hinzu.">Discord-Namen kopieren</button>
+    </details>
+    <details name="p" class="band" id="p-gungame">
+      <summary class="band-summary">
+        <span class="band-name">Gun Game</span>
+        <span class="band-kind">Fortnite-Map</span>
+      </summary>
+      <div class="band-content">
+        <img class="band-img" src="/assets/site/img/projects/gungame.webp?v=5ecdf7d0" alt="Bild von Gun Game" width="960" height="720" decoding="async" loading="lazy">
+        <div class="band-copy">
+          <p class="band-line">Jeder gegen jeden in einer lila Arena: Jeder Abschuss gibt dir die nächste von zwölf Waffen, und der mit der Spitzhacke gewinnt. Noch in Arbeit.</p>
+          
         </div>
-        <p class="reach-alt">Lieber per Mail? Schreib an <a href="mailto:webmaster@spanani.de?subject=Projektanfrage">webmaster@spanani.de</a>.</p>
       </div>
-    </section>
+    </details>
+    <details name="p" class="band" id="p-cam">
+      <summary class="band-summary">
+        <span class="band-name">Kamerazeit</span>
+        <span class="band-kind">Statistik</span>
+      </summary>
+      <div class="band-content">
+        <div class="band-demo" data-demo="cam"></div>
+        <div class="band-copy">
+          <p class="band-line">Wer saß im 24/7-Stream am meisten vor der Kamera? Alle fünf Minuten ein Bild, die Gesichtserkennung zählt mit.</p>
+          <a class="btn band-open-btn" href="https://spananide.github.io/stream-counter/" target="_blank" rel="noopener">Öffnen</a>
+        </div>
+      </div>
+    </details>
+    <details name="p" class="band" id="p-bot">
+      <summary class="band-summary">
+        <span class="band-name">spanani bot</span>
+        <span class="band-kind">Discord-Bot</span>
+      </summary>
+      <div class="band-content">
+        <div class="band-demo" data-demo="bot"></div>
+        <div class="band-copy">
+          <p class="band-line">Hält meinen Discord-Server am Laufen: Anfragen, Fortschrittskarten, Erinnerungen und Gratis-Tools.</p>
+          <a class="btn band-open-btn" href="https://discord.gg/NfVExtZZJs" target="_blank" rel="noopener">Öffnen</a>
+        </div>
+      </div>
+    </details>
+    <details name="p" class="band" id="p-flags">
+      <summary class="band-summary">
+        <span class="band-name">Flaggenquiz</span>
+        <span class="band-kind">Spiel</span>
+      </summary>
+      <div class="band-content">
+        <div class="band-demo" data-demo="flags"></div>
+        <div class="band-copy">
+          <p class="band-line">Lern alle Flaggen der Welt, von Starter bis Unmöglich.</p>
+          <a class="btn band-open-btn" href="https://spanani.de/flags/" target="_blank" rel="noopener">Öffnen</a>
+        </div>
+      </div>
+    </details>
+    <details name="p" class="band" id="p-clock">
+      <summary class="band-summary">
+        <span class="band-name">Atomuhr</span>
+        <span class="band-kind">Website</span>
+      </summary>
+      <div class="band-content">
+        <div class="band-demo" data-demo="clock"></div>
+        <div class="band-copy">
+          <p class="band-line">Geht genauer als dein Handy: gleicht sich mit Zeitservern ab und rechnet die Abweichung deines Geräts heraus.</p>
+          <a class="btn band-open-btn" href="/de/uhr/">Öffnen</a>
+        </div>
+      </div>
+    </details>
+    <a class="band band-more" href="/de/projekte/">
+      <span class="band-summary">
+        <span class="band-name">Alle Projekte ansehen</span>
+      </span>
+    </a>
+  </section>
 
-  </main>
+  <section class="services-sec" aria-labelledby="services-heading">
+    <h2 class="sr-only" id="services-heading">Leistungen</h2>
+    <p class="services-run"><a class="services-link" href="/de/leistungen/#websites"><strong>Websites</strong></a>: Für Communitys, Gameserver und kleine Firmen. <a class="services-link" href="/de/leistungen/#discord-bots"><strong>Discord-Bots</strong></a>: Tickets, Level, Giveaways oder etwas, das es noch nicht gibt. <a class="services-link" href="/de/leistungen/#minecraft-mods"><strong>Minecraft-Mods</strong></a>: Mods für Fabric, NeoForge und Forge, Plugins für Paper und Spigot. <a class="services-link" href="/de/leistungen/#server-setup"><strong>Server-Einrichtung</strong></a>: Kanäle, Rollen und Rechte, die neue Leute sofort verstehen. <a class="services-link" href="/de/leistungen/#custom"><strong>Eigene Tools</strong></a>: Rechner, Tracker und Automatisierung.</p>
+    <p class="services-price">Was es kostet, sage ich dir, bevor ich anfange.</p>
+    <a class="services-all" href="/de/leistungen/">Wie ein Projekt abläuft</a>
+  </section>
 
-  <div class="legal-links" lang="de">
-    <span class="legal-note">Ich arbeite auf Deutsch und Englisch.</span>
-    <a href="/impressum/">Impressum</a>
-    <a href="/datenschutz/">Datenschutz</a>
-    <a href="/changelog/" lang="en">Changelog</a>
-  </div>
+  <section class="field request-sec" id="anfrage" aria-label="Anfragen">
+    <div class="request-mount" id="request-mount"></div>
+    <footer class="footer">
+      <a class="footer-link" href="/impressum/">Impressum</a>
+      <a class="footer-link" href="/datenschutz/">Datenschutz</a>
+      <a class="footer-link" href="/de/uhr/">Uhr</a>
+      <a class="footer-link" href="/tools/">Gratis-Tools</a>
+      <a class="footer-link" href="/changelog/">Änderungen</a>
+      <a class="footer-link" href="https://github.com/spananide" target="_blank" rel="noopener">GitHub</a>
+      <a class="footer-link" href="mailto:webmaster@spanani.de">webmaster@spanani.de</a>
+      <a class="footer-link" href="/" hreflang="en" lang="en" data-set-lang>English</a>
+    </footer>
+  </section>
 
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
+  <script type="application/json" id="page-data">{"lang":"de","assets":"/assets/site/","v":{"img/logo-white.webp":"775437ed","img/logo-white-sheet.webp":"929ca763","cam-days.json":"82be8ed3","img/meta/jp.webp":"d471b415","img/meta/us.webp":"d8f6f0e9","img/meta/gb.webp":"edecae28","img/meta/au.webp":"206ad740","img/meta/th.webp":"3d30f564","img/meta/ie.webp":"19d48359","img/meta/ke.webp":"e6f08fc7","img/meta/se.webp":"4b22b68f","img/meta/nl.webp":"9fa5ea12","img/meta/br.webp":"528746ee"},"demoText":{"next":"Weiter","right":"Richtig!","wrong":"Falsch, das ist","streak":"Serie","flagAsk":"Welches Land ist das?","flagNext":"Nächste Flagge","flagAlt":"Flagge zum Erraten","metaAsk":"Wo ist das?","metaNext":"Weiter","metaAlt":"Straßenfoto zum Erraten","photo":"Foto","camAsk":"Zieh am Regler","camHours":"Std.","camLabel":"Tag im Stream","camNote":"Stand","clockNote":"Zeit deines Geräts","botHello":"Hi! Was brauchst du?","botReset":"Andere Frage","botAsk":"Projekt anfragen"},"camNames":["Nooreax","Veto","Dima","Urutox"],"metaPhotos":[{"id":"jp","key":"189729702983089","by":"jmmapiranger","clue":[0.366,0.3,0.633,0.6],"name":"Japan","why":"Stoppschilder sind hier umgedrehte rote Dreiecke."},{"id":"us","key":"1300163161883165","by":"bennieboy","clue":[0.4,0.366,0.6,0.632],"name":"USA","why":"Gelbe Tafel mit schwarzem Winkel in der Kurve."},{"id":"gb","key":"827893099189606","by":"tonys999","clue":[0.23,0.14,1,0.77],"name":"Großbritannien","why":"Reihenhäuser aus rotem Backstein, dazu Linksverkehr."},{"id":"au","key":"470328648515060","by":"bob3bob3","clue":[0,0.5,1,0.93],"name":"Australien","why":"Tiefrote Erde und weites, leeres Land."},{"id":"th","key":"1088480619923590","by":"ThailandCambodia","clue":[0.213,0,0.547,0.72],"name":"Thailand","why":"Betonmasten, dicht behangen mit Kabelbündeln."},{"id":"ie","key":"645053450058411","by":"annekaro","clue":[0.306,0.334,0.528,0.667],"name":"Irland","why":"Gelbe Warnrauten wie in Amerika, aber in Europa."},{"id":"ke","key":"321665816079888","by":"jozef020","clue":[0,0.52,1,1],"name":"Kenia","why":"Leuchtend rote Erde direkt am Straßenrand."},{"id":"se","key":"1274619154118256","by":"roadroid","clue":[0.333,0.376,0.667,0.626],"name":"Schweden","why":"Rot gestrichene Holzhäuser mit weißen Ecken."},{"id":"nl","key":"946347174303350","by":"teddy73","clue":[0,0.54,1,0.99],"name":"Niederlande","why":"Weiße Haifischzähne auf der Straße heißen: Vorfahrt achten."},{"id":"br","key":"1115351544249013","by":"Guilhermello","clue":[0.04,0.649,0.77,1],"name":"Brasilien","why":"Doppelte gelbe Linie in der Mitte, weiße am Rand."}],"request":{"before":"Ich brauche ","kinds":["etwas, das ich noch erklären muss"],"mid1":", und zwar ","whens":["so bald wie möglich","in den nächsten Wochen","ohne Eile"],"mid2":". Es geht um ","idea":"deine Idee","mid3":". Du erreichst mich unter ","contact":"Discord oder E-Mail","end":".","labels":{"kind":"Was brauchst du?","when":"Bis wann?","idea":"Worum geht es?","contact":"Wie erreiche ich dich?"},"send":"Abschicken","sending":"Wird abgeschickt","copy":"Text kopieren","copied":"Kopiert","discord":"Auf Discord schreiben","mail":"Per Mail schicken","mailSubject":"Projektanfrage","sent":"Angekommen. Ich melde mich bei dir unter {contact}.","errIdea":"Schreib noch kurz dazu, worum es geht.","errContact":"Es fehlt noch, wie ich dich erreiche.","errSend":"Das hat nicht geklappt. Dein Text ist noch da: Kopier ihn und schreib mir auf Discord oder per Mail.","privacy":"Wenn du abschickst, landet der Satz bei mir auf Discord.","privacyLink":"Datenschutz"},"contact":{"endpoint":"https://contact-api.spanani.workers.dev/","siteKey":"0x4AAAAAAHCJ-l-ecq05GTfp"},"links":{"discord":"https://discord.com/users/723110232263491635","server":"https://discord.gg/NfVExtZZJs","mail":"webmaster@spanani.de","github":"https://github.com/spananide"},"privacyHref":"/datenschutz/","services":[{"id":"websites","name":"Websites","short":"Für Communitys, Gameserver und kleine Firmen.","ask":"eine Website"},{"id":"discord-bots","name":"Discord-Bots","short":"Tickets, Level, Giveaways oder etwas, das es noch nicht gibt.","ask":"einen Discord-Bot"},{"id":"minecraft-mods","name":"Minecraft-Mods","short":"Mods für Fabric, NeoForge und Forge, Plugins für Paper und Spigot.","ask":"eine Minecraft-Mod"},{"id":"server-setup","name":"Server-Einrichtung","short":"Kanäle, Rollen und Rechte, die neue Leute sofort verstehen.","ask":"Hilfe mit meinem Discord-Server"},{"id":"custom","name":"Eigene Tools","short":"Rechner, Tracker und Automatisierung.","ask":"ein eigenes Tool"}]}</script>
 </body>
 </html>

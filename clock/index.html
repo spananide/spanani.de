@@ -1,1798 +1,218 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
-  <title>Atomic Precision Clock — spanani</title>
-  <meta name="description" content="Precision network-synced atomic clock rendered in your real location's timezone — not your device's. Shows how far off your device's clock is, plus a Swiss analog dial, 3D globe, stopwatch, and timer.">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#8a3fe0" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#2b0f52" media="(prefers-color-scheme: dark)">
+  <title>Atomic clock: the exact time</title>
+  <meta name="description" content="The exact time from time servers, for where you are. Also shows how far off your device is. With stopwatch, timer, world time and globe.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="canonical" href="https://spanani.de/clock/">
-  <meta property="og:type" content="website">
-  <meta property="og:site_name" content="spanani">
+  <link rel="alternate" hreflang="en" href="https://spanani.de/clock/">
+  <link rel="alternate" hreflang="de" href="https://spanani.de/de/uhr/">
+  <link rel="alternate" hreflang="x-default" href="https://spanani.de/clock/">
+  <meta property="og:title" content="Atomic clock: the exact time">
+  <meta property="og:description" content="The exact time from time servers, for where you are. Also shows how far off your device is. With stopwatch, timer, world time and globe.">
   <meta property="og:url" content="https://spanani.de/clock/">
-  <meta property="og:title" content="Atomic Precision Clock — spanani">
-  <meta property="og:description" content="Precision network-synced atomic clock rendered in your real location's timezone — not your device's. Shows how far off your device's clock is, plus a Swiss analog dial, 3D globe, stopwatch, and timer.">
+  <meta property="og:type" content="website">
   <meta property="og:image" content="https://spanani.de/assets/img/og/clock.jpg">
-  <meta property="og:image:width" content="1200">
-  <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="The Atomic Precision Clock showing network-synced time in large digits">
-  <meta name="twitter:card" content="summary_large_image">
-  <meta name="theme-color" content="#f4f2f7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#16121d" media="(prefers-color-scheme: dark)">
-
-  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-
-  <link rel="preload" href="/assets/fonts/bricolage-grotesque-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/atkinson-next-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/atkinson-mono-var.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="/assets/fonts/fraunces-400.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/css/design-system.css">
-
-  <script>
-    if (window.location.pathname.endsWith('/index.html')) {
-      const cleanPath = window.location.pathname.replace(/index\.html$/, '');
-      window.history.replaceState(null, '', cleanPath + window.location.search + window.location.hash);
-    }
-  </script>
-  <script src="/assets/js/site.js" defer></script>
-
-  <style>
-    :root { --ac: var(--brand); --ac-rgb: 153, 85, 231; }
-    body { padding-bottom: calc(90px + env(safe-area-inset-bottom, 0px)); }
-
-    main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      width: 100%;
-      position: relative;
-      z-index: 10;
-    }
-
-    /* Stage */
-    .clock-hero {
-      position: relative;
-      isolation: isolate;
-      overflow: clip;
-      width: 100%;
-      min-height: min(78vh, 720px);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      padding: clamp(32px, 6vw, 72px) var(--gutter);
-      --accent: #b892f2;
-      --paper: #0f0a18;
-      --paper-raised: #1a1228;
-      --paper-sunk: #0a0610;
-      --ink: #f0ecf9;
-      --ink-soft: #c9bfe0;
-      --ink-faint: #a89ec0;
-      --line: rgba(240, 236, 249, 0.13);
-      --line-strong: rgba(240, 236, 249, 0.3);
-      --block-edge: #2b1656;
-      color: var(--ink);
-    }
-    .clock-bg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      z-index: -2;
-      pointer-events: none;
-    }
-    .clock-hero::after {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      background: linear-gradient(180deg, rgba(15, 10, 24, 0.55) 0%, rgba(15, 10, 24, 0.92) 100%);
-      pointer-events: none;
-    }
-
-    .clock-stage {
-      width: 100%;
-      max-width: 1080px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      text-align: center;
-      position: relative;
-    }
-
-    /* Digital View */
-    .digital-view {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      width: 100%;
-    }
-    .time-zone-line {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.11em;
-      text-transform: uppercase;
-      color: var(--ink-faint);
-      margin-bottom: var(--space-4);
-    }
-    .time-digits {
-      font-family: var(--font-display);
-      font-size: clamp(2.6rem, min(15vw, 14vw), 9rem);
-      font-weight: 800;
-      letter-spacing: -0.04em;
-      line-height: 1;
-      font-variant-numeric: tabular-nums;
-      color: var(--ink);
-      display: flex;
-      flex-wrap: nowrap;
-      align-items: baseline;
-      justify-content: center;
-      gap: .12em;
-      user-select: none;
-    }
-
-    #digH, #digM, #digS {
-      display: inline-block;
-      background: var(--paper-raised);
-      border: 1px solid var(--line-strong);
-      border-radius: var(--radius-md);
-      box-shadow: var(--block-depth) var(--block-depth) 0 var(--block-edge);
-      padding: .08em .14em;
-      min-width: 2.1ch;
-      text-align: center;
-      flex-shrink: 0;
-    }
-    #digS {
-      border: 2px solid var(--ac);
-      color: var(--ac);
-      padding: calc(.08em - 1px) calc(.14em - 1px);
-    }
-
-    .time-colon {
-      font-size: 0;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: .2em;
-      height: 1em;
-      flex-shrink: 0;
-      animation: pulseColon 1s infinite;
-      align-self: center;
-    }
-    .time-colon::before {
-      content: '';
-      display: block;
-      width: .14em;
-      height: .14em;
-      background: var(--ac);
-      border-radius: 1px;
-    }
-    @keyframes pulseColon {
-      0%, 100% { opacity: 0.9; }
-      50% { opacity: 0.15; }
-    }
-    .time-colon.static {
-      animation: none;
-      opacity: 0.9;
-    }
-
-    .time-ms {
-      font-family: var(--font-mono);
-      font-size: clamp(14px, 1.8vw, 24px);
-      font-weight: 500;
-      color: var(--ink-soft);
-      font-variant-numeric: tabular-nums;
-      align-self: baseline;
-      margin-left: .15em;
-      flex-shrink: 0;
-    }
-    .time-ampm {
-      font-family: var(--font-mono);
-      font-size: clamp(12px, 1.4vw, 18px);
-      font-weight: 600;
-      color: var(--ink-soft);
-      text-transform: uppercase;
-      align-self: baseline;
-      margin-left: .15em;
-      flex-shrink: 0;
-    }
-
-    .time-subtitle {
-      font-family: var(--font-mono);
-      font-size: clamp(12px, 2vw, 14px);
-      color: var(--ink-soft);
-      letter-spacing: 0.11em;
-      text-transform: uppercase;
-      margin-top: var(--space-5);
-    }
-
-    /* Day Horizon */
-    .day-horizon {
-      width: 100%;
-      max-width: 480px;
-      margin-top: 28px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .dh-track {
-      width: 100%;
-      height: 10px;
-      background: repeating-linear-gradient(90deg, var(--line-strong) 0 calc(4.1667% - 3px), transparent calc(4.1667% - 3px) 4.1667%);
-      overflow: hidden;
-      position: relative;
-    }
-    .dh-fill {
-      height: 100%;
-      background: var(--ac);
-      -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 calc(4.1667% - 3px), transparent calc(4.1667% - 3px) 4.1667%);
-      mask-image: repeating-linear-gradient(90deg, #000 0 calc(4.1667% - 3px), transparent calc(4.1667% - 3px) 4.1667%);
-      width: 50%;
-      transition: width var(--dur) var(--ease);
-      box-shadow: none;
-    }
-    .dh-meta {
-      display: flex;
-      justify-content: space-between;
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--ink-faint);
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      margin-top: var(--space-2);
-    }
-
-    /* Analog View */
-    .analog-view {
-      display: none;
-      width: 100%;
-      align-items: center;
-      justify-content: center;
-      margin: 16px 0;
-    }
-    .watch-case {
-      width: clamp(260px, 65vw, 380px);
-      height: clamp(260px, 65vw, 380px);
-      border-radius: var(--radius-lg);
-      background: var(--paper-raised);
-      border: 1px solid var(--line-strong);
-      box-shadow: var(--block-depth) var(--block-depth) 0 var(--block-edge);
-      position: relative;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .dial-svg { width: 100%; height: 100%; }
-    .tick { stroke: var(--ink-faint); stroke-width: 1; }
-    .tick--h { stroke: var(--ink); stroke-width: 2.5; }
-    .tick--q { stroke: var(--ink); stroke-width: 3.5; }
-    .tick-pip { fill: var(--ac); }
-    .dial-center-cap {
-      position: absolute;
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: var(--ink);
-      box-shadow: 0 0 0 2px var(--paper-raised), var(--shadow-sm);
-      z-index: 5;
-    }
-    .dial-center-cap::after {
-      content: '';
-      position: absolute;
-      inset: 3px;
-      border-radius: 50%;
-      background: var(--ac);
-    }
-
-    /* Drift & Location Chip */
-    .drift {
-      margin-top: var(--space-6);
-      max-width: none;
-      text-align: center;
-      text-wrap: balance;
-      font-family: var(--font-display);
-      font-size: var(--fs-h3);
-      font-weight: 600;
-      letter-spacing: -0.015em;
-      color: var(--ink-soft);
-      font-variant-numeric: tabular-nums;
-    }
-    .drift strong { font-weight: 700; color: var(--ink); white-space: nowrap; }
-    .drift--bad strong { color: var(--danger); }
-    .drift-hint { margin-top: var(--space-2); text-align: center; font-size: var(--fs-sm); color: var(--ink-soft); }
-    .drift-hint[hidden] { display: none; }
-
-    .loc-chip {
-      margin-top: var(--space-5);
-      cursor: pointer;
-      font-family: var(--font-mono);
-      background: var(--paper-raised);
-      border: 1px solid var(--line-strong);
-      color: var(--ink-soft);
-      box-shadow: 0 3px 0 var(--block-edge);
-      transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), border-color var(--dur-fast), color var(--dur-fast);
-    }
-    .loc-chip:hover {
-      border-color: var(--ink);
-      color: var(--ink);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 0 var(--block-edge);
-    }
-    .loc-chip:active {
-      transform: translateY(3px);
-      box-shadow: 0 0 0 var(--block-edge);
-    }
-    .loc-chip .loc-sep { color: var(--ink-faint); }
-    .loc-chip .loc-src { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--ink-faint); }
-    .loc-chip .loc-chev { width: 11px; height: 11px; color: var(--ink-faint); }
-
-    /* Telemetry Section */
-    .telemetry-section {
-      width: 100%;
-      max-width: 1080px;
-      margin: var(--space-6) auto var(--space-8);
-      padding-inline: var(--gutter);
-    }
-    .telemetry-intro {
-      margin-bottom: var(--space-4);
-    }
-    .telemetry-intro .hero-eyebrow {
-      margin-bottom: 0;
-    }
-    .telemetry-bar {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
-      gap: var(--space-4);
-      width: 100%;
-    }
-    .tel-cell {
-      background: var(--paper-raised);
-      border: 1px solid var(--line-strong);
-      border-radius: var(--radius-md);
-      box-shadow: 4px 4px 0 var(--block-edge);
-      padding: 14px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      transition: transform 150ms var(--ease-out), box-shadow 150ms var(--ease-out), border-color var(--dur-fast);
-    }
-    .tel-cell-l {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: var(--ink-faint);
-    }
-    .tel-cell-v {
-      font-family: var(--font-mono);
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--ink);
-      font-variant-numeric: tabular-nums;
-      overflow-wrap: anywhere;
-    }
-    .tel-cell--action {
-      border: 1px solid var(--line-strong);
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-      width: 100%;
-    }
-    .tel-cell--action:hover {
-      transform: translate(-2px, -2px);
-      box-shadow: 6px 6px 0 var(--block-edge);
-      border-color: var(--ink);
-    }
-    .tel-cell--action:active {
-      transform: translate(4px, 4px);
-      box-shadow: 0 0 0 var(--block-edge);
-    }
-
-    /* Studio Dock fine-tuning */
-    .studio-dock {
-      box-shadow: 4px 4px 0 var(--block-edge);
-      max-width: calc(100vw - 32px);
-      overflow-x: auto;
-      scrollbar-width: none;
-      -webkit-overflow-scrolling: touch;
-    }
-    .studio-dock::-webkit-scrollbar {
-      display: none;
-    }
-    .dock-btn {
-      flex-shrink: 0;
-      transition: transform 120ms var(--ease-out), background-color var(--dur-fast), color var(--dur-fast);
-    }
-    .dock-btn:active {
-      transform: translateY(2px);
-    }
-
-    /* Motion */
-    @keyframes digit-rise {
-      from {
-        opacity: 0;
-        transform: translateY(20px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-    #digH {
-      animation: digit-rise 450ms var(--ease-out) both;
-      animation-delay: 0ms;
-    }
-    #digM {
-      animation: digit-rise 450ms var(--ease-out) both;
-      animation-delay: 70ms;
-    }
-    #digS {
-      animation: digit-rise 450ms var(--ease-out) both;
-      animation-delay: 140ms;
-    }
-
-    /* Modal Contents */
-    .sw-display { font-family: var(--font-mono); font-size: clamp(38px, 8vw, 68px); font-weight: 500; letter-spacing: 0.02em; font-variant-numeric: tabular-nums; text-align: center; margin-bottom: 24px; color: var(--ink); }
-    .sw-actions { display: flex; gap: 10px; justify-content: center; margin-bottom: 20px; flex-wrap: wrap; }
-    .sw-laps-box { max-height: 180px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: 12px; }
-    .sw-laps-box:empty { display: none; }
-    .lap-row { display: flex; justify-content: space-between; padding: 8px 14px; border-bottom: 1px solid var(--line); color: var(--ink-soft); }
-    .lap-row:last-child { border-bottom: none; }
-    .lap-row.best { color: var(--success); font-weight: 500; }
-    .lap-row.worst { color: var(--danger); }
-
-    .timer-inputs-row { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 24px; }
-    .ti-cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-    .ti-cell input { width: 72px; height: 60px; background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius-sm); color: var(--ink); font-family: var(--font-mono); font-size: 28px; font-weight: 500; text-align: center; outline: none; }
-    .ti-cell label { font-size: 9px; font-family: var(--font-mono); text-transform: uppercase; color: var(--ink-faint); }
-    .ti-sep { font-size: 28px; font-weight: 500; color: var(--ink-faint); padding-bottom: 16px; }
-    .timer-presets { display: flex; gap: 6px; justify-content: center; margin-bottom: 24px; flex-wrap: wrap; }
-    .preset-pill { font-family: var(--font-mono); font-size: 11px; padding: 6px 12px; background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius-pill); color: var(--ink-soft); cursor: pointer; transition: all 0.15s; }
-    .preset-pill:hover { color: var(--ink); border-color: var(--line-strong); }
-
-    .globe-wrap { width: 100%; height: min(460px, 62vh, 92vw); position: relative; cursor: grab; touch-action: none; }
-    .globe-wrap:active { cursor: grabbing; }
-    #globeCanvas { width: 100%; height: 100%; }
-
-    .world-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
-    .wl-card { background: var(--paper-raised); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; }
-    .wl-card--here { border-color: rgba(var(--ac-rgb), 0.35); background: var(--accent-soft); }
-    .wl-city { font-weight: 600; font-size: 13px; display: flex; align-items: center; gap: 6px; }
-    .wl-tag { font-family: var(--font-mono); font-size: 8px; letter-spacing: 0.12em; color: var(--ac); background: var(--accent-soft); border-radius: var(--radius-pill); padding: 1px 7px; }
-    .wl-tz { font-family: var(--font-mono); font-size: 10px; color: var(--ink-soft); }
-    .wl-time { font-family: var(--font-mono); font-size: 16px; font-weight: 500; letter-spacing: 0.02em; color: var(--ink); }
-
-    .set-group { margin-bottom: 20px; display: flex; flex-direction: column; gap: 12px; }
-    .set-lbl { font-family: var(--font-mono); font-size: 10px; text-transform: uppercase; color: var(--ink-faint); letter-spacing: 0.1em; }
-    .set-row { display: flex; justify-content: space-between; align-items: center; }
-    .set-txt { font-size: 13px; color: var(--ink); }
-    .swatch { width: 24px; height: 24px; border-radius: 50%; cursor: pointer; border: 1px solid var(--line); }
-
-    .loc-place { font-family: var(--font-display); font-size: 21px; font-weight: 500; color: var(--ink); }
-    .loc-zone { font-family: var(--font-mono); font-size: 12px; color: var(--ink-soft); margin-top: 4px; }
-    .loc-source { font-family: var(--font-mono); font-size: 11px; color: var(--ink-soft); display: flex; align-items: center; gap: 7px; margin-top: 10px; }
-    .loc-hint { font-family: var(--font-mono); font-size: 11px; color: var(--ink-faint); margin-top: 12px; }
-    .loc-select {
-      background: var(--paper-raised);
-      border: 1px solid var(--line);
-      border-radius: var(--radius-sm);
-      color: var(--ink);
-      font: inherit;
-      font-size: 13px;
-      padding: 10px 12px;
-      width: 100%;
-    }
-
-    /* Responsive queries */
-    @media (max-width: 680px) {
-      .time-digits {
-        flex-wrap: wrap;
-        row-gap: var(--space-2);
-      }
-      .time-ms, .time-ampm {
-        align-self: center;
-      }
-      .telemetry-bar {
-        grid-template-columns: 1fr 1fr;
-      }
-      .telemetry-bar > *:last-child {
-        grid-column: 1 / -1;
-      }
-    }
-    @media (max-width: 390px) {
-      .time-digits {
-        font-size: clamp(2.2rem, 13vw, 2.6rem);
-        gap: .08em;
-      }
-      #digH, #digM, #digS {
-        padding: .06em .1em;
-      }
-    }
-
-    @media (prefers-reduced-motion: reduce) {
-      #digH, #digM, #digS {
-        animation: none !important;
-        opacity: 1 !important;
-        transform: none !important;
-      }
-      .time-colon {
-        animation: none !important;
-        opacity: 0.9 !important;
-      }
-      .tel-cell--action:hover,
-      .tel-cell--action:active,
-      .loc-chip:hover,
-      .loc-chip:active,
-      .dock-btn:active {
-        transform: none !important;
-      }
-    }
-  </style>
+  <link rel="preload" href="/assets/site/fonts/anybody-var.woff2?v=041c6756" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/assets/site/site.css?v=2c558738">
+  <link rel="stylesheet" href="/assets/site/clock.css?v=6b550866">
+  <script defer src="/assets/site/site.js?v=6f8a2339"></script>
+  <script defer src="/assets/site/motion.js?v=07cf36a9"></script>
+  <script defer src="/assets/site/digits.js?v=4276000a"></script>
+  <script defer src="/assets/site/clock.js?v=a70c99fe"></script>
 </head>
 <body>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-  <header class="site-nav site-nav--tool">
-    <div class="nav-inner">
-      <a href="/" class="brand"><svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g transform="translate(3.4,3.7) scale(0.065)"><path fill="var(--brand)" fill-rule="evenodd" d="M 1 85.550 L 1 170.099 45.414 214.800 C 69.842 239.385, 90.098 259.768, 90.427 260.096 C 90.756 260.424, 81.124 270.774, 69.022 283.096 L 47.018 305.500 47.009 280.992 L 47 256.484 24 233.500 L 1 210.516 1 294.758 L 1 379 19.307 379 L 37.614 379 151.751 264.689 L 265.888 150.377 301.150 185.650 C 320.544 205.049, 336.206 221.134, 335.956 221.392 C 326.956 230.678, 284.700 273.491, 245.042 313.506 C 216.694 342.109, 190.474 368.659, 186.775 372.506 L 180.050 379.500 267.275 379.273 C 315.249 379.148, 362.038 379.035, 371.250 379.023 L 388 379 388 293.837 L 388 208.674 343.422 163.821 C 318.904 139.152, 298.992 118.563, 299.172 118.068 C 299.585 116.936, 340.785 75, 341.485 75 C 341.768 75, 342 85.628, 342 98.618 L 342 122.236 364.154 144.868 C 376.339 157.316, 386.689 167.650, 387.154 167.833 C 387.619 168.017, 388 130.554, 388 84.583 L 388 1 317.242 1 L 246.484 1 223.500 24 L 200.516 47 252.770 47 L 305.025 47 214.262 137.469 L 123.500 227.937 88.250 192.724 C 68.862 173.357, 53 157.237, 53 156.902 C 53 156.567, 86.862 122.187, 128.250 80.501 C 169.637 38.816, 204.088 3.875, 204.807 2.855 C 206.077 1.052, 203.240 1, 103.557 1 L 1 1 1 85.550 M 47.005 72.750 L 47.010 98.500 64.518 81 C 74.148 71.375, 85.430 59.788, 89.589 55.250 L 97.151 47 72.075 47 L 47 47 47.005 72.750 M 156.027 91.750 C 149.844 98.213, 132.798 115.538, 118.148 130.252 L 91.511 157.003 107.525 173.018 L 123.540 189.032 177.520 134.966 C 207.209 105.229, 231.687 80.697, 231.917 80.450 C 232.146 80.202, 217.694 80, 199.802 80 L 167.270 80 156.027 91.750 M 210.855 244.332 L 157.210 298.500 188.855 298.791 L 220.500 299.081 258.680 260.291 L 296.859 221.500 281.191 205.750 C 272.574 197.088, 265.293 190.037, 265.012 190.082 C 264.730 190.127, 240.360 214.539, 210.855 244.332 M 337.500 284.478 C 335.850 286.259, 324.379 297.905, 312.008 310.358 L 289.517 333 315.758 333 L 342 333 342 307 C 342 292.700, 341.663 281.054, 341.250 281.120 C 340.837 281.186, 339.150 282.697, 337.500 284.478 M 100.242 355.258 C 87.459 368.050, 77 378.737, 76.999 379.008 C 76.999 379.279, 91.511 379.383, 109.249 379.240 L 141.500 378.980 164.500 355.487 L 187.500 331.994 155.492 331.997 L 123.484 332 100.242 355.258"/></g></svg>spanani<span class="brand-sub">/ clock</span></a>
-      <nav class="nav-links" aria-label="Primary">
-        <a class="nav-link" href="/projects/">Projects</a>
-        <a class="nav-link" href="/services/">Build for you</a>
-        <a class="nav-link" href="/tools/">Tools</a>
-        <a class="nav-link" href="/contact/">Contact</a>
-        <a class="nav-link" href="/de/" hreflang="de" lang="de">Deutsch</a>
+  <section class="clock-poster" aria-label="Atomic clock">
+    <div class="field clock-stage" style="flex:1 1 auto;min-height:0;position:relative">
+      <header class="topbar clock-topbar">
+      <a class="brand" href="/">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(3.4,3.7) scale(0.065)"><path fill="currentColor" fill-rule="evenodd" d="M 1 85.550 L 1 170.099 45.414 214.800 C 69.842 239.385, 90.098 259.768, 90.427 260.096 C 90.756 260.424, 81.124 270.774, 69.022 283.096 L 47.018 305.500 47.009 280.992 L 47 256.484 24 233.500 L 1 210.516 1 294.758 L 1 379 19.307 379 L 37.614 379 151.751 264.689 L 265.888 150.377 301.150 185.650 C 320.544 205.049, 336.206 221.134, 335.956 221.392 C 326.956 230.678, 284.700 273.491, 245.042 313.506 C 216.694 342.109, 190.474 368.659, 186.775 372.506 L 180.050 379.500 267.275 379.273 C 315.249 379.148, 362.038 379.035, 371.250 379.023 L 388 379 388 293.837 L 388 208.674 343.422 163.821 C 318.904 139.152, 298.992 118.563, 299.172 118.068 C 299.585 116.936, 340.785 75, 341.485 75 C 341.768 75, 342 85.628, 342 98.618 L 342 122.236 364.154 144.868 C 376.339 157.316, 386.689 167.650, 387.154 167.833 C 387.619 168.017, 388 130.554, 388 84.583 L 388 1 317.242 1 L 246.484 1 223.500 24 L 200.516 47 252.770 47 L 305.025 47 214.262 137.469 L 123.500 227.937 88.250 192.724 C 68.862 173.357, 53 157.237, 53 156.902 C 53 156.567, 86.862 122.187, 128.250 80.501 C 169.637 38.816, 204.088 3.875, 204.807 2.855 C 206.077 1.052, 203.240 1, 103.557 1 L 1 1 1 85.550 M 47.005 72.750 L 47.010 98.500 64.518 81 C 74.148 71.375, 85.430 59.788, 89.589 55.250 L 97.151 47 72.075 47 L 47 47 47.005 72.750 M 156.027 91.750 C 149.844 98.213, 132.798 115.538, 118.148 130.252 L 91.511 157.003 107.525 173.018 L 123.540 189.032 177.520 134.966 C 207.209 105.229, 231.687 80.697, 231.917 80.450 C 232.146 80.202, 217.694 80, 199.802 80 L 167.270 80 156.027 91.750 M 210.855 244.332 L 157.210 298.500 188.855 298.791 L 220.500 299.081 258.680 260.291 L 296.859 221.500 281.191 205.750 C 272.574 197.088, 265.293 190.037, 265.012 190.082 C 264.730 190.127, 240.360 214.539, 210.855 244.332 M 337.500 284.478 C 335.850 286.259, 324.379 297.905, 312.008 310.358 L 289.517 333 315.758 333 L 342 333 342 307 C 342 292.700, 341.663 281.054, 341.250 281.120 C 340.837 281.186, 339.150 282.697, 337.500 284.478 M 100.242 355.258 C 87.459 368.050, 77 378.737, 76.999 379.008 C 76.999 379.279, 91.511 379.383, 109.249 379.240 L 141.500 378.980 164.500 355.487 L 187.500 331.994 155.492 331.997 L 123.484 332 100.242 355.258" /></g></svg>
+        <span>spanani</span>
+      </a>
+      <nav class="top-nav" aria-label="Navigation">
+        <a class="top-link" href="/projects/">Projects</a>
+        <a class="top-link top-link--services" href="/services/">Services</a>
+        <a class="top-link" href="/contact/#anfrage">Request</a>
+        <a class="top-link top-link--lang" href="/de/uhr/" hreflang="de" lang="de" data-set-lang aria-label="Deutsch"><span class="lang-short" aria-hidden="true">DE</span><span class="lang-full">Deutsch</span></a>
       </nav>
-      <div class="nav-tool-controls" style="display:flex; align-items:center; gap:12px;">
-        <div class="time-pill">
-          <span class="dot-live pending" id="sDot"></span>
-          <span id="sText">Syncing...</span>
-        </div>
-        <div class="mode-switch">
-          <button class="mode-btn active" id="btnModeDig" onclick="setWatchMode('digital')"><span>Digital</span></button>
-          <button class="mode-btn" id="btnModeAna" onclick="setWatchMode('analog')"><span>Dial</span></button>
-        </div>
-      </div>
+    </header>
+      <h1 class="sr-only">Atomic clock</h1>
+      <time class="sr-only" id="clock-sr-time"></time>
+      <canvas id="poster-canvas" class="clock-canvas" aria-hidden="true"></canvas>
+      <noscript><p class="clock-noscript">This clock needs JavaScript to sync with the time servers and show the time.</p></noscript>
     </div>
-  </header>
-
-  <main>
-    <noscript><p class="note-pill" style="margin: 16px auto; max-width: 600px; text-align: center;">This clock needs JavaScript to sync with the time servers and show the time. Turn JavaScript on to use it.</p></noscript>
-
-    <section class="clock-hero">
-      <img class="clock-bg" src="/assets/img/hero/hero.webp" alt="" width="1600" height="900" fetchpriority="high">
-
-      <div class="clock-stage">
-        <div class="digital-view" id="viewDigital">
-          <div class="time-zone-line" id="timeZoneLine">LOCATING…</div>
-          <div class="time-digits">
-            <span id="digH">--</span>
-            <span class="time-colon" id="c1">:</span>
-            <span id="digM">--</span>
-            <span class="time-colon" id="c2">:</span>
-            <span id="digS">--</span>
-            <span class="time-ms" id="digMs">.000</span>
-            <span class="time-ampm" id="digAmpm"></span>
-          </div>
-          <div class="time-subtitle" id="timeSub"></div>
-          <div class="day-horizon" id="dayHorizon">
-            <div class="dh-track"><div class="dh-fill" id="dhFill"></div></div>
-            <div class="dh-meta"><span>00:00</span><span id="dhText">--% Day Elapsed</span><span>24:00</span></div>
-          </div>
+    <div class="clock-foot" id="clock-foot">
+      <div class="clock-foot-top">
+        <p class="clock-date" id="clock-date">Device clock</p>
+        <div class="clock-foot-right">
+          <canvas id="ms-canvas" class="clock-ms-canvas" width="58" height="22" aria-hidden="true" style="width:58px;height:22px"></canvas>
+          <button type="button" class="clock-hands-btn" id="btn-hands" aria-pressed="false">Hands</button>
         </div>
+      </div>
+      <p class="clock-drift" id="clock-drift">Asking the time servers.</p>
+    </div>
+  </section>
 
-        <div class="analog-view" id="viewAnalog">
-          <div class="watch-case">
-            <svg class="dial-svg" viewBox="0 0 300 300">
-              <g id="dialTicks"></g>
-              <text x="150" y="104" text-anchor="middle" style="fill:var(--ink-soft); letter-spacing:.3em" font-family="'Bricolage Grotesque', sans-serif" font-size="12" font-weight="500">spanani</text>
-              <text x="150" y="118" text-anchor="middle" style="fill:var(--ink-faint); letter-spacing:.22em" font-family="'Atkinson Hyperlegible Mono', monospace" font-size="6.5">NETWORK SYNCED</text>
-              <rect x="205" y="141" width="28" height="18" rx="3" style="fill:var(--paper-sunk); stroke:var(--line-strong)" stroke-width="1"/>
-              <text x="219" y="154" style="fill:var(--ink)" font-family="'Atkinson Hyperlegible Mono', monospace" font-size="11" font-weight="500" text-anchor="middle" id="analogDateText">1</text>
-              <line x1="150" y1="150" x2="150" y2="85" style="stroke:var(--ink)" stroke-width="4.5" stroke-linecap="round" id="handHour"/>
-              <line x1="150" y1="150" x2="150" y2="52" style="stroke:var(--ink)" stroke-width="3" stroke-linecap="round" id="handMin"/>
-              <g id="handSecWrap" style="filter: drop-shadow(0 0 4px rgba(var(--ac-rgb), 0.45))">
-                <line x1="150" y1="175" x2="150" y2="40" style="stroke:var(--ac)" stroke-width="1.5" stroke-linecap="round"/>
-                <circle cx="150" cy="55" r="4.5" style="fill:var(--ac)"/>
-              </g>
-            </svg>
-            <div class="dial-center-cap"></div>
-          </div>
+  <main id="main">
+    <div class="bands clock-bands">
+      <details name="p" class="band" id="p-stopwatch">
+        <summary class="band-summary">
+          <span class="band-name">Stopwatch</span>
+          <span class="band-kind" id="kind-stopwatch"></span>
+        </summary>
+        <div class="band-content">
+          
+    <div class="cw-canvas-wrap" style="height:clamp(84px,16vw,160px);width:100%">
+      <canvas id="sw-canvas" class="cw-digits-canvas" aria-hidden="true"></canvas>
+    </div>
+    <div class="cw-actions">
+      <button type="button" class="btn band-open-btn" id="btn-sw-start">Start</button>
+      <button type="button" class="btn cw-btn-sec" id="btn-sw-lap">Lap</button>
+      <button type="button" class="btn cw-btn-sec" id="btn-sw-reset">Reset</button>
+    </div>
+    <div class="cw-laps" id="sw-laps"></div>
         </div>
-
-        <p class="drift" id="drift">Checking your device's clock…</p>
-        <p class="drift-hint" id="driftHint" hidden>Turn on automatic date and time in your system settings.</p>
-
-        <button class="time-pill loc-chip" id="locChip" onclick="openModal('location')" aria-haspopup="dialog" aria-label="Location and timezone settings">
-          <span class="dot-live pending" id="locDot"></span>
-          <span id="locPlace">Locating…</span>
-          <span class="loc-sep">·</span>
-          <span class="loc-src" id="locSrc">…</span>
-          <svg class="loc-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"></polyline></svg>
-        </button>
-      </div>
-    </section>
-
-    <section class="telemetry-section">
-      <div class="telemetry-intro">
-        <p class="hero-eyebrow">Live telemetry</p>
-      </div>
-      <div class="telemetry-bar">
-        <div class="tel-cell"><span class="tel-cell-l">Location Timezone</span><span class="tel-cell-v" id="telZone">—</span></div>
-        <div class="tel-cell"><span class="tel-cell-l">UTC Time</span><span class="tel-cell-v" id="telUtcTime">--:--:-- UTC</span></div>
-        <button type="button" class="tel-cell tel-cell--action" id="telEpochBtn" data-copy="" data-copy-message="Unix timestamp copied"><span class="tel-cell-l">Unix Timestamp</span><span class="tel-cell-v" id="telEpoch">--</span></button>
-        <div class="tel-cell"><span class="tel-cell-l">Time source</span><span class="tel-cell-v" id="telSource">Syncing…</span></div>
-        <div class="tel-cell"><span class="tel-cell-l">Location Source</span><span class="tel-cell-v" id="telLocSrc">Resolving…</span></div>
-      </div>
-    </section>
+      </details>
+      <details name="p" class="band" id="p-timer">
+        <summary class="band-summary">
+          <span class="band-name">Timer</span>
+          <span class="band-kind" id="kind-timer"></span>
+        </summary>
+        <div class="band-content">
+          
+    <div class="cw-timer-inputs" id="timer-inputs">
+      <label class="cw-ti-group">
+        <input type="number" class="cw-ti-input" id="ti-h" min="0" max="23" value="0" aria-label="Hours">
+        <span>h</span>
+      </label>
+      <label class="cw-ti-group">
+        <input type="number" class="cw-ti-input" id="ti-m" min="0" max="59" value="5" aria-label="Minutes">
+        <span>min</span>
+      </label>
+      <label class="cw-ti-group">
+        <input type="number" class="cw-ti-input" id="ti-s" min="0" max="59" value="0" aria-label="Seconds">
+        <span>s</span>
+      </label>
+    </div>
+    <div class="cw-presets" id="timer-presets">
+      <button type="button" class="btn cw-btn-sec" data-mins="1">1 min</button>
+      <button type="button" class="btn cw-btn-sec" data-mins="5">5 min</button>
+      <button type="button" class="btn cw-btn-sec" data-mins="15">15 min</button>
+      <button type="button" class="btn cw-btn-sec" data-mins="25">25 min</button>
+    </div>
+    <div class="cw-canvas-wrap" id="timer-canvas-wrap" style="height:clamp(84px,16vw,160px);width:100%">
+      <canvas id="timer-canvas" class="cw-digits-canvas" aria-hidden="true"></canvas>
+    </div>
+    <p class="cw-timer-done" id="timer-done" hidden>Done</p>
+    <div class="cw-actions">
+      <button type="button" class="btn band-open-btn" id="btn-timer-start">Start</button>
+      <button type="button" class="btn cw-btn-sec" id="btn-timer-reset">Reset</button>
+    </div>
+        </div>
+      </details>
+      <details name="p" class="band" id="p-world">
+        <summary class="band-summary">
+          <span class="band-name">World time</span>
+          <span class="band-kind" id="kind-world"></span>
+        </summary>
+        <div class="band-content">
+          <div class="cw-world-list" id="world-list"></div>
+        </div>
+      </details>
+      <details name="p" class="band" id="p-globe">
+        <summary class="band-summary">
+          <span class="band-name">Globe</span>
+          <span class="band-kind" id="kind-globe"></span>
+        </summary>
+        <div class="band-content">
+          
+    <div class="cw-globe-wrap" id="globe-wrap" style="width:100%;max-width:640px;aspect-ratio:1/1">
+      <canvas id="globe-canvas" class="cw-globe-canvas" role="img" aria-label="Globe with cities and their current times. All times are also listed under World time."></canvas>
+    </div>
+        </div>
+      </details>
+      <details name="p" class="band" id="p-place">
+        <summary class="band-summary">
+          <span class="band-name">Place</span>
+          <span class="band-kind" id="kind-place"></span>
+        </summary>
+        <div class="band-content">
+          
+    <div class="cw-place-info">
+      <p class="cw-place-name" id="loc-place">Looking for your place</p>
+      <p class="cw-place-zone" id="loc-zone"></p>
+      <p class="cw-place-src" id="loc-src"></p>
+      <p class="cw-place-hint" id="loc-denied" hidden>Location access is blocked in your browser. Allow it in your site settings and press Refresh.</p>
+    </div>
+    <div class="cw-actions">
+      <button type="button" class="btn band-open-btn" id="btn-loc-gps">Use GPS</button>
+      <button type="button" class="btn cw-btn-sec" id="btn-loc-refresh">Refresh</button>
+    </div>
+    <div class="cw-place-select">
+      <label class="cw-field-label" for="loc-manual">Choose a place</label>
+      <select id="loc-manual" class="cw-select">
+        <option value="auto">Detect automatically</option>
+        <optgroup label="Pick a city" id="loc-manual-cities"></optgroup>
+        <option value="device" id="loc-manual-device">Device timezone</option>
+      </select>
+    </div>
+        </div>
+      </details>
+      <details name="p" class="band" id="p-display">
+        <summary class="band-summary">
+          <span class="band-name">Display</span>
+          <span class="band-kind" id="kind-display"></span>
+        </summary>
+        <div class="band-content">
+          
+    <div class="cw-checks">
+      <label class="cw-check"><input type="checkbox" id="cfg-24h" checked><span>24 hours</span></label>
+      <label class="cw-check"><input type="checkbox" id="cfg-ms" checked><span>Milliseconds</span></label>
+      <label class="cw-check"><input type="checkbox" id="cfg-hands"><span>Hands</span></label>
+    </div>
+    <div class="cw-actions">
+      <button type="button" class="btn cw-btn-sec" id="btn-fullscreen">Fullscreen</button>
+    </div>
+        </div>
+      </details>
+      <details name="p" class="band" id="p-data">
+        <summary class="band-summary">
+          <span class="band-name">Data</span>
+          <span class="band-kind" id="kind-data"></span>
+        </summary>
+        <div class="band-content">
+          
+    <dl class="cw-data-list">
+      <div class="cw-data-row"><dt>UTC</dt><dd id="data-utc">--:--:-- UTC</dd></div>
+      <div class="cw-data-row"><dt>Unix time</dt><dd><button type="button" class="cw-copy-btn" id="data-epoch-btn"><span id="data-epoch">--</span></button></dd></div>
+      <div class="cw-data-row"><dt>Time server</dt><dd id="data-server">Waiting for reply</dd></div>
+      <div class="cw-data-row"><dt>Accuracy</dt><dd id="data-acc">Waiting for reply</dd></div>
+      <div class="cw-data-row"><dt>Day elapsed</dt><dd id="data-day">--</dd></div>
+    </dl>
+        </div>
+      </details>
+    </div>
   </main>
 
-  <div class="studio-dock">
-    <button class="dock-btn" onclick="openModal('stopwatch')" title="Precision Stopwatch (S)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l2 2m-2-12v2m7 2l-1.5 1.5"></path></svg>
-      <span>Stopwatch</span>
-    </button>
-    <button class="dock-btn" onclick="openModal('timer')" title="Countdown Timer (T)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-      <span>Timer</span>
-    </button>
-    <div class="dock-sep"></div>
-    <button class="dock-btn" onclick="openModal('globe')" title="Globe (G)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-      <span>Globe</span>
-    </button>
-    <button class="dock-btn" onclick="openModal('world')" title="World Cities (W)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="1 6 1 22 8 18 16 22 23 18 23 2 16 6 8 2 1 6"></polygon><line x1="8" y1="2" x2="8" y2="18"></line><line x1="16" y1="6" x2="16" y2="22"></line></svg>
-      <span>World</span>
-    </button>
-    <button class="dock-btn" onclick="openModal('location')" title="Location &amp; Timezone (L)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s7-6.3 7-11a7 7 0 1 0-14 0c0 4.7 7 11 7 11z"></path><circle cx="12" cy="10" r="2.6"></circle></svg>
-      <span>Location</span>
-    </button>
-    <div class="dock-sep"></div>
-    <button class="dock-btn" onclick="openModal('settings')" title="Display Settings">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
-      <span>Settings</span>
-    </button>
-    <button class="dock-btn" onclick="toggleFullscreen()" title="Fullscreen (F)">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path></svg>
-    </button>
-  </div>
-
-  <div class="tool-modal" id="modal-stopwatch">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="titleStopwatch">
-      <div class="modal-head">
-        <span class="modal-title" id="titleStopwatch">Precision Stopwatch</span>
-        <button class="modal-close" onclick="closeModal('stopwatch')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-      <div class="sw-display" id="swModalDisplay">00:00:00<span style="font-size:24px; opacity:0.5; font-family:'Atkinson Hyperlegible Mono', monospace;">.000</span></div>
-      <div class="sw-actions">
-        <button class="btn btn-primary" id="btnSwStart">Start</button>
-        <button class="btn btn-secondary" id="btnSwLap">Lap</button>
-        <button class="btn btn-danger" id="btnSwReset">Reset</button>
-      </div>
-      <div class="sw-laps-box" id="swLapsList"></div>
-    </div>
-  </div>
-
-  <div class="tool-modal" id="modal-timer">
-    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="titleTimer">
-      <div class="modal-head">
-        <span class="modal-title" id="titleTimer">Countdown Timer</span>
-        <button class="modal-close" onclick="closeModal('timer')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-      <div class="timer-inputs-row" id="timerInputs">
-        <div class="ti-cell"><input type="number" id="tiH" value="0" min="0" max="23"><label>Hours</label></div>
-        <span class="ti-sep">:</span>
-        <div class="ti-cell"><input type="number" id="tiM" value="5" min="0" max="59"><label>Minutes</label></div>
-        <span class="ti-sep">:</span>
-        <div class="ti-cell"><input type="number" id="tiS" value="0" min="0" max="59"><label>Seconds</label></div>
-      </div>
-      <div class="timer-presets" id="timerPresets">
-        <button class="preset-pill" onclick="setTimerPreset(1)">1 Min</button>
-        <button class="preset-pill" onclick="setTimerPreset(5)">5 Min</button>
-        <button class="preset-pill" onclick="setTimerPreset(15)">15 Min</button>
-        <button class="preset-pill" onclick="setTimerPreset(25)">25 Min (Pomodoro)</button>
-      </div>
-      <div class="sw-display" id="timerDisplay" style="display:none;">00:05:00</div>
-      <div class="sw-actions">
-        <button class="btn btn-primary" id="btnTimerStart">Start</button>
-        <button class="btn btn-danger" id="btnTimerReset">Reset</button>
-      </div>
-    </div>
-  </div>
-
-  <div class="tool-modal" id="modal-globe">
-    <div class="modal-card" style="max-width: 680px;" role="dialog" aria-modal="true" aria-labelledby="titleGlobe">
-      <div class="modal-head">
-        <span class="modal-title" id="titleGlobe">Globe</span>
-        <button class="modal-close" onclick="closeModal('globe')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-      <div class="globe-wrap" id="globeCont">
-        <canvas id="globeCanvas" role="img" aria-label="Globe with world cities and their current times. The same times are listed under World."></canvas>
-      </div>
-    </div>
-  </div>
-
-  <div class="tool-modal" id="modal-world">
-    <div class="modal-card" style="max-width: 680px;" role="dialog" aria-modal="true" aria-labelledby="titleWorld">
-      <div class="modal-head">
-        <span class="modal-title" id="titleWorld">World Clocks</span>
-        <button class="modal-close" onclick="closeModal('world')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-      <div class="world-list" id="worldList"></div>
-    </div>
-  </div>
-
-  <div class="tool-modal" id="modal-location">
-    <div class="modal-card" style="max-width: 460px;" role="dialog" aria-modal="true" aria-labelledby="titleLocation">
-      <div class="modal-head">
-        <span class="modal-title" id="titleLocation">Location &amp; Timezone</span>
-        <button class="modal-close" onclick="closeModal('location')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-
-      <div class="loc-place" id="locModalPlace">Locating…</div>
-      <div class="loc-zone" id="locModalZone">—</div>
-      <div class="loc-source"><span class="dot-live pending" id="locModalDot"></span><span id="locModalSourceText">Locating…</span></div>
-
-      <p class="note-pill" style="margin-top:16px;">Your device's clock and timezone setting are ignored. The time above is a network-synced UTC anchor, rendered in the timezone of where you actually are. The lookup happens in your browser; the result is kept in localStorage and never sent to this site.</p>
-      <p class="loc-hint" id="locDeniedHint" style="display:none;">Location permission is blocked for this site. Enable it in your browser's site settings, then press Refresh.</p>
-
-      <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:18px;">
-        <button class="btn btn-primary" id="btnLocGps">Use precise location</button>
-        <button class="btn btn-secondary" id="btnLocRefresh">Refresh</button>
-      </div>
-
-      <div class="set-group" style="margin-top:22px;">
-        <span class="set-lbl">Manual override</span>
-        <select id="locManual" class="loc-select">
-          <option value="auto">Detect automatically</option>
-          <optgroup label="Pick a city" id="locManualCities"></optgroup>
-          <option value="device" id="locManualDevice">Use device timezone</option>
-        </select>
-      </div>
-    </div>
-  </div>
-
-  <div class="tool-modal" id="modal-settings">
-    <div class="modal-card" style="max-width: 440px;" role="dialog" aria-modal="true" aria-labelledby="titleSettings">
-      <div class="modal-head">
-        <span class="modal-title" id="titleSettings">Clock Preferences</span>
-        <button class="modal-close" onclick="closeModal('settings')"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg></button>
-      </div>
-
-      <div class="set-group">
-        <span class="set-lbl">Display Options</span>
-        <div class="set-row"><span class="set-txt">24-Hour Format</span><label class="switch"><input type="checkbox" id="cfg24h" checked><span class="sw-slider"></span></label></div>
-        <div class="set-row"><span class="set-txt">Milliseconds</span><label class="switch"><input type="checkbox" id="cfgMs" checked><span class="sw-slider"></span></label></div>
-        <div class="set-row"><span class="set-txt">Blinking Separators</span><label class="switch"><input type="checkbox" id="cfgBlink" checked><span class="sw-slider"></span></label></div>
-        <div class="set-row"><span class="set-txt">Day Horizon Progress</span><label class="switch"><input type="checkbox" id="cfgDayBar" checked><span class="sw-slider"></span></label></div>
-      </div>
-
-      <div class="set-group">
-        <span class="set-lbl">Color Accent</span>
-        <div style="display:flex; gap:8px;">
-          <div class="swatch" style="background:#9955e7;" onclick="setAccent('#9955e7')" title="Purple"></div>
-          <div class="swatch" style="background:#2fd0ff;" onclick="setAccent('#2fd0ff')" title="Cyan"></div>
-          <div class="swatch" style="background:#b6ff2f;" onclick="setAccent('#b6ff2f')" title="Lime"></div>
-          <div class="swatch" style="background:#f5f5f7;" onclick="setAccent('#f5f5f7')" title="White"></div>
-          <div class="swatch" style="background:#0a0a0d;" onclick="setAccent('#0a0a0d')" title="Black"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="legal-links" lang="de">
-    <span class="legal-note" lang="en">I work in German and English.</span>
-    <a href="/impressum/">Impressum</a>
-    <a href="/datenschutz/">Datenschutz</a>
-    <a href="/changelog/" lang="en">Changelog</a>
-  </div>
-
-  <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
-  <script>
-  (function(){
-    'use strict';
-    const $ = s => document.querySelector(s);
-    const $$ = s => [...document.querySelectorAll(s)];
-    const pad = (n, d=2) => String(n).padStart(d, '0');
-
-    // Configuration & State
-    const DEF = { ac: '#9955e7', h24: true, ms: true, blink: true, dayBar: true, mode: 'digital', loc: { mode: 'auto' } };
-    let CFG = { ...DEF };
-    try {
-      const saved = localStorage.getItem('spanani-watch-cfg');
-      if (saved) CFG = { ...DEF, ...JSON.parse(saved) };
-      if (!CFG.loc) CFG.loc = { mode: 'auto' };
-    } catch(e) {}
-
-    function saveConfig() {
-      try { localStorage.setItem('spanani-watch-cfg', JSON.stringify(CFG)); } catch(e) {}
-    }
-
-    function hexRgb(h) {
-      const n = parseInt(h.slice(1), 16);
-      return [(n >> 16) & 255, (n >> 8) & 255, n & 255].join(',');
-    }
-
-    // Palette read from CSS custom properties, for the canvas globe (which cannot read var() itself)
-    let PAL = null;
-    function readPalette() {
-      const cs = getComputedStyle(document.documentElement);
-      PAL = {
-        paper: cs.getPropertyValue('--paper').trim(),
-        paperRaised: cs.getPropertyValue('--paper-raised').trim(),
-        line: cs.getPropertyValue('--line').trim(),
-        lineStrong: cs.getPropertyValue('--line-strong').trim(),
-        ink: cs.getPropertyValue('--ink').trim(),
-        ac: cs.getPropertyValue('--ac').trim(),
-        inkSoftRgb: hexRgb(cs.getPropertyValue('--ink-soft').trim()),
-        acRgb: cs.getPropertyValue('--ac-rgb').trim()
-      };
-    }
-    readPalette();
-    try { window.matchMedia('(prefers-color-scheme: light)').addEventListener('change', readPalette); } catch(e) {}
-
-    window.setAccent = function(hex) {
-      CFG.ac = hex;
-      document.documentElement.style.setProperty('--ac', hex);
-      document.documentElement.style.setProperty('--ac-rgb', hexRgb(hex));
-      readPalette();
-      saveConfig();
-    };
-
-    window.setWatchMode = function(mode) {
-      CFG.mode = mode;
-      $('#viewDigital').style.display = mode === 'digital' ? 'flex' : 'none';
-      $('#viewAnalog').style.display = mode === 'analog' ? 'flex' : 'none';
-      $('#btnModeDig').classList.toggle('active', mode === 'digital');
-      $('#btnModeAna').classList.toggle('active', mode === 'analog');
-      saveConfig();
-    };
-
-    // Render Swiss Watch Dial Ticks
-    function drawDialTicks() {
-      const g = $('#dialTicks');
-      if (!g) return;
-      let svg = '<polygon class="tick-pip" points="150,21 145.5,12 154.5,12"/>';
-      for (let i = 1; i < 60; i++) {
-        const deg = i * 6;
-        const rad = (deg - 90) * Math.PI / 180;
-        let cls = 'tick', len = 6;
-        if (i % 15 === 0) { cls = 'tick tick--q'; len = 18; }
-        else if (i % 5 === 0) { cls = 'tick tick--h'; len = 12; }
-        const r1 = 138, r2 = r1 - len;
-        const x1 = 150 + r1 * Math.cos(rad), y1 = 150 + r1 * Math.sin(rad);
-        const x2 = 150 + r2 * Math.cos(rad), y2 = 150 + r2 * Math.sin(rad);
-        svg += `<line class="${cls}" x1="${x1.toFixed(2)}" y1="${y1.toFixed(2)}" x2="${x2.toFixed(2)}" y2="${y2.toFixed(2)}"/>`;
-      }
-      g.innerHTML = svg;
-    }
-    drawDialTicks();
-
-    // Modal Manager
-    let lastFocused = null;
-    window.openModal = function(id) {
-      const m = $('#modal-' + id);
-      if (!m) return;
-      lastFocused = document.activeElement;
-      m.classList.add('open');
-      const card = m.querySelector('.modal-card');
-      if (card) card.setAttribute('tabindex', '-1'), card.focus();
-      if (id === 'globe') {
-        readPalette();
-        triggerGlobeResize();
-        if (CFG.loc && typeof CFG.loc.lat === 'number' && typeof CFG.loc.lon === 'number') {
-          setGlobeView(CFG.loc.lat, CFG.loc.lon);
-        }
-      }
-    };
-    window.closeModal = function(id) {
-      const m = $('#modal-' + id);
-      if (m) m.classList.remove('open');
-      if (lastFocused && lastFocused.focus) lastFocused.focus();
-    };
-    $$('.tool-modal').forEach(m => {
-      m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); });
-    });
-
-    window.toggleFullscreen = function() {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(()=>{});
-      } else {
-        document.exitFullscreen().catch(()=>{});
-      }
-    };
-
-    // Fast-Race Atomic Network Sync Engine
-    let anchorTs = null;
-    let anchorPerf = null;
-    let syncBound = 0;
-    let lastNtpSync = 0;
-
-    function getAtomicTime() {
-      if (anchorTs !== null) {
-        return Math.round(anchorTs + (performance.now() - anchorPerf));
-      }
-      return Date.now();
-    }
-
-    // Only fractional stamps: whole-second fields (unixtime, timestamp) can be 999 ms late.
-    function parseServerTime(d) {
-      const iso = d.dateTime ? d.dateTime + 'Z' : d.utc_datetime || (d.date && d.time ? d.date + 'T' + d.time + 'Z' : '');
-      return iso.includes('.') ? Date.parse(iso.replace(/(\.\d{3})\d+/, '$1')) : NaN;
-    }
-
-    async function sampleTime(url) {
-      const sep = url.includes('?') ? '&' : '?';
-      const p0 = performance.now();
-      const res = await fetch(url + sep + '_=' + Math.random(), { cache: 'no-store', signal: AbortSignal.timeout(4000) });
-      const ts = parseServerTime(await res.json());
-      if (!Number.isFinite(ts)) throw new Error('bad time reply');
-      const rtt = performance.now() - p0;
-      return { url, ts, perf: p0 + rtt / 2, rtt };
-    }
-
-    function applySync(s) {
-      anchorTs = s.ts;
-      anchorPerf = s.perf;
-      syncBound = Math.max(1, Math.round(s.rtt / 2));
-      lastNtpSync = Date.now();
-      $('#sDot').className = 'dot-live';
-      $('#sText').textContent = 'Synced (±' + syncBound + 'ms)';
-      $('#telSource').textContent = new URL(s.url).hostname;
-      paintDrift();
-    }
-
-    async function syncNTP() {
-      const urls = [
-        'https://timeapi.io/api/Time/current/zone?timeZone=UTC',
-        'https://gettimeapi.dev/v1/time?timezone=UTC',
-        'https://worldtimeapi.org/api/timezone/Etc/UTC'
-      ];
-      let best = null;
-      // The first request to a server also pays for DNS and TLS, which skews its midpoint.
-      // So three in a row each: the fastest reply leaves the least room for error.
-      // ponytail: trusts the fastest server, no outlier vote; that needs 3+ reliable sources.
-      await Promise.allSettled(urls.map(async url => {
-        for (let i = 0; i < 3; i++) {
-          const s = await sampleTime(url);
-          if (!best || s.rtt < best.rtt) { best = s; applySync(s); }
-        }
-      }));
-      // A later failed round keeps the last lock, which still runs on performance.now().
-      if (!best && anchorTs === null) {
-        $('#sDot').className = 'dot-live warn';
-        $('#sText').textContent = 'Device clock · unsynced';
-        $('#telSource').textContent = 'None reachable';
-        $('#drift').textContent = "Couldn't reach a time server, so this is your device's own time.";
-      }
-    }
-
-    // ms is device clock minus real time, so positive means the device runs ahead.
-    function describeDrift(ms, bound) {
-      const abs = Math.abs(ms);
-      if (abs <= Math.max(bound, 5)) return 'on time';
-      let amount;
-      if (abs < 1000) amount = abs + ' ms';
-      else if (abs < 60000) amount = (abs / 1000).toFixed(abs < 10000 ? 2 : 1) + ' s';
-      else if (abs < 3600000) amount = Math.floor(abs / 60000) + ' min ' + Math.floor(abs % 60000 / 1000) + ' s';
-      else amount = Math.floor(abs / 3600000) + ' h ' + Math.floor(abs % 3600000 / 60000) + ' min';
-      return amount + (ms > 0 ? ' ahead' : ' behind');
-    }
-
-    function paintDrift() {
-      const ms = Date.now() - getAtomicTime();
-      const text = describeDrift(ms, syncBound);
-      const bad = Math.abs(ms) >= 5000;
-      const el = $('#drift');
-      el.innerHTML = 'Your device is <strong>' + text + '</strong>' + (text === 'on time' ? '' : ms > 0 ? ' of real time' : ' real time');
-      el.classList.toggle('drift--bad', bad);
-      $('#driftHint').hidden = !bad;
-    }
-
-    // ---- Location / timezone resolution (never trusts the device's OS timezone setting) ----
-
-    function isValidZone(z) {
-      if (!z) return false;
-      try { new Intl.DateTimeFormat('en-US', { timeZone: z }); return true; } catch(e) { return false; }
-    }
-    function labelFromZone(z) {
-      if (!z) return '';
-      const seg = z.split('/').pop() || z;
-      return seg.replace(/_/g, ' ');
-    }
-    function formatOffset(ms) {
-      const totalMin = Math.round(ms / 60000);
-      const sign = totalMin >= 0 ? '+' : '-';
-      const abs = Math.abs(totalMin);
-      return 'UTC' + sign + pad(Math.floor(abs / 60)) + ':' + pad(abs % 60);
-    }
-    function zoneOffsetMs(ts, zone) {
-      const dtf = new Intl.DateTimeFormat('en-US', {
-        timeZone: zone, hourCycle: 'h23',
-        year: 'numeric', month: '2-digit', day: '2-digit',
-        hour: '2-digit', minute: '2-digit', second: '2-digit'
-      });
-      const map = {};
-      dtf.formatToParts(new Date(ts)).forEach(p => { if (p.type !== 'literal') map[p.type] = p.value; });
-      const asUTC = Date.UTC(+map.year, +map.month - 1, +map.day, +map.hour, +map.minute, +map.second);
-      return asUTC - ts;
-    }
-    const offsetCache = { zone: null, bucket: -1, ms: 0 };
-    function getOffsetForTick(ts, zone) {
-      const bucket = Math.floor(ts / 1000);
-      if (offsetCache.zone !== zone || offsetCache.bucket !== bucket) {
-        offsetCache.ms = zone ? zoneOffsetMs(ts, zone) : 0;
-        offsetCache.zone = zone;
-        offsetCache.bucket = bucket;
-      }
-      return offsetCache.ms;
-    }
-
-    function fetchJSON(url, ms) {
-      const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), ms);
-      return fetch(url, { cache: 'no-store', signal: ctrl.signal })
-        .then(r => r.json())
-        .catch(() => null)
-        .finally(() => clearTimeout(timer));
-    }
-    function getPositionAsync(opts) {
-      return new Promise((resolve, reject) => {
-        if (!navigator.geolocation) { reject(new Error('no-geo')); return; }
-        navigator.geolocation.getCurrentPosition(resolve, reject, opts);
-      });
-    }
-    async function gpsPermissionGranted() {
-      try {
-        if (!navigator.permissions || !navigator.permissions.query) return false;
-        const status = await navigator.permissions.query({ name: 'geolocation' });
-        return status.state === 'granted';
-      } catch(e) { return false; }
-    }
-
-    async function resolveLocation(opts) {
-      opts = opts || {};
-      const explicit = !!opts.allowPrompt;
-
-      if (CFG.loc.mode === 'manual' || CFG.loc.mode === 'device') { applyLocation(); return; }
-
-      $('#locDeniedHint').style.display = 'none';
-
-      // Tier A — GPS (only if explicitly requested or already permitted)
-      let resolved = null;
-      if (explicit || await gpsPermissionGranted()) {
-        try {
-          const pos = await getPositionAsync({ enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
-          const lat = +pos.coords.latitude.toFixed(2);
-          const lon = +pos.coords.longitude.toFixed(2);
-          const tzData = await fetchJSON('https://timeapi.io/api/TimeZone/coordinate?latitude=' + lat + '&longitude=' + lon, 4000);
-          if (tzData && tzData.timeZone && isValidZone(tzData.timeZone)) {
-            resolved = { mode: 'auto', tz: tzData.timeZone, label: labelFromZone(tzData.timeZone), src: 'gps', acc: Math.round(pos.coords.accuracy || 0), lat, lon, at: Date.now() };
-          }
-        } catch(e) {
-          if (e && e.code === 1) {
-            $('#locDeniedHint').style.display = '';
-          }
-        }
-      }
-
-      // Tier B — IP geolocation
-      if (!resolved) {
-        const ip = await fetchJSON('https://ipwho.is/', 3500);
-        if (ip && ip.success && ip.timezone && ip.timezone.id && isValidZone(ip.timezone.id)) {
-          const label = ip.city ? (ip.city + (ip.country ? ', ' + ip.country : '')) : labelFromZone(ip.timezone.id);
-          resolved = { mode: 'auto', tz: ip.timezone.id, label, src: 'ip', lat: ip.latitude, lon: ip.longitude, at: Date.now() };
-        }
-      }
-
-      // Tier C — device timezone, explicitly labelled as such
-      if (!resolved) {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        resolved = { mode: 'auto', tz, label: labelFromZone(tz), src: 'device', at: Date.now() };
-      }
-
-      CFG.loc = resolved;
-      saveConfig();
-      applyLocation();
-    }
-
-    function applyLocation() {
-      const loc = CFG.loc || {};
-      const tz = loc.tz;
-      const label = loc.label;
-      const src = loc.mode === 'manual' ? 'manual' : (loc.mode === 'device' ? 'device' : (loc.src || null));
-
-      const srcChip = { gps: 'GPS', ip: 'IP', device: 'DEVICE TZ', manual: 'MANUAL' }[src] || '…';
-      const sourceLine = {
-        gps: 'Located via GPS' + (loc.acc ? ' · accurate to ±' + loc.acc + ' m' : ''),
-        ip: 'Located via IP address · city-level accuracy',
-        device: 'Device timezone · location unavailable',
-        manual: 'Manually set'
-      }[src] || 'Locating…';
-      const dotClass = 'dot-live' + (!src ? ' pending' : (src === 'device' ? ' warn' : ''));
-
-      $('#locPlace').textContent = label || 'Locating…';
-      $('#locSrc').textContent = srcChip;
-      $('#locDot').className = dotClass;
-
-      $('#locModalPlace').textContent = label || 'Locating…';
-      $('#locModalSourceText').textContent = sourceLine;
-      $('#locModalDot').className = dotClass;
-
-      const srcMeta = {
-        gps: 'GPS · ±' + (loc.acc != null ? loc.acc : '—') + ' m',
-        ip: 'IP address',
-        device: 'Device setting',
-        manual: 'Manual'
-      }[src] || 'Resolving…';
-      $('#telLocSrc').textContent = srcMeta;
-
-      if (tz) {
-        const off = getOffsetForTick(getAtomicTime(), tz);
-        $('#locModalZone').textContent = tz + ' · ' + formatOffset(off);
-      } else {
-        $('#locModalZone').textContent = '—';
-      }
-
-      $('#btnLocGps').style.display = src === 'gps' ? 'none' : '';
-
-      const sel = $('#locManual');
-      if (sel) {
-        if (loc.mode === 'manual') sel.value = tz;
-        else if (loc.mode === 'device') sel.value = 'device';
-        else sel.value = 'auto';
-      }
-
-      renderWorldList();
-    }
-
-    // High Precision Animation Frame Loop
-    const daysArr = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const monthsArr = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-    let lastTitleMinute = -1;
-    let lastDriftSec = -1;
-
-    function tick() {
-      const ts = getAtomicTime();
-      const zone = (CFG.loc && CFG.loc.tz) || null;
-      const offMs = zone ? getOffsetForTick(ts, zone) : 0;
-      const d = new Date(ts + offMs);
-      const utc = new Date(ts);
-
-      let hours = d.getUTCHours();
-      let ampm = '';
-      if (!CFG.h24) {
-        ampm = hours >= 12 ? 'PM' : 'AM';
-        hours = hours % 12 || 12;
-      }
-
-      $('#digH').textContent = pad(hours);
-      $('#digM').textContent = pad(d.getUTCMinutes());
-      $('#digS').textContent = pad(d.getUTCSeconds());
-      $('#digMs').textContent = '.' + pad(Math.floor(d.getUTCMilliseconds()), 3);
-      $('#digAmpm').textContent = ampm;
-
-      $('#timeSub').textContent = daysArr[d.getUTCDay()] + ', ' + d.getUTCDate() + ' ' + monthsArr[d.getUTCMonth()] + ' ' + d.getUTCFullYear();
-
-      if (zone) {
-        const offStr = formatOffset(offMs);
-        const upperLabel = (CFG.loc.label || labelFromZone(zone)).toUpperCase();
-        $('#timeZoneLine').textContent = upperLabel + ' · ' + offStr;
-        $('#telZone').textContent = zone + ' · ' + offStr;
-      }
-
-      const daySecs = d.getUTCHours() * 3600 + d.getUTCMinutes() * 60 + d.getUTCSeconds();
-      const dayPct = ((daySecs / 86400) * 100).toFixed(1);
-      $('#dhFill').style.width = dayPct + '%';
-      $('#dhText').textContent = dayPct + '% Day Elapsed';
-
-      const ms = d.getUTCMilliseconds();
-      const secTotal = d.getUTCSeconds() + ms / 1000;
-      const minTotal = d.getUTCMinutes() + secTotal / 60;
-      const hourTotal = (d.getUTCHours() % 12) + minTotal / 60;
-
-      const degSec = secTotal * 6;
-      const degMin = minTotal * 6;
-      const degHour = hourTotal * 30;
-
-      const hHand = $('#handHour');
-      const mHand = $('#handMin');
-      const sWrap = $('#handSecWrap');
-      if (hHand) hHand.setAttribute('transform', `rotate(${degHour}, 150, 150)`);
-      if (mHand) mHand.setAttribute('transform', `rotate(${degMin}, 150, 150)`);
-      if (sWrap) sWrap.setAttribute('transform', `rotate(${degSec}, 150, 150)`);
-      const aDate = $('#analogDateText');
-      if (aDate) aDate.textContent = d.getUTCDate();
-
-      $('#telUtcTime').textContent = pad(utc.getUTCHours()) + ':' + pad(utc.getUTCMinutes()) + ':' + pad(utc.getUTCSeconds()) + ' UTC';
-      const epoch = Math.floor(ts / 1000);
-      $('#telEpoch').textContent = epoch;
-      $('#telEpochBtn').setAttribute('data-copy', String(epoch));
-      if (anchorTs !== null && epoch !== lastDriftSec) { lastDriftSec = epoch; paintDrift(); }
-
-      const curMinute = d.getUTCHours() * 60 + d.getUTCMinutes();
-      if (curMinute !== lastTitleMinute) {
-        lastTitleMinute = curMinute;
-        document.title = pad(hours) + ':' + pad(d.getUTCMinutes()) + (ampm ? ' ' + ampm : '') + ' — Precision Time // spanani.de';
-      }
-    }
-
-    let rafId = null;
-    function loop() {
-      tick();
-      rafId = requestAnimationFrame(loop);
-    }
-
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState !== 'visible') return;
-      if (Date.now() - lastNtpSync > 60000) syncNTP();
-      const locAge = Date.now() - (CFG.loc.at || 0);
-      if (CFG.loc.mode === 'auto' && locAge > 30 * 60 * 1000) resolveLocation({ allowPrompt: false });
-    });
-
-    // Stopwatch Implementation
-    let swRunning = false, swStart = 0, swElapsed = 0, swRaf = null, swLaps = [];
-    const fmtSW = ms => {
-      const s = Math.floor(ms / 1000);
-      return pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
-    };
-
-    function swTick() {
-      if (!swRunning) return;
-      const current = swElapsed + (performance.now() - swStart);
-      const s = fmtSW(current);
-      const ms = '.' + pad(Math.floor(current % 1000), 3);
-      $('#swModalDisplay').innerHTML = s + `<span style="font-size:24px; opacity:0.5; font-family:'Atkinson Hyperlegible Mono', monospace;">${ms}</span>`;
-      swRaf = requestAnimationFrame(swTick);
-    }
-
-    $('#btnSwStart').addEventListener('click', () => {
-      if (!swRunning) {
-        swRunning = true;
-        swStart = performance.now();
-        $('#btnSwStart').textContent = 'Stop';
-        swTick();
-      } else {
-        swRunning = false;
-        swElapsed += performance.now() - swStart;
-        cancelAnimationFrame(swRaf);
-        $('#btnSwStart').textContent = 'Start';
-      }
-    });
-
-    $('#btnSwLap').addEventListener('click', () => {
-      if (!swRunning) return;
-      const t = swElapsed + (performance.now() - swStart);
-      swLaps.push(t);
-      renderSwLaps();
-    });
-
-    $('#btnSwReset').addEventListener('click', () => {
-      swRunning = false;
-      swElapsed = 0;
-      swLaps = [];
-      cancelAnimationFrame(swRaf);
-      $('#swModalDisplay').innerHTML = `00:00:00<span style="font-size:24px; opacity:0.5; font-family:'Atkinson Hyperlegible Mono', monospace;">.000</span>`;
-      $('#swLapsList').innerHTML = '';
-      $('#btnSwStart').textContent = 'Start';
-    });
-
-    function renderSwLaps() {
-      const list = $('#swLapsList');
-      if (!swLaps.length) { list.innerHTML = ''; return; }
-      const diffs = swLaps.map((t, i) => i ? t - swLaps[i - 1] : t);
-      const best = Math.min(...diffs);
-      const worst = Math.max(...diffs);
-      let html = '';
-      for (let i = swLaps.length - 1; i >= 0; i--) {
-        const d = diffs[i];
-        let cls = '';
-        if (swLaps.length >= 3) {
-          if (d === best) cls = ' best';
-          else if (d === worst) cls = ' worst';
-        }
-        html += `<div class="lap-row${cls}"><span>LAP ${pad(i+1)}</span><span>${fmtSW(d)}.${pad(Math.floor(d%1000),3)}</span></div>`;
-      }
-      list.innerHTML = html;
-    }
-
-    // Countdown Timer Implementation
-    let timerRunning = false, timerEnd = 0, timerRem = 0, timerRaf = null;
-    const fmtT = s => pad(Math.floor(s / 3600)) + ':' + pad(Math.floor((s % 3600) / 60)) + ':' + pad(s % 60);
-    const getTimerSecs = () => (+$('#tiH').value || 0) * 3600 + (+$('#tiM').value || 0) * 60 + (+$('#tiS').value || 0);
-
-    window.setTimerPreset = function(mins) {
-      $('#tiH').value = 0;
-      $('#tiM').value = mins;
-      $('#tiS').value = 0;
-    };
-
-    function timerTick() {
-      if (!timerRunning) return;
-      const diff = Math.max(0, timerEnd - Date.now());
-      const secs = Math.ceil(diff / 1000);
-      $('#timerDisplay').textContent = fmtT(secs);
-      if (diff <= 0) {
-        timerRunning = false;
-        $('#timerDisplay').textContent = '00:00:00';
-        $('#btnTimerStart').textContent = 'Start';
-        try {
-          const actx = new (window.AudioContext || window.webkitAudioContext)();
-          const osc = actx.createOscillator();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(880, actx.currentTime);
-          osc.connect(actx.destination);
-          osc.start();
-          osc.stop(actx.currentTime + 0.8);
-        } catch(e) {}
-        return;
-      }
-      timerRaf = requestAnimationFrame(timerTick);
-    }
-
-    $('#btnTimerStart').addEventListener('click', () => {
-      if (!timerRunning) {
-        const ms = timerRem > 0 ? timerRem : getTimerSecs() * 1000;
-        if (ms <= 0) return;
-        timerEnd = Date.now() + ms;
-        timerRunning = true;
-        $('#timerInputs').style.display = 'none';
-        $('#timerPresets').style.display = 'none';
-        $('#timerDisplay').style.display = 'block';
-        $('#btnTimerStart').textContent = 'Pause';
-        timerTick();
-      } else {
-        timerRunning = false;
-        timerRem = Math.max(0, timerEnd - Date.now());
-        cancelAnimationFrame(timerRaf);
-        $('#btnTimerStart').textContent = 'Resume';
-      }
-    });
-
-    $('#btnTimerReset').addEventListener('click', () => {
-      timerRunning = false;
-      timerRem = 0;
-      cancelAnimationFrame(timerRaf);
-      $('#timerInputs').style.display = 'flex';
-      $('#timerPresets').style.display = 'flex';
-      $('#timerDisplay').style.display = 'none';
-      $('#btnTimerStart').textContent = 'Start';
-    });
-
-    // World Cities Data
-    const CITIES = [
-      { name: 'Berlin', tz: 'Europe/Berlin', lat: 52.52, lon: 13.40 },
-      { name: 'London', tz: 'Europe/London', lat: 51.51, lon: -0.13 },
-      { name: 'New York', tz: 'America/New_York', lat: 40.71, lon: -74.01 },
-      { name: 'San Francisco', tz: 'America/Los_Angeles', lat: 37.77, lon: -122.42 },
-      { name: 'Tokyo', tz: 'Asia/Tokyo', lat: 35.68, lon: 139.69 },
-      { name: 'Sydney', tz: 'Australia/Sydney', lat: -33.87, lon: 151.21 },
-      { name: 'Zurich', tz: 'Europe/Zurich', lat: 47.38, lon: 8.54 },
-      { name: 'Singapore', tz: 'Asia/Singapore', lat: 1.35, lon: 103.82 },
-      { name: 'Reykjavik', tz: 'Atlantic/Reykjavik', lat: 64.15, lon: -21.94 },
-      { name: 'São Paulo', tz: 'America/Sao_Paulo', lat: -23.55, lon: -46.63 }
-    ];
-
-    function populateLocManualSelect() {
-      const grp = $('#locManualCities');
-      if (grp) grp.innerHTML = CITIES.map(c => `<option value="${c.tz}">${c.name}</option>`).join('');
-      const devOpt = $('#locManualDevice');
-      if (devOpt) {
-        try {
-          const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-          devOpt.textContent = 'Use device timezone (' + tz + ')';
-        } catch(e) {}
-      }
-    }
-    populateLocManualSelect();
-
-    function renderWorldList() {
-      const list = $('#worldList');
-      if (!list) return;
-      const now = new Date(getAtomicTime());
-      let html = '';
-      const loc = CFG.loc || {};
-      if (loc.tz) {
-        let tStr = '--:--';
-        try { tStr = now.toLocaleTimeString('en-GB', { timeZone: loc.tz, hour: '2-digit', minute: '2-digit', hour12: !CFG.h24 }); } catch(e) {}
-        html += `
-          <div class="wl-card wl-card--here">
-            <div>
-              <div class="wl-city">${loc.label || 'Here'} <span class="wl-tag">HERE</span></div>
-              <div class="wl-tz">${loc.tz}</div>
-            </div>
-            <div class="wl-time">${tStr}</div>
-          </div>
-        `;
-      }
-      CITIES.forEach(c => {
-        if (loc.tz && c.tz === loc.tz) return;
-        let tStr = '--:--';
-        try {
-          tStr = now.toLocaleTimeString('en-GB', { timeZone: c.tz, hour: '2-digit', minute: '2-digit', hour12: !CFG.h24 });
-        } catch(e) {}
-        html += `
-          <div class="wl-card">
-            <div>
-              <div class="wl-city">${c.name}</div>
-              <div class="wl-tz">${c.tz.split('/')[1].replace('_',' ')}</div>
-            </div>
-            <div class="wl-time">${tStr}</div>
-          </div>
-        `;
-      });
-      list.innerHTML = html;
-    }
-    setInterval(renderWorldList, 1000);
-
-    // 3D Canvas Globe Engine
-    // Natural Earth 1:50m land, one bit per point of the grid in decodeLand().
-    const LAND_STEP = 1.8;
-    const LAND_BITS = '////7///8+f/H/7k/z/4j///f+B/4P//PwDyAf///wMAgAH/3/8/AAAQAP7//38AAMAAAPDz/w8AAAAAAAAP/x8AAACAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAAAAAAAA4AAAAAAAAAAAAAAAAAAAAHAAAAAAAAAAAAAAAAAAAAAABwAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAAAACAAAAAAAOAAAAAAAAAAAAAAAGAAAAAAAMABAAAAAAAAAAAAAAEEAAAAAAD4AAAAAAAAAAAAAAAAEAAAAAAA8AMAAAAAAAAAAAAACAABAAAAAAD+AQAAAAAAAAAAAAAfAAAAAAAAAPgDAAAAAAAAAAAAAPwBAAAAAAAAAP8BAAAAPAAAAACAB/8AAAAAAAAAAP4DAAAA+AEAAAAA/v8HAAAAAAAAAOB/AAAAgD8AAAAAgP//AQAAAAAAAADwfwAAAMB/AAAAAID//wMAAAAAAAAAwP8BAAAA/wEAAAAA/P8/AAAAAAAAAAD8PwAAAOD/MAAAAID//wcAAAAAAAAAAP7/AAAA4P8wAAAAAP//BwAAAAAAAAAA+P8DAADA/8MBAAAA4P8fAAAAAAAAAACA/38AAAD8PxgAAAAA+P8AAAAAAAAAAAD4/x8AAAD/Pw4AAAAA/H8AAAAAAAAAAAD+/x8AAAD/fxgAAAAA8GMAAAAAAAAAAAD8/z8AAAD8/yEAAAAAAI4AAAAAAAAAAADw//8DAADA/w8AAAAAAEAIAAAAAAAAAAAA//9/AAAA/P8AAAAAAFAACAAAAAAAAAAA8P//HwAAgP8/AAAAAGAAcIEAAAAAAAAAAPz//wcAAOD/DwAAAAACAPgQAAAAAAAAAAD+//8BAADw/wcAAADAAAI+AgAAAAAAAAAA//8PAAAA+P8HAAAA4LzBDgAAAAAAAAAABP//BwAAAPz/DwAAAGC8YwEAAAAAAAAAAAD+/wEAAAD8/x8AAAAwfAMAAAAAAAAAAAAA/P8BAAAA/P9/AAAAeDgAAAAAAAAAAAAAAPz/AAAAAf//fwAAADYwAAAAAAAAAAAAAAD+DwAAwN///38AAAEIEAEAAAAAAAAAAACg/wEAAPj///8fAEAAAeAAAAAAAAAAAAAAwj4AAAD/////BwAGIAIcAAAAAAAAAAAAIBAAAADw////hwBgQHJAAAAAAAAAAAAAgAMAAADA/////wCAA/ADAgAAAAAAAAAAgA8AAACA////vw8AB+AHAgAAAAAAAAAA+AMAAAAA////nz+AD/gBAQAAAAAAAAAAjwADAADA////8x/gBz9BAAAAAAAAAADwEAQAAAD8//+//wH//AMAAAAAAAAAAMADCgAAAPD//3/+B///fwQAAAAAAAAAwAcAAAAA8P//vz/B////AgAAAAAAAAD8AAEAAAD8///7w////x8AAAAAAAAA6A8IAAAA4P//7+f///9/AAAAAAAAAOi/CAAAAMD////7////PwAAAAAAAAD9/wEAAAD4fw7//////yEAAAAAAAD8/w8AAADgPwD+/////yAAAAAAAID//wcAAAD4B8L/////Dx0AAAAAAPz/PwAAAGBQ8H////8/YwAAAAAA/v8fAAAAPID85////zEAAAAAAPj//wEAAPDA89////93CAAAAAD4//8BAAB8yIHz////jwAAAADA//8PAACA1wf3////PwIAAADA//8fAADg//X8////BwAAAAD//z8FAOD///////8HAAAA4P//RwAA/P//////fwAAAMD//z8AAPb//////wcAAAD8//sDAJT//////x8CAAD+//4AACP+////fzAABPj/8AAAgv7///8fGADC/4cLAAD3////fxDA9//BgADg/f///z8B/v8PhQHg/f////8D//9lHAbu/////9///zmHge3///8///8zD4DP////47uM+AEO+v//AXAdPwDI/h8AuIYPAPEXAACMHwDwAAB0fwCAAAD0hwAAAOwhAAC4AQAAAAAAAAAA';
-    let triggerGlobeResize = () => {};
-    let setGlobeView = () => {};
-
-    // One bit per point: rows of latitude `step` degrees apart, each spaced by its own circumference.
-    function decodeLand(b64, step) {
-      const bytes = atob(b64), pts = [], rows = Math.round(180 / step);
-      let i = 0;
-      for (let r = 0; r < rows; r++) {
-        const lat = -90 + (r + 0.5) * step;
-        const n = Math.max(1, Math.round(360 / step * Math.cos(lat * Math.PI / 180)));
-        for (let k = 0; k < n; k++, i++) {
-          if (bytes.charCodeAt(i >> 3) >> (i & 7) & 1) pts.push([lat, -180 + (k + 0.5) * 360 / n]);
-        }
-      }
-      return pts;
-    }
-
-    (function initGlobe() {
-      const canvas = $('#globeCanvas');
-      if (!canvas) return;
-      const ctx = canvas.getContext('2d');
-      const cont = $('#globeCont');
-      const modal = $('#modal-globe');
-      let rotY = 0.32, rotX = 0.18, velX = 0, drag = false, lx = 0, ly = 0;
-
-      function resize() {
-        const rect = cont.getBoundingClientRect();
-        if (!rect.width || !rect.height) return;
-        const dpr = Math.min(devicePixelRatio || 1, 2);
-        canvas.width = Math.round(rect.width * dpr);
-        canvas.height = Math.round(rect.height * dpr);
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      }
-      triggerGlobeResize = resize;
-      window.addEventListener('resize', resize);
-
-      setGlobeView = function(lat, lon) {
-        rotY = -lon * Math.PI / 180;
-        rotX = Math.max(-1.05, Math.min(1.05, lat * Math.PI / 180 * 0.6));
-        velX = 0;
-      };
-
-      canvas.addEventListener('mousedown', e => { drag = true; lx = e.clientX; ly = e.clientY; velX = 0; });
-      window.addEventListener('mousemove', e => {
-        if (!drag) return;
-        const dx = e.clientX - lx;
-        rotY += dx * 0.005;
-        rotX = Math.max(-1.05, Math.min(1.05, rotX + (e.clientY - ly) * 0.003));
-        velX = dx * 0.005;
-        lx = e.clientX; ly = e.clientY;
-      });
-      window.addEventListener('mouseup', () => { drag = false; });
-
-      canvas.addEventListener('touchstart', e => { drag = true; lx = e.touches[0].clientX; ly = e.touches[0].clientY; velX = 0; }, {passive:true});
-      canvas.addEventListener('touchmove', e => {
-        if (!drag) return;
-        const dx = e.touches[0].clientX - lx;
-        rotY += dx * 0.005;
-        rotX = Math.max(-1.05, Math.min(1.05, rotX + (e.touches[0].clientY - ly) * 0.003));
-        velX = dx * 0.005;
-        lx = e.touches[0].clientX; ly = e.touches[0].clientY;
-      }, {passive:true});
-      canvas.addEventListener('touchend', () => { drag = false; });
-
-      function ll2v(lat, lon) {
-        const p = (90 - lat) * Math.PI / 180, l = lon * Math.PI / 180;
-        return [Math.sin(p) * Math.sin(l), Math.cos(p), Math.sin(p) * Math.cos(l)];
-      }
-      function rv([x, y, z]) {
-        const cy = Math.cos(rotY), sy = Math.sin(rotY);
-        const x2 = x * cy + z * sy, z2 = -x * sy + z * cy;
-        const cx = Math.cos(rotX), sx = Math.sin(rotX);
-        return [x2, y * cx - z2 * sx, y * sx + z2 * cx];
-      }
-
-      const grat = [];
-      for (let lon = -180; lon < 180; lon += 30) {
-        const l = [];
-        for (let lat = -90; lat <= 90; lat += 4) l.push(ll2v(lat, lon));
-        grat.push(l);
-      }
-      for (let lat = -60; lat <= 60; lat += 30) {
-        const l = [];
-        for (let lon = -180; lon <= 180; lon += 4) l.push(ll2v(lat, lon));
-        grat.push(l);
-      }
-
-      const landPts = decodeLand(LAND_BITS, LAND_STEP).map(([lat, lon]) => ll2v(lat, lon));
-
-      const pinTimes = new Map();
-      let pinKey = '';
-      function pinTime(tz, ts) {
-        const key = Math.floor(ts / 60000) + '|' + CFG.h24;
-        if (key !== pinKey) { pinKey = key; pinTimes.clear(); }
-        if (!pinTimes.has(tz)) {
-          let s = '--:--';
-          try { s = new Date(ts).toLocaleTimeString('en-GB', { timeZone: tz, hour: '2-digit', minute: '2-digit', hour12: !CFG.h24 }); } catch(e) {}
-          pinTimes.set(tz, s);
-        }
-        return pinTimes.get(tz);
-      }
-
-      function drawFrame() {
-        requestAnimationFrame(drawFrame);
-        if (!modal.classList.contains('open')) return;
-        const W = canvas.offsetWidth, H = canvas.offsetHeight;
-        if (!W || !H) return;
-        const cx = W / 2, cy = H / 2, GR = Math.min(W, H) * 0.46;
-        const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        if (!drag && !reduced) rotY += velX * 0.88;
-        velX *= 0.88;
-
-        ctx.clearRect(0, 0, W, H);
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.arc(cx, cy, GR, 0, Math.PI * 2);
-        ctx.fillStyle = PAL.paperRaised;
-        ctx.fill();
-        ctx.clip();
-
-        ctx.strokeStyle = PAL.line;
-        ctx.lineWidth = 0.8;
-        for (const pts of grat) {
-          ctx.beginPath();
-          let pv = false;
-          for (const pt of pts) {
-            const [rx, ry, rz] = rv(pt);
-            if (rz > 0) {
-              if (!pv) ctx.moveTo(cx + rx * GR, cy - ry * GR);
-              else ctx.lineTo(cx + rx * GR, cy - ry * GR);
-            }
-            pv = rz > 0;
-          }
-          ctx.stroke();
-        }
-        ctx.restore();
-
-        // Dots bunch up towards the rim, so they get fainter there.
-        const r = GR * 0.0072, near = new Path2D(), rim = new Path2D();
-        for (const pt of landPts) {
-          const [rx, ry, rz] = rv(pt);
-          if (rz > 0.04) {
-            const sx = cx + rx * GR, sy = cy - ry * GR, path = rz > 0.35 ? near : rim;
-            path.moveTo(sx + r, sy);
-            path.arc(sx, sy, r, 0, Math.PI * 2);
-          }
-        }
-        ctx.fillStyle = `rgba(${PAL.inkSoftRgb}, 0.62)`;
-        ctx.fill(near);
-        ctx.fillStyle = `rgba(${PAL.inkSoftRgb}, 0.3)`;
-        ctx.fill(rim);
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, GR, 0, Math.PI * 2);
-        ctx.strokeStyle = PAL.lineStrong;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-
-        ctx.fillStyle = PAL.ink;
-        for (const city of CITIES) {
-          const [rx, ry, rz] = rv(ll2v(city.lat, city.lon));
-          if (rz < 0.08) continue;
-          const alpha = Math.min(1, (rz - 0.08) * 6);
-          const sx = cx + rx * GR, sy = cy - ry * GR;
-          ctx.globalAlpha = alpha;
-          ctx.beginPath();
-          ctx.arc(sx, sy, 2.5, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.globalAlpha = 1;
-
-        const loc = CFG.loc || {};
-        const hasYou = typeof loc.lat === 'number' && typeof loc.lon === 'number';
-        let youV = null;
-        if (hasYou) {
-          const [rx, ry, rz] = rv(ll2v(loc.lat, loc.lon));
-          youV = { rx, ry, rz, sx: cx + rx * GR, sy: cy - ry * GR };
-          if (rz > 0.02) {
-            const alpha = Math.min(1, (rz - 0.02) * 6);
-            const sx = youV.sx, sy = youV.sy;
-            if (reduced) {
-              ctx.beginPath();
-              ctx.arc(sx, sy, 9, 0, Math.PI * 2);
-              ctx.strokeStyle = `rgba(${PAL.acRgb}, 0.3)`;
-              ctx.lineWidth = 1.5;
-              ctx.stroke();
-            } else {
-              const cyc = (performance.now() % 1800) / 1800;
-              ctx.beginPath();
-              ctx.arc(sx, sy, 4 + cyc * 8, 0, Math.PI * 2);
-              ctx.strokeStyle = `rgba(${PAL.acRgb}, ${0.45 * (1 - cyc)})`;
-              ctx.lineWidth = 1.5;
-              ctx.stroke();
-            }
-            ctx.beginPath();
-            ctx.arc(sx, sy, 4, 0, Math.PI * 2);
-            ctx.fillStyle = `rgba(${PAL.acRgb}, ${0.95 * alpha})`;
-            ctx.fill();
-          }
-        }
-
-        ctx.font = "500 11px 'Atkinson Hyperlegible Mono', monospace";
-        const nowTs = getAtomicTime();
-        const candidates = [];
-        if (hasYou && youV && youV.rz > 0.25) {
-          candidates.push({
-            isYou: true,
-            name: (loc.label || 'You').split(',')[0],
-            tz: loc.tz,
-            sx: youV.sx,
-            sy: youV.sy,
-            rz: youV.rz
-          });
-        }
-        const cityCands = [];
-        for (const city of CITIES) {
-          if (hasYou && Math.abs(city.lat - loc.lat) <= 0.5 && Math.abs(city.lon - loc.lon) <= 0.5) continue;
-          const [rx, ry, rz] = rv(ll2v(city.lat, city.lon));
-          if (rz > 0.25) {
-            cityCands.push({
-              isYou: false,
-              name: city.name,
-              tz: city.tz,
-              sx: cx + rx * GR,
-              sy: cy - ry * GR,
-              rz
-            });
-          }
-        }
-        cityCands.sort((a, b) => b.rz - a.rz);
-        candidates.push(...cityCands);
-
-        const placed = [];
-        for (const cand of candidates) {
-          const text = cand.name + '  ' + pinTime(cand.tz, nowTs);
-          const w = ctx.measureText(text).width + 14;
-          const h = 20;
-          const x = Math.max(2, Math.min(W - 2 - w, cand.sx - w / 2));
-          if (x < 2 || x + w > W - 2) continue;
-
-          const yOptions = [cand.sy - 8 - 20, cand.sy + 8];
-          let chosenY = null;
-          for (const y of yOptions) {
-            if (y < 2 || y + h > H - 2) continue;
-            const hit = placed.some(b => !(x + w + 3 <= b.x || b.x + b.w + 3 <= x || y + h + 3 <= b.y || b.y + b.h + 3 <= y));
-            if (!hit) {
-              chosenY = y;
-              break;
-            }
-          }
-          if (chosenY === null) continue;
-
-          placed.push({ x, y: chosenY, w, h });
-
-          ctx.beginPath();
-          if (ctx.roundRect) ctx.roundRect(x, chosenY, w, h, 6);
-          else ctx.rect(x, chosenY, w, h);
-          ctx.fillStyle = PAL.paper;
-          ctx.fill();
-          ctx.strokeStyle = cand.isYou ? PAL.ac : PAL.line;
-          ctx.lineWidth = 1;
-          ctx.stroke();
-
-          ctx.fillStyle = PAL.ink;
-          ctx.textBaseline = 'middle';
-          ctx.textAlign = 'left';
-          ctx.fillText(text, x + 7, chosenY + 10);
-        }
-      }
-      requestAnimationFrame(drawFrame);
-    })();
-
-    // Location UI wiring
-    $('#btnLocGps').addEventListener('click', () => {
-      CFG.loc.mode = 'auto';
-      resolveLocation({ allowPrompt: true });
-    });
-    $('#btnLocRefresh').addEventListener('click', () => {
-      resolveLocation({ allowPrompt: false });
-    });
-    $('#locManual').addEventListener('change', e => {
-      const v = e.target.value;
-      if (v === 'auto') {
-        CFG.loc = { mode: 'auto' };
-        saveConfig();
-        resolveLocation({ allowPrompt: false });
-      } else if (v === 'device') {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        CFG.loc = { mode: 'device', tz, label: labelFromZone(tz), src: 'device', at: Date.now() };
-        saveConfig();
-        applyLocation();
-      } else {
-        const city = CITIES.find(c => c.tz === v);
-        CFG.loc = { mode: 'manual', tz: v, label: city ? city.name : labelFromZone(v), src: 'manual', lat: city ? city.lat : undefined, lon: city ? city.lon : undefined, at: Date.now() };
-        saveConfig();
-        applyLocation();
-      }
-    });
-
-    // Settings Modal Form Event Handlers
-    $('#cfg24h').addEventListener('change', e => { CFG.h24 = e.target.checked; saveConfig(); });
-    $('#cfgMs').addEventListener('change', e => {
-      CFG.ms = e.target.checked;
-      $('#digMs').style.display = CFG.ms ? 'inline-block' : 'none';
-      saveConfig();
-    });
-    $('#cfgBlink').addEventListener('change', e => {
-      CFG.blink = e.target.checked;
-      $('#c1').classList.toggle('static', !CFG.blink);
-      $('#c2').classList.toggle('static', !CFG.blink);
-      saveConfig();
-    });
-    $('#cfgDayBar').addEventListener('change', e => {
-      CFG.dayBar = e.target.checked;
-      $('#dayHorizon').style.display = CFG.dayBar ? 'flex' : 'none';
-      saveConfig();
-    });
-
-    // Keyboard Shortcuts
-    document.addEventListener('keydown', e => {
-      const tag = document.activeElement.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-      const k = e.key.toLowerCase();
-      if (k === 'f') { e.preventDefault(); toggleFullscreen(); }
-      else if (k === 's') { openModal('stopwatch'); }
-      else if (k === 't') { openModal('timer'); }
-      else if (k === 'g') { openModal('globe'); }
-      else if (k === 'w') { openModal('world'); }
-      else if (k === 'l') { openModal('location'); }
-      else if (e.key === 'Escape') { $$('.tool-modal').forEach(m => m.classList.remove('open')); }
-    });
-
-    // Apply Saved Config
-    if (CFG.ac !== DEF.ac) setAccent(CFG.ac);
-    setWatchMode(CFG.mode || 'digital');
-    $('#cfg24h').checked = CFG.h24;
-    $('#cfgMs').checked = CFG.ms;
-    $('#cfgBlink').checked = CFG.blink;
-    $('#cfgDayBar').checked = CFG.dayBar;
-    $('#digMs').style.display = CFG.ms ? 'inline-block' : 'none';
-    $('#c1').classList.toggle('static', !CFG.blink);
-    $('#c2').classList.toggle('static', !CFG.blink);
-    $('#dayHorizon').style.display = CFG.dayBar ? 'flex' : 'none';
-
-    // Boot: apply any cached location instantly (zero-flicker), then paint, then sync/resolve
-    applyLocation();
-    tick();
-    rafId = requestAnimationFrame(loop);
-    syncNTP();
-    setInterval(syncNTP, 180000);
-
-    const locAgeAtBoot = Date.now() - (CFG.loc.at || 0);
-    if (CFG.loc.mode === 'auto' && (!CFG.loc.tz || locAgeAtBoot > 12 * 3600 * 1000)) {
-      resolveLocation({ allowPrompt: false });
-    } else if (CFG.loc.mode === 'device' || CFG.loc.mode === 'manual') {
-      applyLocation();
-    }
-  })();
-  </script>
-
+  <section class="field legal-footer-sec">
+    <footer class="footer">
+      <a class="footer-link" href="/impressum/">Impressum</a>
+      <a class="footer-link" href="/datenschutz/">Privacy</a>
+      <a class="footer-link" href="/clock/">Clock</a>
+      <a class="footer-link" href="/tools/">Free tools</a>
+      <a class="footer-link" href="/changelog/">Changelog</a>
+      <a class="footer-link" href="https://github.com/spananide" target="_blank" rel="noopener">GitHub</a>
+      <a class="footer-link" href="mailto:webmaster@spanani.de">webmaster@spanani.de</a>
+      <a class="footer-link" href="/de/uhr/" hreflang="de" lang="de" data-set-lang>Deutsch</a>
+    </footer>
+  </section>
+
+  <script type="application/json" id="page-data">{"lang":"en","clock":{"metaTitle":"Atomic clock: the exact time","metaDescription":"The exact time from time servers, for where you are. Also shows how far off your device is. With stopwatch, timer, world time and globe.","titleBase":"Atomic clock","h1":"Atomic clock","noscript":"This clock needs JavaScript to sync with the time servers and show the time.","fallbackDate":"Device clock","btnHands":"Hands","btnDigits":"Digits","drift":{"ahead":"Your device is {x} ahead.","behind":"Your device is {x} behind.","ok":"Your device is right on time.","waiting":"Asking the time servers.","none":"No time server answered. This is your device's own time.","hint":"Turn on automatic time."},"days":["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"months":["January","February","March","April","May","June","July","August","September","October","November","December"],"stopwatch":{"name":"Stopwatch","start":"Start","pause":"Pause","lap":"Lap","reset":"Reset","lapLabel":"Lap"},"timer":{"name":"Timer","start":"Start","pause":"Pause","resume":"Resume","reset":"Reset","done":"Done","hoursLabel":"Hours","minutesLabel":"Minutes","secondsLabel":"Seconds","unitH":"h","unitM":"min","unitS":"s","presets":["1 min","5 min","15 min","25 min"]},"world":{"name":"World time","yesterday":"yesterday","tomorrow":"tomorrow"},"globe":{"name":"Globe","ariaLabel":"Globe with cities and their current times. All times are also listed under World time."},"place":{"name":"Place","locating":"Looking for your place","srcGps":"Found via GPS","srcGpsAcc":"Found via GPS, within {acc} m","srcIp":"Found via IP address","srcDevice":"Your device's timezone","srcManual":"Chosen by hand","denied":"Location access is blocked in your browser. Allow it in your site settings and press Refresh.","btnGps":"Use GPS","btnRefresh":"Refresh","manualLabel":"Choose a place","autoOpt":"Detect automatically","citiesGroup":"Pick a city","deviceOpt":"Device timezone"},"display":{"name":"Display","h24":"24 hours","ms":"Milliseconds","hands":"Hands","fullscreen":"Fullscreen"},"data":{"name":"Data","utc":"UTC","unix":"Unix time","server":"Time server","accuracy":"Accuracy","dayShare":"Day elapsed","copied":"Copied","waiting":"Waiting for reply","none":"No server reachable","unsynced":"Not synced","plusMinus":"±"},"cities":{"berlin":"Berlin","london":"London","newyork":"New York","sf":"San Francisco","tokyo":"Tokyo","sydney":"Sydney","zurich":"Zurich","singapore":"Singapore","reykjavik":"Reykjavik","saopaulo":"São Paulo"}}}</script>
 </body>
 </html>

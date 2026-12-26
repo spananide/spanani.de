@@ -1,0 +1,412 @@
+:root {
+  --paper: var(--rest-bg);
+  --ink: var(--rest-ink);
+  --ink-soft: light-dark(#5b4580, #cbbbe6);
+  --ink-faint: light-dark(#6d5893, #ad9bcb);
+  --tint: light-dark(#f1e9fe, #231043);
+  --line: light-dark(#dcc9f9, #3b1f6b);
+  --accent: light-dark(#8a3fe0, #cdb4f5);
+  --on-accent: light-dark(#ffffff, #2b0f52);
+  --danger: light-dark(#b3203c, #ff8fa1);
+  --success: light-dark(#17703f, #7fdca4);
+
+  --area-violet-bg: light-dark(#8a3fe0, #2b0f52);
+  --area-violet-ink: #ffffff;
+  --area-lavender-bg: light-dark(#cdb4f5, #5a1fa8);
+  --area-lavender-ink: light-dark(#2b0f52, #ffffff);
+  --area-deep-bg: light-dark(#2b0f52, #8a3fe0);
+  --area-deep-ink: #ffffff;
+
+  --sulfur: light-dark(#7a5800, #f2c94c);
+  --warn: light-dark(#9a4f00, #f0a35e);
+  --bad: var(--danger);
+
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --radius-lg: 0px;
+  --shadow-sm: none;
+  --shadow-md: none;
+
+  --font-display: "Anybody", system-ui, sans-serif;
+  --font-sans: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+}
+
+.tool-page {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.5;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* No weight in the cascade: a page may set its own type for a number */
+:where(.tool-page) :where(code, pre, .num) {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+
+.tool-page code {
+  font-weight: 600;
+}
+
+/* Header override for tool pages: grows cleanly for multi-line titles, lead, and optional controls */
+.tool-head {
+  height: auto;
+  max-height: none;
+  min-height: 0;
+  grid-template-rows: auto auto auto;
+  grid-auto-rows: auto;
+  row-gap: clamp(20px, 3vw, 40px);
+  padding-bottom: clamp(24px, 4vw, 44px);
+}
+
+@media (min-width: 901px) {
+  .tool-head:not(.page-head--compact) {
+    height: auto;
+    max-height: none;
+  }
+}
+
+.tool-head .fit-line {
+  font-size: min(calc(100cqw / var(--em, 6)), 19svh);
+}
+
+/* A single line may fill more of the height */
+.tool-head .fit-line:only-child {
+  font-size: min(calc(100cqw / var(--em, 6)), 38svh);
+}
+
+.tool-head .page-lead {
+  max-width: 60ch;
+}
+
+.tool-head .page-lead a {
+  color: currentColor;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.tool-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+  align-items: center;
+}
+
+.tool-link-btn {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  min-height: 44px;
+  color: currentColor;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Sections & headings */
+.tool-sec {
+  padding: clamp(28px, 5vw, 56px) max(var(--pad-x), env(safe-area-inset-right)) clamp(28px, 5vw, 56px) max(var(--pad-x), env(safe-area-inset-left));
+}
+
+.tool-h2 {
+  margin: 0 0 clamp(14px, 2.5vw, 24px);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(26px, 4.5vw, 44px);
+  font-variation-settings: "wdth" 100;
+  line-height: 1.05;
+}
+
+.tool-h3 {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: clamp(20px, 3vw, 28px);
+  line-height: 1.15;
+}
+
+/* Form controls */
+.tool-page main .field,
+.tool-page dialog .field,
+.tool-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: transparent;
+  color: inherit;
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.field-label {
+  font-size: 15px;
+  font-weight: 600;
+  color: inherit;
+}
+
+.field-hint {
+  font-size: 14px;
+  color: var(--ink-soft);
+  margin: 0;
+}
+
+.tool-input,
+.input,
+.tool-select,
+.tool-page select {
+  appearance: none;
+  -webkit-appearance: none;
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 10px 0;
+  background: transparent;
+  border: 0;
+  border-bottom: 3px solid currentColor;
+  border-radius: 0;
+  font-size: clamp(20px, 2.4vw, 24px);
+  line-height: 1.35;
+  color: inherit;
+  outline: none;
+}
+
+.tool-input:focus,
+.input:focus,
+.tool-select:focus,
+.tool-page select:focus {
+  border-bottom-width: 5px;
+  padding-bottom: 8px;
+}
+
+.tool-input::placeholder,
+.input::placeholder {
+  color: var(--ink-faint);
+  opacity: 1;
+}
+
+.tool-page select {
+  padding-right: 36px;
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12' fill='none' stroke='%239a5be6' stroke-width='4'%3E%3Cpath d='m2 2 8 8 8-8'/%3E%3C/svg%3E") no-repeat right 4px center / 18px auto;
+}
+
+.tool-page textarea.input {
+  resize: vertical;
+  min-height: 76px;
+}
+
+.tool-page select option {
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+}
+
+.tool-page input[type="color"] {
+  width: 64px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tool-page input[type="checkbox"] {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* Buttons & segmented controls */
+.btn-solid {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+
+.btn-outline {
+  background: transparent;
+  color: currentColor;
+  border-color: currentColor;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: currentColor;
+  border-color: transparent;
+  padding-inline: 4px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.tool-page .actions {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.seg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 14px;
+}
+
+.seg button {
+  appearance: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.seg button.on,
+.seg button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  text-decoration: none;
+}
+
+/* Output blocks */
+.output {
+  margin: 0;
+  padding: 16px;
+  background: var(--tint);
+  color: var(--ink);
+  border: 0;
+  border-radius: 0;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.form-status {
+  margin: 0;
+  min-height: 1.5em;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.is-error {
+  color: var(--danger);
+}
+
+.is-ok {
+  color: var(--success);
+}
+
+/* Closing CTA */
+.tool-cta {
+  margin: 0;
+  padding: clamp(28px, 5vw, 48px) max(var(--pad-x), env(safe-area-inset-right)) clamp(28px, 5vw, 48px) max(var(--pad-x), env(safe-area-inset-left));
+  font-size: clamp(18px, 2.4vw, 22px);
+  line-height: 1.45;
+  border-top: 1px solid var(--line);
+}
+
+.tool-cta a {
+  color: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* Toast */
+.toast {
+  position: fixed;
+  right: max(16px, env(safe-area-inset-right));
+  bottom: max(16px, env(safe-area-inset-bottom));
+  z-index: 950;
+  max-width: min(420px, calc(100vw - 32px));
+  padding: 14px 18px;
+  background: var(--area-deep-bg);
+  color: var(--area-deep-ink);
+  border-radius: 0;
+  font-size: 15px;
+  font-weight: 600;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.hidden,
+[hidden] {
+  display: none !important;
+}
+
+/* Shared motion */
+@media (prefers-reduced-motion: no-preference) {
+  .btn,
+  .tool-link-btn,
+  .seg button,
+  .acard,
+  .qbtn,
+  .tab,
+  .ts-row,
+  .swatch,
+  .tool-band,
+  .toast {
+    transition: transform 140ms cubic-bezier(0.2, 1.3, 0.4, 1), opacity 140ms ease;
+  }
+
+  .btn:active,
+  .tool-link-btn:active,
+  .seg button:active,
+  .acard:active,
+  .qbtn:active,
+  .tab:active,
+  .ts-row:active,
+  .swatch:active {
+    transform: scale(0.96);
+    transition-duration: 120ms;
+  }
+
+  @keyframes num-pop {
+    0% { transform: scaleY(1); }
+    35% { transform: scaleY(0.84) scaleX(1.04); }
+    75% { transform: scaleY(1.06) scaleX(0.98); }
+    100% { transform: scaleY(1); }
+  }
+
+  [data-fit-number].is-pop {
+    transform-origin: 50% 100%;
+    animation: num-pop 340ms cubic-bezier(0.2, 1.4, 0.4, 1);
+  }
+}

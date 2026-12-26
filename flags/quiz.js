@@ -201,6 +201,10 @@ export function render(root, ctx, params = {}) {
         if (timerFill) {
           timerFill.style.width = `${(questionRemainingMs / 10000) * 100}%`;
         }
+        const qSecEl = root.querySelector('#question-seconds');
+        if (qSecEl) {
+          qSecEl.textContent = `${Math.ceil(questionRemainingMs / 1000)}s`;
+        }
         if (questionRemainingMs <= 0) {
           clearInterval(intervalId);
           intervalId = null;
@@ -210,6 +214,7 @@ export function render(root, ctx, params = {}) {
     }
   }
 
+  let lastTimedScore = -1;
   function updateTimedTopBar() {
     const timerFill = root.querySelector('#timed-timer-bar');
     if (timerFill) {
@@ -222,6 +227,12 @@ export function render(root, ctx, params = {}) {
     const scoreEl = root.querySelector('#timed-score');
     if (scoreEl) {
       scoreEl.textContent = ctx.t('score', { score: correctCount });
+      if (lastTimedScore !== -1 && lastTimedScore !== correctCount) {
+        scoreEl.classList.remove('num-spring');
+        void scoreEl.offsetWidth;
+        scoreEl.classList.add('num-spring');
+      }
+      lastTimedScore = correctCount;
     }
   }
 
@@ -277,25 +288,35 @@ export function render(root, ctx, params = {}) {
     }
   }
 
+  let lastLives = lives;
+  let lastStreak = 0;
+
   function renderQuestionDOM() {
     let topCenterContent = '';
     if ((mode === 'level' && level !== 'impossible') || mode === 'daily' || mode === 'reverse') {
-      topCenterContent = `<span>${qIndex + 1} / ${questions.length}</span>`;
+      topCenterContent = `<span class="quiz-counter">${qIndex + 1} / ${questions.length}</span>`;
     } else if (level === 'impossible') {
+      const livesSpring = lives !== lastLives;
+      lastLives = lives;
       topCenterContent = `
-        <div class="lives-display">
-          ${[0, 1, 2].map(i => `<span class="life-box ${i < lives ? '' : 'lost'}"></span>`).join('')}
+        <div class="lives-display" aria-label="${escapeHtml(ctx.t('lives'))}: ${lives}">
+          <span class="quiz-big-num${livesSpring ? ' num-spring' : ''}" id="lives-count">${lives}</span>
+          <span class="quiz-stat-label">${escapeHtml(ctx.t('lives'))}</span>
         </div>
       `;
     } else if (mode === 'streak') {
-      topCenterContent = `<span>${ctx.t('streak_count', { count: currentStreak })}</span>`;
+      const streakSpring = currentStreak !== lastStreak;
+      lastStreak = currentStreak;
+      topCenterContent = `<span class="quiz-big-num${streakSpring ? ' num-spring' : ''}" id="streak-count">${ctx.t('streak_count', { count: currentStreak })}</span>`;
     } else if (mode === 'timed') {
-      topCenterContent = `<span id="timed-score">${ctx.t('score', { score: correctCount })}</span>`;
+      topCenterContent = `<span class="quiz-big-num" id="timed-score">${ctx.t('score', { score: correctCount })}</span>`;
     }
 
     let topRightContent = '';
     if (mode === 'timed') {
-      topRightContent = `<span id="timed-seconds">${Math.ceil(timedRemainingMs / 1000)}s</span>`;
+      topRightContent = `<span class="quiz-big-num" id="timed-seconds">${Math.ceil(timedRemainingMs / 1000)}s</span>`;
+    } else if (level === 'impossible') {
+      topRightContent = `<span class="quiz-big-num" id="question-seconds">${Math.ceil(questionRemainingMs / 1000)}s</span>`;
     }
 
     const hasTimedTimer = mode === 'timed';
@@ -305,16 +326,16 @@ export function render(root, ctx, params = {}) {
 
     if (isReverse) {
       bodyHTML = `
-        <div class="reverse-header">
+        <div class="flag-stage reverse-header">
           <h2 class="reverse-name">${escapeHtml(flagName(ctx.lang, currentFlag))}</h2>
         </div>
         <div class="reverse-grid">
           ${currentChoices.map((f, i) => `
-            <button class="reverse-btn choice-btn" data-index="${i}" data-code="${f.c}">
+            <button class="reverse-btn choice-btn" data-index="${i}" data-code="${f.c}" type="button">
               <div class="reverse-flag-wrap">
                 <img src="/flags/svg/${f.c}.svg" alt="" class="flag-choice-img" />
               </div>
-              <span class="key-hint">${i + 1}</span>
+              <span class="choice-meta"><span class="key-hint">${i + 1}</span></span>
             </button>
           `).join('')}
         </div>
@@ -325,23 +346,25 @@ export function render(root, ctx, params = {}) {
         : '';
 
       bodyHTML = `
-        <div class="flag-frame" id="flag-frame">
-          <div class="flag-img-wrap">
-            <img src="/flags/svg/${currentFlag.c}.svg" alt="" class="flag-img" id="flag-img" style="${flagImgStyle}" />
+        <div class="flag-stage">
+          <div class="flag-frame" id="flag-frame">
+            <div class="flag-img-wrap">
+              <img src="/flags/svg/${currentFlag.c}.svg" alt="" class="flag-img" id="flag-img" style="${flagImgStyle}" />
+            </div>
           </div>
+          ${level === 'starter' ? `
+            <div class="hint-container">
+              <span class="continent-chip">${escapeHtml(contName(ctx.lang, currentFlag.k))}</span>
+            </div>
+          ` : ''}
         </div>
-        ${level === 'starter' ? `
-          <div class="hint-container">
-            <span class="continent-chip">${escapeHtml(contName(ctx.lang, currentFlag.k))}</span>
-          </div>
-        ` : ''}
 
         ${isChoice ? `
           <div class="choice-list">
             ${currentChoices.map((f, i) => `
-              <button class="choice-btn" data-index="${i}" data-code="${f.c}">
+              <button class="choice-btn" data-index="${i}" data-code="${f.c}" type="button">
                 <span class="choice-text">${escapeHtml(flagName(ctx.lang, f))}</span>
-                <span class="key-hint">${i + 1}</span>
+                <span class="choice-meta"><span class="key-hint">${i + 1}</span></span>
               </button>
             `).join('')}
           </div>
@@ -364,8 +387,8 @@ export function render(root, ctx, params = {}) {
     root.innerHTML = `
       <div class="quiz-screen">
         <header class="quiz-top-bar">
-          <button class="btn-icon" id="quiz-back" aria-label="${ctx.t('back')}">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button class="btn-icon" id="quiz-back" type="button" aria-label="${ctx.t('back')}">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
               <path d="M19 12H5M12 19l-7-7 7-7"/>
             </svg>
           </button>
@@ -377,7 +400,7 @@ export function render(root, ctx, params = {}) {
         ${bodyHTML}
         <div class="feedback-panel" id="feedback-panel" style="display: none;">
           <div class="feedback-content" id="feedback-content"></div>
-          <button class="btn btn-primary btn-next" id="btn-next">${ctx.t('next')}</button>
+          <button class="btn btn-primary btn-next" id="btn-next" type="button">${ctx.t('next')}</button>
         </div>
       </div>
     `;
@@ -481,8 +504,14 @@ export function render(root, ctx, params = {}) {
         const btns = root.querySelectorAll('.choice-btn');
         btns.forEach((btn, idx) => {
           btn.disabled = true;
+          const meta = btn.querySelector('.choice-meta');
           if (idx === info.chosenIndex) {
             btn.classList.add('correct');
+            if (meta) {
+              meta.innerHTML = `<span class="choice-status">✓ ${escapeHtml(ctx.t('right_word'))}</span>`;
+            }
+          } else if (meta) {
+            meta.innerHTML = '';
           }
         });
       } else {
@@ -495,9 +524,15 @@ export function render(root, ctx, params = {}) {
       }
 
       if (feedbackContent) {
-        feedbackContent.innerHTML = `
-          <div class="feedback-msg feedback-correct">${escapeHtml(flagName(ctx.lang, currentFlag))}</div>
-        `;
+        if (isChoice) {
+          feedbackContent.innerHTML = '';
+        } else {
+          feedbackContent.innerHTML = `
+            <div class="feedback-banner feedback-banner-correct">
+              <span class="feedback-msg">✓ ${escapeHtml(ctx.t('right_word'))}: ${escapeHtml(flagName(ctx.lang, currentFlag))}</span>
+            </div>
+          `;
+        }
       }
     } else {
       currentStreak = 0;
@@ -509,6 +544,13 @@ export function render(root, ctx, params = {}) {
 
       if (level === 'impossible') {
         lives--;
+        const livesEl = root.querySelector('#lives-count');
+        if (livesEl) {
+          livesEl.textContent = String(lives);
+          livesEl.classList.remove('num-spring');
+          void livesEl.offsetWidth;
+          livesEl.classList.add('num-spring');
+        }
       }
 
       if (frame) {
@@ -519,11 +561,19 @@ export function render(root, ctx, params = {}) {
         const btns = root.querySelectorAll('.choice-btn');
         btns.forEach((btn, idx) => {
           btn.disabled = true;
+          const meta = btn.querySelector('.choice-meta');
           if (currentChoices[idx]?.c === currentFlag.c) {
             btn.classList.add('correct');
-          }
-          if (idx === info.chosenIndex) {
+            if (meta) {
+              meta.innerHTML = `<span class="choice-status">✓ ${escapeHtml(ctx.t('right_word'))}</span>`;
+            }
+          } else if (idx === info.chosenIndex) {
             btn.classList.add('wrong');
+            if (meta) {
+              meta.innerHTML = `<span class="choice-status">✕ ${escapeHtml(ctx.t('wrong_word'))}</span>`;
+            }
+          } else if (meta) {
+            meta.innerHTML = '';
           }
         });
       } else {
@@ -571,11 +621,19 @@ export function render(root, ctx, params = {}) {
       }
 
       if (feedbackContent) {
-        feedbackContent.innerHTML = `
-          <div class="feedback-msg feedback-wrong">${escapeHtml(ctx.t('it_was', { name: flagName(ctx.lang, currentFlag) }))}</div>
-          ${typedHtml}
-          ${lookalikeHtml}
-        `;
+        if (isChoice && !lookalikeHtml) {
+          feedbackContent.innerHTML = '';
+        } else if (isChoice) {
+          feedbackContent.innerHTML = `${lookalikeHtml}`;
+        } else {
+          feedbackContent.innerHTML = `
+            <div class="feedback-banner feedback-banner-wrong">
+              <div class="feedback-msg">✕ ${escapeHtml(ctx.t('it_was', { name: flagName(ctx.lang, currentFlag) }))}</div>
+              ${typedHtml}
+            </div>
+            ${lookalikeHtml}
+          `;
+        }
       }
     }
 
@@ -671,34 +729,32 @@ export function render(root, ctx, params = {}) {
 
     root.innerHTML = `
       <div class="result-screen">
-        <div class="result-card">
+        <section class="result-hero">
           <h2 class="result-title">${ctx.t('result_title')}</h2>
-          <div class="result-hero">
-            <div class="result-score">${scoreDisplay}</div>
-            <div class="result-accuracy">${accuracyDisplay}</div>
-            ${isNewBest ? `<div class="new-best-pill">${ctx.t('new_best')}</div>` : ''}
-          </div>
+          <div class="result-score">${scoreDisplay}</div>
+          <div class="result-accuracy">${accuracyDisplay}</div>
+          ${isNewBest ? `<div class="new-best-pill">${ctx.t('new_best')}</div>` : ''}
+        </section>
 
-          ${misses.length > 0 ? `
-            <div class="result-missed-section">
-              <h3 class="missed-heading">${ctx.t('missed_flags')}</h3>
-              <div class="missed-list">
-                ${misses.map(f => `
-                  <div class="missed-item">
-                    <img src="/flags/svg/${f.c}.svg" alt="${escapeHtml(flagName(ctx.lang, f))}" class="small-flag" />
-                    <span class="missed-name">${escapeHtml(flagName(ctx.lang, f))}</span>
-                  </div>
-                `).join('')}
-              </div>
+        ${misses.length > 0 ? `
+          <section class="result-missed-section">
+            <h3 class="missed-heading">${ctx.t('missed_flags')}</h3>
+            <div class="missed-list">
+              ${misses.map(f => `
+                <div class="missed-item">
+                  <img src="/flags/svg/${f.c}.svg" alt="${escapeHtml(flagName(ctx.lang, f))}" class="small-flag" />
+                  <span class="missed-name">${escapeHtml(flagName(ctx.lang, f))}</span>
+                </div>
+              `).join('')}
             </div>
-          ` : `
-            <div class="result-flawless">${ctx.t('none_missed')}</div>
-          `}
+          </section>
+        ` : `
+          <div class="result-flawless">✓ ${ctx.t('none_missed')}</div>
+        `}
 
-          <div class="result-actions">
-            <button class="btn btn-primary" id="btn-replay">${replayText}</button>
-            <button class="btn btn-secondary" id="btn-home">${ctx.t('home')}</button>
-          </div>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="btn-replay" type="button">${replayText}</button>
+          <button class="btn btn-secondary" id="btn-home" type="button">${ctx.t('home')}</button>
         </div>
       </div>
     `;

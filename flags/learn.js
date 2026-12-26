@@ -104,15 +104,15 @@ export function render(root, ctx, params = {}) {
     root.innerHTML = `
       <div class="learn-screen">
         <header class="quiz-top-bar">
-          <button class="btn-icon" id="learn-back" aria-label="${ctx.t('back')}">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button class="btn-icon" id="learn-back" type="button" aria-label="${ctx.t('back')}">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
               <path d="M19 12H5M12 19l-7-7 7-7"/>
             </svg>
           </button>
           <div class="quiz-top-center">
-            <span>${progressText}</span>
+            <span class="quiz-counter">${progressText}</span>
           </div>
-          <div style="width: 48px;"></div>
+          <div class="quiz-top-right"></div>
         </header>
 
         <nav class="learn-chips-row" aria-label="${ctx.t('filter_continent')}">
@@ -125,17 +125,19 @@ export function render(root, ctx, params = {}) {
 
         <div class="learn-card-container">
           <button class="learn-card ${isRevealed ? 'revealed' : ''}" id="learn-card-btn" type="button" aria-label="${isRevealed ? escapeHtml(flagName(ctx.lang, card)) : ctx.t('reveal_flag')}" ${isRevealed ? 'tabindex="-1"' : ''}>
-            <div class="flag-frame">
-              <div class="flag-img-wrap">
-                <img src="/flags/svg/${encodeURIComponent(card.c)}.svg" alt="${isRevealed ? escapeHtml(flagName(ctx.lang, card)) : ''}" class="flag-img" id="learn-flag-img" />
+            <div class="flag-stage">
+              <div class="flag-frame">
+                <div class="flag-img-wrap">
+                  <img src="/flags/svg/${encodeURIComponent(card.c)}.svg" alt="${isRevealed ? escapeHtml(flagName(ctx.lang, card)) : ''}" class="flag-img" id="learn-flag-img" />
+                </div>
               </div>
+              ${!isRevealed ? `
+                <div class="learn-tap-hint">
+                  <span class="learn-tap-text">${ctx.t('reveal_flag')}</span>
+                  <span class="key-hint">Space</span>
+                </div>
+              ` : ''}
             </div>
-            ${!isRevealed ? `
-              <div class="learn-tap-hint">
-                <span class="learn-tap-text">${ctx.t('reveal_flag')}</span>
-                <span class="key-hint">Space</span>
-              </div>
-            ` : ''}
           </button>
         </div>
 
@@ -202,26 +204,24 @@ export function render(root, ctx, params = {}) {
     root.innerHTML = `
       <div class="result-screen">
         <header class="quiz-top-bar">
-          <button class="btn-icon" id="learn-end-back" aria-label="${ctx.t('back')}">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <button class="btn-icon" id="learn-end-back" type="button" aria-label="${ctx.t('back')}">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="square" stroke-linejoin="miter" aria-hidden="true">
               <path d="M19 12H5M12 19l-7-7 7-7"/>
             </svg>
           </button>
           <div class="quiz-top-center">
             <span>${ctx.t('mode_learn')}</span>
           </div>
-          <div style="width: 48px;"></div>
+          <div class="quiz-top-right"></div>
         </header>
-        <div class="result-card">
+        <section class="result-hero">
           <h2 class="result-title">${ctx.t('session_done', { known: knownCount, repeat: repeatCount })}</h2>
-          <div class="result-hero">
-            <div class="result-score">${knownCount} / ${initialTotal}</div>
-            <div class="result-accuracy">${ctx.t('result_accuracy', { pct: initialTotal > 0 ? Math.round((knownCount / initialTotal) * 100) : 0 })}</div>
-          </div>
-          <div class="result-actions">
-            <button class="btn btn-primary" id="btn-another">${ctx.t('another_session')}</button>
-            <button class="btn btn-secondary" id="btn-home">${ctx.t('home')}</button>
-          </div>
+          <div class="result-score">${knownCount} / ${initialTotal}</div>
+          <div class="result-accuracy">${ctx.t('result_accuracy', { pct: initialTotal > 0 ? Math.round((knownCount / initialTotal) * 100) : 0 })}</div>
+        </section>
+        <div class="result-actions">
+          <button class="btn btn-primary" id="btn-another" type="button">${ctx.t('another_session')}</button>
+          <button class="btn btn-secondary" id="btn-home" type="button">${ctx.t('home')}</button>
         </div>
       </div>
     `;

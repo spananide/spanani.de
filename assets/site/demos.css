@@ -28,16 +28,23 @@
   padding: 8px 0;
 }
 
-.dm-clock-canvas {
-  display: block;
-  width: 100%;
-  aspect-ratio: 4 / 5;
+.dm-clock-face {
+  --w: min(14.5vw, 108px);
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 10px;
+  aspect-ratio: 2 / 1;
+  padding: 0 0 18%;
+  background: #1a0835 url("img/clock/hall-wide.webp") 50% 100% / cover;
 }
 
-@media (min-width: 820px) {
-  .dm-clock-canvas {
-    aspect-ratio: 16 / 10;
-  }
+.dm-clock-face div {
+  display: flex;
+}
+
+.dm-clock-face div:last-child {
+  --w: min(8.5vw, 62px);
 }
 
 .dm-clock-note {

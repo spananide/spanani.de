@@ -164,7 +164,7 @@ if (typeof document === "undefined") {
     cityOnlyLabel
   } = ClockCore;
 
-  const $ = (s) => document.querySelector(s);
+  const $ = (s, root = document) => root.querySelector(s);
   const pageDataEl = document.getElementById("page-data");
   const PAGE = pageDataEl ? JSON.parse(pageDataEl.textContent) : {};
   const LANG = PAGE.lang === "de" ? "de" : "en";
@@ -193,7 +193,6 @@ if (typeof document === "undefined") {
   }
 
   const reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const darkMq = window.matchMedia("(prefers-color-scheme: dark)");
 
   // ---- Atomic time sync ----
   let anchorTs = null;
@@ -261,56 +260,51 @@ if (typeof document === "undefined") {
     return { bg, ink, rgb: parseRgb(ink) };
   }
 
-  // ---- Poster elements & foot ----
-  const posterSec = $(".clock-poster");
-  const topbarEl = $(".clock-topbar");
-  const posterCanvas = $("#poster-canvas");
-  const footEl = $("#clock-foot");
+  // ---- Stage: 3D digits or the 3D dial in the hall ----
+  const hallEl = $(".hall");
+  const cubesEl = $("#cubes");
+  const dialEl = $("#dial");
+  const msEl = $("#ms");
+  const ampmEl = $("#ampm");
+  const dayBarEl = $("#daybar");
+  const dayShareEl = $("#day-share");
+  const placeBtn = $("#btn-place");
   const dateEl = $("#clock-date");
   const driftEl = $("#clock-drift");
-  const msCanvas = $("#ms-canvas");
   const btnHands = $("#btn-hands");
   const srTimeEl = $("#clock-sr-time");
+  const cubes = cubesEl && window.Digits ? new window.Digits.Cubes(cubesEl) : null;
 
-  function computeTopPx() {
-    if (!posterSec || !topbarEl) return 64;
-    const pRect = posterSec.getBoundingClientRect();
-    const tRect = topbarEl.getBoundingClientRect();
-    return Math.max(64, Math.ceil(tRect.bottom - pRect.top + 8));
-  }
+  // The hands turn on the compositor; only their position is set from the clock.
+  const TURN = { hour: 432e5, minute: 36e5, second: 6e4 };
+  const handAnims = dialEl
+    ? [...dialEl.querySelectorAll("[data-hand]")].map((el) => {
+      const period = TURN[el.dataset.hand];
+      const anim = el.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], {
+        duration: period,
+        iterations: Infinity,
+        easing: reducedMq.matches && el.dataset.hand === "second" ? "steps(60)" : "linear"
+      });
+      anim.pause();
+      return { anim, period };
+    })
+    : [];
 
-  function getPosterTime() {
-    const ts = getAtomicTime();
-    const zone = CFG.loc && CFG.loc.tz;
-    const p = getLocalParts(ts, zone);
-    const dispH = CFG.h24 ? p.h24 : (p.h24 % 12 || 12);
-    return {
-      h: p.h24,
-      m: p.m,
-      s: p.s,
-      ms: p.ms,
-      text: [pad(dispH), pad(p.m), pad(p.s)]
-    };
-  }
-
-  let posterClock = null;
-  if (posterCanvas && window.Digits && window.Digits.PosterClock) {
-    posterClock = new window.Digits.PosterClock(posterCanvas, {
-      getTime: getPosterTime,
-      top: computeTopPx,
-      hands: CFG.mode === "analog"
-    });
+  function setDial() {
+    const p = getLocalParts(getAtomicTime(), CFG.loc && CFG.loc.tz);
+    const ms = ((p.h24 * 60 + p.m) * 60 + p.s) * 1000 + p.ms;
+    for (const { anim, period } of handAnims) anim.currentTime = ms % period;
   }
 
   function syncHandsUi() {
     const isHands = CFG.mode === "analog";
     if (btnHands) {
-      btnHands.textContent = isHands ? W.btnDigits : W.btnHands;
+      $(".dock-label", btnHands).textContent = isHands ? W.btnDigits : W.btnHands;
       btnHands.setAttribute("aria-pressed", String(isHands));
     }
-    const cfgHands = $("#cfg-hands");
-    if (cfgHands) cfgHands.checked = isHands;
-    if (posterClock) posterClock.setHands(isHands);
+    if (cubesEl) cubesEl.hidden = isHands;
+    if (dialEl) dialEl.hidden = !isHands;
+    syncPosterLoop();
   }
 
   function formatDecimal(numStr) {
@@ -327,18 +321,16 @@ if (typeof document === "undefined") {
     }
     const ms = Date.now() - getAtomicTime();
     const parts = driftParts(ms, syncBound, LANG);
-    let line = "";
+    driftEl.textContent = "";
     if (parts.dir === "ok") {
-      line = W.drift.ok;
+      driftEl.append(W.drift.ok);
     } else {
-      const amount = parts.unit ? `${parts.n} ${parts.unit}` : parts.n;
-      const tpl = parts.dir === "ahead" ? W.drift.ahead : W.drift.behind;
-      line = tpl.replace("{x}", amount);
+      const amount = document.createElement("strong");
+      amount.textContent = parts.unit ? `${parts.n} ${parts.unit}` : parts.n;
+      const [before, after] = (parts.dir === "ahead" ? W.drift.ahead : W.drift.behind).split("{x}");
+      driftEl.append(before, amount, after);
     }
-    if (Math.abs(ms) >= 5000) {
-      line += " " + W.drift.hint;
-    }
-    driftEl.textContent = line;
+    if (Math.abs(ms) >= 5000) driftEl.append(" " + W.drift.hint);
 
     const kindData = $("#kind-data");
     if (kindData) {
@@ -346,104 +338,111 @@ if (typeof document === "undefined") {
     }
   }
 
-  let lastFootSec = -1;
   let lastMinuteKey = "";
-
-  function updateFootText(force = false) {
-    const ts = getAtomicTime();
-    const zone = CFG.loc && CFG.loc.tz;
-    const p = getLocalParts(ts, zone);
-    const secBucket = Math.floor(ts / 1000);
-    if (!force && secBucket === lastFootSec) return;
-    lastFootSec = secBucket;
-
-    if (anchorTs !== null) paintDrift();
-
-    const mKey = `${p.year}-${p.month}-${p.day}-${p.h24}-${p.m}-${CFG.h24}-${(CFG.loc && CFG.loc.label) || ""}`;
-    if (force || mKey !== lastMinuteKey) {
-      lastMinuteKey = mKey;
-      const dayName = W.days ? W.days[p.dow] : "";
-      const monthName = W.months ? W.months[p.month] : "";
-      const dateStr = LANG === "de"
-        ? `${dayName}, ${p.day}. ${monthName}`
-        : `${dayName}, ${p.day} ${monthName}`;
-      const city = cityOnlyLabel(CFG.loc && CFG.loc.label);
-      if (dateEl) {
-        dateEl.textContent = city ? `${dateStr}, ${city}` : dateStr;
-      }
-
-      const dispH = CFG.h24 ? p.h24 : (p.h24 % 12 || 12);
-      const ampm = !CFG.h24 ? (p.h24 >= 12 ? " PM" : " AM") : "";
-      const hhmm = `${pad(dispH)}:${pad(p.m)}`;
-      if (srTimeEl) {
-        srTimeEl.setAttribute("datetime", `${pad(p.h24)}:${pad(p.m)}`);
-        srTimeEl.textContent = hhmm + ampm;
-      }
-      document.title = `${hhmm}${ampm} - ${W.titleBase}`;
-    }
-  }
-
-  // ---- Milliseconds canvas (only per-frame element on poster) ----
-  const msCtx = msCanvas ? msCanvas.getContext("2d") : null;
-  let msDpr = 0;
-  let msInk = "#2b0f52";
   let posterInView = true;
   let msRaf = 0;
-  let footTimer = 0;
+  let secTimer = 0;
 
-  function refreshMsStyle() {
-    if (!msCanvas || !footEl) return;
-    msInk = getComputedStyle(footEl).color || "#2b0f52";
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const cssW = 58;
-    const cssH = 22;
-    if (dpr !== msDpr) {
-      msDpr = dpr;
-      msCanvas.width = Math.round(cssW * dpr);
-      msCanvas.height = Math.round(cssH * dpr);
-    }
-    if (msCtx) msCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-
-  function drawMsFrame() {
-    if (!msCtx || !window.Digits) return;
+  function updateFootText(force = false, animate = false) {
     const ts = getAtomicTime();
-    const ms = ((ts % 1000) + 1000) % 1000;
-    msCtx.clearRect(0, 0, 58, 22);
-    window.Digits.draw(msCtx, pad(Math.floor(ms), 3), 0, 0, 58, 22, msInk);
+    const loc = CFG.loc || {};
+    const p = getLocalParts(ts, loc.tz);
+    const dispH = CFG.h24 ? p.h24 : (p.h24 % 12 || 12);
+    if (cubes) cubes.set(pad(dispH) + pad(p.m) + pad(p.s), animate);
+    if (anchorTs !== null) paintDrift();
+
+    const share = ((p.h24 * 60 + p.m) * 60 + p.s) / 864;
+    if (dayBarEl) dayBarEl.style.setProperty("--day", `${share.toFixed(2)}%`);
+    if (dayShareEl) dayShareEl.textContent = W.dayShare.replace("{x}", formatDecimal(share.toFixed(1)));
+
+    const mKey = `${p.year}-${p.month}-${p.day}-${p.h24}-${p.m}-${CFG.h24}-${loc.label || ""}-${p.offMs}`;
+    if (!force && mKey === lastMinuteKey) return;
+    lastMinuteKey = mKey;
+    const dayName = W.days ? W.days[p.dow] : "";
+    const monthName = W.months ? W.months[p.month] : "";
+    if (dateEl) {
+      dateEl.textContent = LANG === "de"
+        ? `${dayName}, ${p.day}. ${monthName} ${p.year}`
+        : `${dayName}, ${p.day} ${monthName} ${p.year}`;
+    }
+    const city = cityOnlyLabel(loc.label);
+    if (city) {
+      $("#place-city").textContent = city;
+      $("#place-zone").textContent = formatOffset(p.offMs);
+    }
+
+    const ampm = CFG.h24 ? "" : p.h24 >= 12 ? "PM" : "AM";
+    if (ampmEl) ampmEl.textContent = ampm;
+    const hhmm = `${pad(dispH)}:${pad(p.m)}${ampm && " " + ampm}`;
+    if (srTimeEl) {
+      srTimeEl.setAttribute("datetime", `${pad(p.h24)}:${pad(p.m)}`);
+      srTimeEl.textContent = hhmm;
+    }
+    document.title = `${hhmm} - ${W.titleBase}`;
   }
+
+  const msDigits = msEl ? [...msEl.querySelectorAll("b")] : [];
 
   function msLoop() {
     msRaf = 0;
-    if (!posterInView || document.hidden || !CFG.ms || reducedMq.matches) return;
-    drawMsFrame();
-    updateFootText(false);
+    const text = pad(Math.floor(((getAtomicTime() % 1000) + 1000) % 1000), 3);
+    msDigits.forEach((el, i) => {
+      if (el.textContent !== text[i]) el.textContent = text[i];
+    });
     msRaf = requestAnimationFrame(msLoop);
   }
 
-  function syncPosterLoop() {
-    if (msCanvas) msCanvas.hidden = !CFG.ms;
-    if (msRaf) {
-      cancelAnimationFrame(msRaf);
-      msRaf = 0;
-    }
-    if (footTimer) {
-      clearInterval(footTimer);
-      footTimer = 0;
-    }
-    if (!posterInView || document.hidden) return;
-
-    updateFootText(true);
-    if (CFG.ms && !reducedMq.matches) {
-      msRaf = requestAnimationFrame(msLoop);
-    } else {
-      if (CFG.ms) drawMsFrame();
-      footTimer = setInterval(() => {
-        updateFootText(false);
-        if (CFG.ms) drawMsFrame();
-      }, 250);
-    }
+  function onSecond() {
+    updateFootText(false, true);
+    secTimer = setTimeout(onSecond, 1003 - (((getAtomicTime() % 1000) + 1000) % 1000));
   }
+
+  function syncPosterLoop() {
+    cancelAnimationFrame(msRaf);
+    clearTimeout(secTimer);
+    const analog = CFG.mode === "analog";
+    const live = posterInView && !document.hidden;
+    if (msEl) msEl.hidden = !CFG.ms || reducedMq.matches;
+    if (!live && cubes) cubes.stop();
+    for (const { anim } of handAnims) {
+      if (live && analog) anim.play();
+      else anim.pause();
+    }
+    if (hallVideo) {
+      if (live && !reducedMq.matches) hallVideo.play().catch(() => {});
+      else hallVideo.pause();
+    }
+    if (!live) return;
+    if (analog) setDial();
+    updateFootText(true);
+    secTimer = setTimeout(onSecond, 1003 - (((getAtomicTime() % 1000) + 1000) % 1000));
+    if (!analog && CFG.ms && !reducedMq.matches) msRaf = requestAnimationFrame(msLoop);
+  }
+
+  // The hall starts as a picture. The film of the same view follows once the page is done, and only where it may.
+  let hallVideo = null;
+  function startHallVideo() {
+    if (!hallEl || hallVideo || reducedMq.matches || (navigator.connection && navigator.connection.saveData)) return;
+    const wide = window.matchMedia("(min-aspect-ratio: 1/1)");
+    const video = document.createElement("video");
+    video.className = "hall-video";
+    video.muted = true;
+    video.loop = true;
+    video.playsInline = true;
+    video.setAttribute("aria-hidden", "true");
+    const load = () => {
+      video.classList.remove("is-on");
+      video.src = wide.matches ? hallEl.dataset.wide : hallEl.dataset.tall;
+      if (posterInView && !document.hidden) video.play().catch(() => {});
+    };
+    video.addEventListener("playing", () => video.classList.add("is-on"));
+    wide.addEventListener("change", load);
+    $(".hall-bg").after(video);
+    hallVideo = video;
+    load();
+  }
+  if (document.readyState === "complete") startHallVideo();
+  else window.addEventListener("load", startHallVideo);
 
   // ---- Time server sync ----
   async function sampleTime(url) {
@@ -467,7 +466,8 @@ if (typeof document === "undefined") {
     syncFailed = false;
     lastNtpSync = Date.now();
     paintDrift();
-    if (posterClock) posterClock.resize();
+    if (CFG.mode === "analog") setDial();
+    updateFootText();
     updateDataBand();
   }
 
@@ -608,10 +608,6 @@ if (typeof document === "undefined") {
     const src = loc.mode === "manual" ? "manual" : loc.mode === "device" ? "device" : loc.src || null;
 
     const placeText = label || W.place.locating;
-    const kindPlace = $("#kind-place");
-    const kindWorld = $("#kind-world");
-    if (kindPlace) kindPlace.textContent = label || "";
-    if (kindWorld) kindWorld.textContent = label || "";
 
     const locPlaceEl = $("#loc-place");
     if (locPlaceEl) locPlaceEl.textContent = placeText;
@@ -654,7 +650,8 @@ if (typeof document === "undefined") {
     }
 
     updateFootText(true);
-    if (posterClock) posterClock.resize();
+    if (CFG.mode === "analog") setDial();
+    updateDataBand();
     renderWorldList();
     if (globeCtrl && typeof loc.lat === "number" && typeof loc.lon === "number") {
       globeCtrl.setView(loc.lat, loc.lon);
@@ -1154,7 +1151,7 @@ if (typeof document === "undefined") {
       const pal = bandColors(globeBand);
       const [ir, ig, ib] = pal.rgb;
       const reduced = reducedMq.matches;
-      const pulseColor = darkMq.matches ? "#2b0f52" : "#cdb4f5";
+      const pulseColor = "#cdb4f5";
 
       gCtx.clearRect(0, 0, Wpx, Hpx);
 
@@ -1418,18 +1415,17 @@ if (typeof document === "undefined") {
   }
 
   // ---- Data band ----
-  const dataBand = $("#p-data");
   const dataUtc = $("#data-utc");
   const dataEpoch = $("#data-epoch");
   const dataEpochBtn = $("#data-epoch-btn");
   const dataServer = $("#data-server");
   const dataAcc = $("#data-acc");
-  const dataDay = $("#data-day");
+  const dataZone = $("#data-zone");
+  const dataSource = $("#data-source");
   let dataTimer = 0;
   let copiedUntil = 0;
 
   function updateDataBand() {
-    if (!dataBand || !dataBand.open) return;
     const ts = getAtomicTime();
     const utc = new Date(ts);
     if (dataUtc) {
@@ -1450,13 +1446,9 @@ if (typeof document === "undefined") {
         ? `${W.data.plusMinus}${syncBound} ms`
         : (syncFailed ? W.data.unsynced : W.data.waiting);
     }
-    if (dataDay) {
-      const zone = CFG.loc && CFG.loc.tz;
-      const p = getLocalParts(ts, zone);
-      const daySecs = p.h24 * 3600 + p.m * 60 + p.s;
-      const pct = formatDecimal(((daySecs / 86400) * 100).toFixed(1));
-      dataDay.textContent = LANG === "de" ? `${pct} %` : `${pct}%`;
-    }
+    const loc = CFG.loc || {};
+    if (dataZone && loc.tz && isValidZone(loc.tz)) dataZone.textContent = `${loc.tz.replace(/_/g, " ")}, ${formatOffset(getOffsetForTick(ts, loc.tz))}`;
+    if (dataSource) dataSource.textContent = W.data.sources[loc.mode === "manual" || loc.mode === "device" ? loc.mode : loc.src] || W.data.waiting;
   }
 
   function syncDataLoop() {
@@ -1464,7 +1456,7 @@ if (typeof document === "undefined") {
       clearInterval(dataTimer);
       dataTimer = 0;
     }
-    if (dataBand && dataBand.open && !document.hidden) {
+    if (!document.hidden) {
       updateDataBand();
       dataTimer = setInterval(updateDataBand, 500);
     }
@@ -1554,7 +1546,6 @@ if (typeof document === "undefined") {
 
   const cfg24h = $("#cfg-24h");
   const cfgMs = $("#cfg-ms");
-  const cfgHands = $("#cfg-hands");
   const btnFullscreen = $("#btn-fullscreen");
 
   if (cfg24h) {
@@ -1562,14 +1553,7 @@ if (typeof document === "undefined") {
     cfg24h.addEventListener("change", (e) => {
       CFG.h24 = e.target.checked;
       saveConfig();
-      if (posterClock) posterClock.resize();
       updateFootText(true);
-      if (posterClock) {
-        posterClock.setHands(CFG.mode === "analog");
-        // force redraw
-        posterClock.stop();
-        posterClock.start();
-      }
       renderWorldList();
       if (globeCtrl) globeCtrl.redraw();
     });
@@ -1588,13 +1572,6 @@ if (typeof document === "undefined") {
     CFG.mode = handsOn ? "analog" : "digital";
     saveConfig();
     syncHandsUi();
-  }
-
-  if (cfgHands) {
-    cfgHands.checked = CFG.mode === "analog";
-    cfgHands.addEventListener("change", (e) => {
-      setHandsMode(e.target.checked);
-    });
   }
 
   if (btnHands) {
@@ -1639,15 +1616,29 @@ if (typeof document === "undefined") {
   }
   if (worldBand) worldBand.addEventListener("toggle", syncWorldLoop);
   if (globeBand && globeCtrl) globeBand.addEventListener("toggle", globeCtrl.sync);
-  if (dataBand) dataBand.addEventListener("toggle", syncDataLoop);
 
-  // ---- Keyboard shortcuts ----
+  // ---- Panels above the dock ----
+  const tools = [...document.querySelectorAll("details.tool")];
+  const closeTools = () => tools.forEach((t) => { t.open = false; });
+
   function openBandById(id) {
     const el = document.getElementById(id);
-    if (!el) return;
-    el.open = true;
-    el.scrollIntoView({ behavior: reducedMq.matches ? "auto" : "smooth", block: "nearest" });
+    if (el) el.open = !el.open;
   }
+
+  document.addEventListener("click", (e) => {
+    if (e.target.closest(".tool-close")) {
+      const tool = e.target.closest("details");
+      tool.open = false;
+      $("summary", tool).focus();
+    } else if (placeBtn && placeBtn.contains(e.target)) {
+      $("#p-place").open = true;
+    } else if (!e.target.closest("#dock")) {
+      closeTools();
+    }
+  });
+  // Older browsers do not know that details with one name exclude each other.
+  for (const t of tools) t.addEventListener("toggle", () => { if (t.open) tools.forEach((o) => { if (o !== t) o.open = false; }); });
 
   document.addEventListener("keydown", (e) => {
     const activeEl = document.activeElement;
@@ -1668,14 +1659,12 @@ if (typeof document === "undefined") {
     } else if (k === "l") {
       openBandById("p-place");
     } else if (e.key === "Escape") {
-      for (const b of document.querySelectorAll("details.band[open]")) {
-        b.open = false;
-      }
+      closeTools();
     }
   });
 
   // ---- Observers & Visibility ----
-  if (posterSec && typeof IntersectionObserver === "function") {
+  if (hallEl && typeof IntersectionObserver === "function") {
     new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -1684,24 +1673,8 @@ if (typeof document === "undefined") {
         syncPosterLoop();
       },
       { threshold: 0.01 }
-    ).observe(posterSec);
+    ).observe($("#hall-stage"));
   }
-
-  if (posterSec && typeof ResizeObserver === "function" && posterClock) {
-    new ResizeObserver(() => {
-      posterClock.setTop(computeTopPx());
-      posterClock.resize();
-      refreshMsStyle();
-    }).observe(posterSec);
-  }
-
-  darkMq.addEventListener("change", () => {
-    refreshMsStyle();
-    if (CFG.ms) drawMsFrame();
-    if (swBand && swBand.open) drawSw();
-    if (timerBand && timerBand.open) drawTimer();
-    if (globeCtrl && globeBand && globeBand.open) globeCtrl.redraw();
-  });
 
   reducedMq.addEventListener("change", () => {
     syncPosterLoop();
@@ -1726,11 +1699,9 @@ if (typeof document === "undefined") {
   });
 
   // ---- Boot ----
-  refreshMsStyle();
   syncHandsUi();
   applyLocation();
-  if (posterClock) posterClock.start();
-  syncPosterLoop();
+  syncDataLoop();
   syncNTP();
   setInterval(syncNTP, 180000);
 

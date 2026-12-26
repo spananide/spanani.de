@@ -3,8 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#8a3fe0" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#2b0f52" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#16052e">
   <title>Atomuhr: die genaue Uhrzeit</title>
   <meta name="description" content="Die genaue Uhrzeit von Zeitservern, für deinen Ort. Zeigt dir auch, wie weit dein Gerät daneben liegt. Mit Stoppuhr, Timer, Weltzeit und Globus.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -18,19 +17,19 @@
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://spanani.de/assets/img/og/clock.jpg">
   <link rel="preload" href="/assets/site/fonts/anybody-var.woff2?v=041c6756" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/assets/site/site.css?v=2c558738">
-  <link rel="stylesheet" href="/assets/site/clock.css?v=6b550866">
+  <link rel="stylesheet" href="/assets/site/site.css?v=0d2120aa">
+  <link rel="stylesheet" href="/assets/site/clock.css?v=364ef741">
   <script defer src="/assets/site/site.js?v=6f8a2339"></script>
   <script defer src="/assets/site/motion.js?v=07cf36a9"></script>
-  <script defer src="/assets/site/digits.js?v=4276000a"></script>
-  <script defer src="/assets/site/clock.js?v=a70c99fe"></script>
+  <script defer src="/assets/site/digits.js?v=b667ba57"></script>
+  <script defer src="/assets/site/clock.js?v=a92e981b"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Zum Inhalt springen</a>
 
-  <section class="clock-poster" aria-label="Atomuhr">
-    <div class="field clock-stage" style="flex:1 1 auto;min-height:0;position:relative">
-      <header class="topbar clock-topbar">
+  <main id="main" class="hall" data-wide="/assets/site/img/clock/hall-wide.mp4?v=1f4aa8f7" data-tall="/assets/site/img/clock/hall-tall.mp4?v=0bae0404">
+    <picture class="hall-bg"><source media="(min-aspect-ratio: 1/1)" srcset="/assets/site/img/clock/hall-wide.webp?v=8cfdeaea"><img src="/assets/site/img/clock/hall-tall.webp?v=49223873" alt="" fetchpriority="high"></picture>
+    <header class="topbar hall-topbar">
       <a class="brand" href="/de/">
         <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(3.4,3.7) scale(0.065)"><path fill="currentColor" fill-rule="evenodd" d="M 1 85.550 L 1 170.099 45.414 214.800 C 69.842 239.385, 90.098 259.768, 90.427 260.096 C 90.756 260.424, 81.124 270.774, 69.022 283.096 L 47.018 305.500 47.009 280.992 L 47 256.484 24 233.500 L 1 210.516 1 294.758 L 1 379 19.307 379 L 37.614 379 151.751 264.689 L 265.888 150.377 301.150 185.650 C 320.544 205.049, 336.206 221.134, 335.956 221.392 C 326.956 230.678, 284.700 273.491, 245.042 313.506 C 216.694 342.109, 190.474 368.659, 186.775 372.506 L 180.050 379.500 267.275 379.273 C 315.249 379.148, 362.038 379.035, 371.250 379.023 L 388 379 388 293.837 L 388 208.674 343.422 163.821 C 318.904 139.152, 298.992 118.563, 299.172 118.068 C 299.585 116.936, 340.785 75, 341.485 75 C 341.768 75, 342 85.628, 342 98.618 L 342 122.236 364.154 144.868 C 376.339 157.316, 386.689 167.650, 387.154 167.833 C 387.619 168.017, 388 130.554, 388 84.583 L 388 1 317.242 1 L 246.484 1 223.500 24 L 200.516 47 252.770 47 L 305.025 47 214.262 137.469 L 123.500 227.937 88.250 192.724 C 68.862 173.357, 53 157.237, 53 156.902 C 53 156.567, 86.862 122.187, 128.250 80.501 C 169.637 38.816, 204.088 3.875, 204.807 2.855 C 206.077 1.052, 203.240 1, 103.557 1 L 1 1 1 85.550 M 47.005 72.750 L 47.010 98.500 64.518 81 C 74.148 71.375, 85.430 59.788, 89.589 55.250 L 97.151 47 72.075 47 L 47 47 47.005 72.750 M 156.027 91.750 C 149.844 98.213, 132.798 115.538, 118.148 130.252 L 91.511 157.003 107.525 173.018 L 123.540 189.032 177.520 134.966 C 207.209 105.229, 231.687 80.697, 231.917 80.450 C 232.146 80.202, 217.694 80, 199.802 80 L 167.270 80 156.027 91.750 M 210.855 244.332 L 157.210 298.500 188.855 298.791 L 220.500 299.081 258.680 260.291 L 296.859 221.500 281.191 205.750 C 272.574 197.088, 265.293 190.037, 265.012 190.082 C 264.730 190.127, 240.360 214.539, 210.855 244.332 M 337.500 284.478 C 335.850 286.259, 324.379 297.905, 312.008 310.358 L 289.517 333 315.758 333 L 342 333 342 307 C 342 292.700, 341.663 281.054, 341.250 281.120 C 340.837 281.186, 339.150 282.697, 337.500 284.478 M 100.242 355.258 C 87.459 368.050, 77 378.737, 76.999 379.008 C 76.999 379.279, 91.511 379.383, 109.249 379.240 L 141.500 378.980 164.500 355.487 L 187.500 331.994 155.492 331.997 L 123.484 332 100.242 355.258" /></g></svg>
         <span>spanani</span>
@@ -42,31 +41,45 @@
         <a class="top-link top-link--lang" href="/clock/" hreflang="en" lang="en" data-set-lang aria-label="English"><span class="lang-short" aria-hidden="true">EN</span><span class="lang-full">English</span></a>
       </nav>
     </header>
+    <section class="hall-stage" id="hall-stage" aria-label="Atomuhr">
       <h1 class="sr-only">Atomuhr</h1>
       <time class="sr-only" id="clock-sr-time"></time>
-      <canvas id="poster-canvas" class="clock-canvas" aria-hidden="true"></canvas>
-      <noscript><p class="clock-noscript">Diese Uhr braucht JavaScript, um sich mit den Zeitservern abzugleichen und die Uhrzeit zu zeigen.</p></noscript>
-    </div>
-    <div class="clock-foot" id="clock-foot">
-      <div class="clock-foot-top">
-        <p class="clock-date" id="clock-date">Gerätezeit</p>
-        <div class="clock-foot-right">
-          <canvas id="ms-canvas" class="clock-ms-canvas" width="58" height="22" aria-hidden="true" style="width:58px;height:22px"></canvas>
-          <button type="button" class="clock-hands-btn" id="btn-hands" aria-pressed="false">Zeiger</button>
+      <noscript><p>Diese Uhr braucht JavaScript, um sich mit den Zeitservern abzugleichen und die Uhrzeit zu zeigen.</p></noscript>
+      <div class="face">
+      <button type="button" class="hall-place" id="btn-place"><b id="place-city">Ort</b> <span id="place-zone"></span></button>
+      <div class="cubes" id="cubes" aria-hidden="true">
+        <div class="cubes-h"><i class="cube"></i><i class="cube"></i></div>
+        <div class="cubes-m"><i class="cube"></i><i class="cube"></i></div>
+        <div class="cubes-s">
+          <p class="cubes-side"><span id="ampm"></span><span id="ms"><b>0</b><b>0</b><b>0</b></span></p>
+          <i class="cube"></i><i class="cube"></i>
         </div>
       </div>
-      <p class="clock-drift" id="clock-drift">Ich frage die Zeitserver.</p>
-    </div>
-  </section>
+      <div class="dial" id="dial" aria-hidden="true" hidden><img src="/assets/site/img/clock/dial.webp?v=96171623" alt=""><span class="dial-shadow dial-shadow--hour"><img src="/assets/site/img/clock/hour-shadow.webp?v=ead4d1b3" data-hand="hour" alt=""></span><img src="/assets/site/img/clock/hour.webp?v=6f46ddcc" data-hand="hour" alt=""><span class="dial-shadow dial-shadow--minute"><img src="/assets/site/img/clock/minute-shadow.webp?v=b1cfdacc" data-hand="minute" alt=""></span><img src="/assets/site/img/clock/minute.webp?v=e06cba4d" data-hand="minute" alt=""><span class="dial-shadow dial-shadow--second"><img src="/assets/site/img/clock/second-shadow.webp?v=9cc661f8" data-hand="second" alt=""></span><img src="/assets/site/img/clock/second.webp?v=01e1eddf" data-hand="second" alt=""></div>
+      </div>
+      <p class="hall-date" id="clock-date">Gerätezeit</p>
+      <div class="hall-day">
+        <div class="daybar" id="daybar" aria-hidden="true"></div>
+        <p><span aria-hidden="true">00:00</span><span id="day-share"></span><span aria-hidden="true">24:00</span></p>
+      </div>
+      <p class="hall-drift" id="clock-drift">Ich frage die Zeitserver.</p>
+    </section>
 
-  <main id="main">
-    <div class="bands clock-bands">
-      <details name="p" class="band" id="p-stopwatch">
-        <summary class="band-summary">
-          <span class="band-name">Stoppuhr</span>
-          <span class="band-kind" id="kind-stopwatch"></span>
-        </summary>
-        <div class="band-content">
+    <dl class="hall-facts" id="p-data" aria-label="Daten">
+      <div class="hall-fact"><dt>Zeitzone</dt><dd><span id="data-zone">Warte auf Antwort</span></dd></div>
+      <div class="hall-fact"><dt>UTC</dt><dd><span id="data-utc">--:--:-- UTC</span></dd></div>
+      <div class="hall-fact"><dt>Unix-Zeit</dt><dd><button type="button" class="cw-copy-btn" id="data-epoch-btn"><span id="data-epoch">--</span></button></dd></div>
+      <div class="hall-fact"><dt>Zeitserver</dt><dd><span id="data-server">Warte auf Antwort</span></dd></div>
+      <div class="hall-fact"><dt>Genauigkeit</dt><dd><span id="data-acc">Warte auf Antwort</span></dd></div>
+      <div class="hall-fact"><dt>Ort bestimmt über</dt><dd><span id="data-source">Warte auf Antwort</span></dd></div>
+    </dl>
+
+    <div class="dock" id="dock" role="group" aria-label="Werkzeuge">
+      <button type="button" class="dock-item" id="btn-hands" aria-pressed="false"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM12 7.5V12l3.5 2.5"/></svg><span class="dock-label">Zeiger</span></button>
+      <details name="tool" class="tool" id="p-stopwatch">
+        <summary class="dock-item"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 2h6M12 2v4"/><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4"/></svg><span class="dock-kind" id="kind-stopwatch"></span><span class="dock-label">Stoppuhr</span></summary>
+        <div class="tool-panel">
+          <div class="tool-head"><h2 class="tool-name">Stoppuhr</h2><button type="button" class="tool-close">Schließen</button></div>
           
     <div class="cw-canvas-wrap" style="height:clamp(84px,16vw,160px);width:100%">
       <canvas id="sw-canvas" class="cw-digits-canvas" aria-hidden="true"></canvas>
@@ -79,12 +92,10 @@
     <div class="cw-laps" id="sw-laps"></div>
         </div>
       </details>
-      <details name="p" class="band" id="p-timer">
-        <summary class="band-summary">
-          <span class="band-name">Timer</span>
-          <span class="band-kind" id="kind-timer"></span>
-        </summary>
-        <div class="band-content">
+      <details name="tool" class="tool" id="p-timer">
+        <summary class="dock-item"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14M5 21h14M7.5 3v4l9 10v4M16.5 3v4l-9 10v4"/></svg><span class="dock-kind" id="kind-timer"></span><span class="dock-label">Timer</span></summary>
+        <div class="tool-panel">
+          <div class="tool-head"><h2 class="tool-name">Timer</h2><button type="button" class="tool-close">Schließen</button></div>
           
     <div class="cw-timer-inputs" id="timer-inputs">
       <label class="cw-ti-group">
@@ -116,33 +127,27 @@
     </div>
         </div>
       </details>
-      <details name="p" class="band" id="p-world">
-        <summary class="band-summary">
-          <span class="band-name">Weltzeit</span>
-          <span class="band-kind" id="kind-world"></span>
-        </summary>
-        <div class="band-content">
-          <div class="cw-world-list" id="world-list"></div>
-        </div>
-      </details>
-      <details name="p" class="band" id="p-globe">
-        <summary class="band-summary">
-          <span class="band-name">Globus</span>
-          <span class="band-kind" id="kind-globe"></span>
-        </summary>
-        <div class="band-content">
+      <details name="tool" class="tool" id="p-globe">
+        <summary class="dock-item"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><ellipse cx="12" cy="12" rx="4" ry="8.5"/><path d="M3.5 12h17"/></svg><span class="dock-label">Globus</span></summary>
+        <div class="tool-panel">
+          <div class="tool-head"><h2 class="tool-name">Globus</h2><button type="button" class="tool-close">Schließen</button></div>
           
     <div class="cw-globe-wrap" id="globe-wrap" style="width:100%;max-width:640px;aspect-ratio:1/1">
       <canvas id="globe-canvas" class="cw-globe-canvas" role="img" aria-label="Globus mit Städten und ihren aktuellen Uhrzeiten. Alle Zeiten stehen auch unter Weltzeit."></canvas>
     </div>
         </div>
       </details>
-      <details name="p" class="band" id="p-place">
-        <summary class="band-summary">
-          <span class="band-name">Ort</span>
-          <span class="band-kind" id="kind-place"></span>
-        </summary>
-        <div class="band-content">
+      <details name="tool" class="tool" id="p-world">
+        <summary class="dock-item"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h9M16 6h5M3 12h9M16 12h5M3 18h9M16 18h5"/></svg><span class="dock-label">Weltzeit</span></summary>
+        <div class="tool-panel">
+          <div class="tool-head"><h2 class="tool-name">Weltzeit</h2><button type="button" class="tool-close">Schließen</button></div>
+          <div class="cw-world-list" id="world-list"></div>
+        </div>
+      </details>
+      <details name="tool" class="tool" id="p-place">
+        <summary class="dock-item"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.5C8 17.5 5 14 5 9.5a7 7 0 0 1 14 0c0 4.5-3 8-7 12zM10.5 8h3v3h-3z"/></svg><span class="dock-label">Ort</span></summary>
+        <div class="tool-panel">
+          <div class="tool-head"><h2 class="tool-name">Ort</h2><button type="button" class="tool-close">Schließen</button></div>
           
     <div class="cw-place-info">
       <p class="cw-place-name" id="loc-place">Suche deinen Ort</p>
@@ -164,43 +169,22 @@
     </div>
         </div>
       </details>
-      <details name="p" class="band" id="p-display">
-        <summary class="band-summary">
-          <span class="band-name">Anzeige</span>
-          <span class="band-kind" id="kind-display"></span>
-        </summary>
-        <div class="band-content">
+      <details name="tool" class="tool" id="p-display">
+        <summary class="dock-item"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h9M17 7h4M12 4.5h5v5h-5zM3 17h4M12 17h9M7 14.5h5v5H7z"/></svg><span class="dock-label">Anzeige</span></summary>
+        <div class="tool-panel">
+          <div class="tool-head"><h2 class="tool-name">Anzeige</h2><button type="button" class="tool-close">Schließen</button></div>
           
     <div class="cw-checks">
       <label class="cw-check"><input type="checkbox" id="cfg-24h" checked><span>24 Stunden</span></label>
       <label class="cw-check"><input type="checkbox" id="cfg-ms" checked><span>Millisekunden</span></label>
-      <label class="cw-check"><input type="checkbox" id="cfg-hands"><span>Zeiger</span></label>
-    </div>
-    <div class="cw-actions">
-      <button type="button" class="btn cw-btn-sec" id="btn-fullscreen">Vollbild</button>
     </div>
         </div>
       </details>
-      <details name="p" class="band" id="p-data">
-        <summary class="band-summary">
-          <span class="band-name">Daten</span>
-          <span class="band-kind" id="kind-data"></span>
-        </summary>
-        <div class="band-content">
-          
-    <dl class="cw-data-list">
-      <div class="cw-data-row"><dt>UTC</dt><dd id="data-utc">--:--:-- UTC</dd></div>
-      <div class="cw-data-row"><dt>Unix-Zeit</dt><dd><button type="button" class="cw-copy-btn" id="data-epoch-btn"><span id="data-epoch">--</span></button></dd></div>
-      <div class="cw-data-row"><dt>Zeitserver</dt><dd id="data-server">Warte auf Antwort</dd></div>
-      <div class="cw-data-row"><dt>Genauigkeit</dt><dd id="data-acc">Warte auf Antwort</dd></div>
-      <div class="cw-data-row"><dt>Vom Tag vergangen</dt><dd id="data-day">--</dd></div>
-    </dl>
-        </div>
-      </details>
+      <button type="button" class="dock-item" id="btn-fullscreen"><svg class="dock-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg><span class="dock-label">Vollbild</span></button>
     </div>
   </main>
 
-  <section class="field legal-footer-sec">
+  <section class="field legal-footer-sec hall-footer">
     <footer class="footer">
       <a class="footer-link" href="/impressum/">Impressum</a>
       <a class="footer-link" href="/datenschutz/">Datenschutz</a>
@@ -213,6 +197,6 @@
     </footer>
   </section>
 
-  <script type="application/json" id="page-data">{"lang":"de","clock":{"metaTitle":"Atomuhr: die genaue Uhrzeit","metaDescription":"Die genaue Uhrzeit von Zeitservern, für deinen Ort. Zeigt dir auch, wie weit dein Gerät daneben liegt. Mit Stoppuhr, Timer, Weltzeit und Globus.","titleBase":"Atomuhr","h1":"Atomuhr","noscript":"Diese Uhr braucht JavaScript, um sich mit den Zeitservern abzugleichen und die Uhrzeit zu zeigen.","fallbackDate":"Gerätezeit","btnHands":"Zeiger","btnDigits":"Ziffern","drift":{"ahead":"Dein Gerät geht {x} vor.","behind":"Dein Gerät geht {x} nach.","ok":"Dein Gerät geht genau.","waiting":"Ich frage die Zeitserver.","none":"Kein Zeitserver erreichbar. Das ist die Zeit deines Geräts.","hint":"Stell die automatische Uhrzeit an."},"days":["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"],"months":["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],"stopwatch":{"name":"Stoppuhr","start":"Start","pause":"Pause","lap":"Runde","reset":"Zurücksetzen","lapLabel":"Runde"},"timer":{"name":"Timer","start":"Start","pause":"Pause","resume":"Weiter","reset":"Zurücksetzen","done":"Fertig","hoursLabel":"Stunden","minutesLabel":"Minuten","secondsLabel":"Sekunden","unitH":"h","unitM":"min","unitS":"s","presets":["1 min","5 min","15 min","25 min"]},"world":{"name":"Weltzeit","yesterday":"gestern","tomorrow":"morgen"},"globe":{"name":"Globus","ariaLabel":"Globus mit Städten und ihren aktuellen Uhrzeiten. Alle Zeiten stehen auch unter Weltzeit."},"place":{"name":"Ort","locating":"Suche deinen Ort","srcGps":"Über GPS bestimmt","srcGpsAcc":"Über GPS bestimmt, auf {acc} m genau","srcIp":"Über deine IP-Adresse bestimmt","srcDevice":"Zeitzone deines Geräts","srcManual":"Von Hand gewählt","denied":"Standortzugriff ist im Browser blockiert. Erlaube ihn in den Seiteneinstellungen und drück auf Neu suchen.","btnGps":"GPS benutzen","btnRefresh":"Neu suchen","manualLabel":"Ort wählen","autoOpt":"Automatisch erkennen","citiesGroup":"Stadt wählen","deviceOpt":"Zeitzone des Geräts"},"display":{"name":"Anzeige","h24":"24 Stunden","ms":"Millisekunden","hands":"Zeiger","fullscreen":"Vollbild"},"data":{"name":"Daten","utc":"UTC","unix":"Unix-Zeit","server":"Zeitserver","accuracy":"Genauigkeit","dayShare":"Vom Tag vergangen","copied":"Kopiert","waiting":"Warte auf Antwort","none":"Kein Server erreichbar","unsynced":"Nicht abgeglichen","plusMinus":"±"},"cities":{"berlin":"Berlin","london":"London","newyork":"New York","sf":"San Francisco","tokyo":"Tokio","sydney":"Sydney","zurich":"Zürich","singapore":"Singapur","reykjavik":"Reykjavík","saopaulo":"São Paulo"}}}</script>
+  <script type="application/json" id="page-data">{"lang":"de","clock":{"metaTitle":"Atomuhr: die genaue Uhrzeit","metaDescription":"Die genaue Uhrzeit von Zeitservern, für deinen Ort. Zeigt dir auch, wie weit dein Gerät daneben liegt. Mit Stoppuhr, Timer, Weltzeit und Globus.","titleBase":"Atomuhr","h1":"Atomuhr","noscript":"Diese Uhr braucht JavaScript, um sich mit den Zeitservern abzugleichen und die Uhrzeit zu zeigen.","fallbackDate":"Gerätezeit","dayShare":"{x} % vom Tag vorbei","close":"Schließen","dockLabel":"Werkzeuge","btnHands":"Zeiger","btnDigits":"Ziffern","drift":{"ahead":"Dein Gerät geht {x} vor.","behind":"Dein Gerät geht {x} nach.","ok":"Dein Gerät geht genau.","waiting":"Ich frage die Zeitserver.","none":"Kein Zeitserver erreichbar. Das ist die Zeit deines Geräts.","hint":"Stell die automatische Uhrzeit an."},"days":["Sonntag","Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag"],"months":["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"],"stopwatch":{"name":"Stoppuhr","start":"Start","pause":"Pause","lap":"Runde","reset":"Zurücksetzen","lapLabel":"Runde"},"timer":{"name":"Timer","start":"Start","pause":"Pause","resume":"Weiter","reset":"Zurücksetzen","done":"Fertig","hoursLabel":"Stunden","minutesLabel":"Minuten","secondsLabel":"Sekunden","unitH":"h","unitM":"min","unitS":"s","presets":["1 min","5 min","15 min","25 min"]},"world":{"name":"Weltzeit","yesterday":"gestern","tomorrow":"morgen"},"globe":{"name":"Globus","ariaLabel":"Globus mit Städten und ihren aktuellen Uhrzeiten. Alle Zeiten stehen auch unter Weltzeit."},"place":{"name":"Ort","locating":"Suche deinen Ort","srcGps":"Über GPS bestimmt","srcGpsAcc":"Über GPS bestimmt, auf {acc} m genau","srcIp":"Über deine IP-Adresse bestimmt","srcDevice":"Zeitzone deines Geräts","srcManual":"Von Hand gewählt","denied":"Standortzugriff ist im Browser blockiert. Erlaube ihn in den Seiteneinstellungen und drück auf Neu suchen.","btnGps":"GPS benutzen","btnRefresh":"Neu suchen","manualLabel":"Ort wählen","autoOpt":"Automatisch erkennen","citiesGroup":"Stadt wählen","deviceOpt":"Zeitzone des Geräts"},"display":{"name":"Anzeige","h24":"24 Stunden","ms":"Millisekunden","fullscreen":"Vollbild"},"data":{"name":"Daten","utc":"UTC","unix":"Unix-Zeit","server":"Zeitserver","accuracy":"Genauigkeit","zone":"Zeitzone","source":"Ort bestimmt über","sources":{"gps":"GPS","ip":"IP-Adresse","device":"Gerät","manual":"deine Auswahl"},"copied":"Kopiert","waiting":"Warte auf Antwort","none":"Kein Server erreichbar","unsynced":"Nicht abgeglichen","plusMinus":"±"},"cities":{"berlin":"Berlin","london":"London","newyork":"New York","sf":"San Francisco","tokyo":"Tokio","sydney":"Sydney","zurich":"Zürich","singapore":"Singapur","reykjavik":"Reykjavík","saopaulo":"São Paulo"}}}</script>
 </body>
 </html>

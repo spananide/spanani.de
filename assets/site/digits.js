@@ -4,17 +4,6 @@
   const MAXSX = 1.3;
   const MAXSY = 1.45;
 
-  const LIGHT_BANDS = [
-    ["#8a3fe0", "#ffffff"],
-    ["#cdb4f5", "#2b0f52"],
-    ["#2b0f52", "#ffffff"]
-  ];
-  const DARK_BANDS = [
-    ["#2b0f52", "#cdb4f5"],
-    ["#5a1fa8", "#ffffff"],
-    ["#8a3fe0", "#ffffff"]
-  ];
-
   const lerp = (a, b, t) => a + (b - a) * t;
 
   const wAt = (d, wd) => {
@@ -100,514 +89,84 @@
     }
   }
 
-  function springEase(x) {
-    if (x <= 0) return 0;
-    if (x >= 1) return 1;
-    // cubic-bezier(0.2, 1.4, 0.4, 1)
-    const x1 = 0.2, y1 = 1.4, x2 = 0.4, y2 = 1.0;
-    let t = x;
-    for (let i = 0; i < 8; i += 1) {
-      const u = 1 - t;
-      const bx = 3 * u * u * t * x1 + 3 * u * t * t * x2 + t * t * t - x;
-      if (Math.abs(bx) < 1e-5) break;
-      const dbx = 3 * u * u * x1 + 6 * u * t * (x2 - x1) + 3 * t * t * (1 - x2);
-      if (Math.abs(dbx) < 1e-5) break;
-      t = Math.max(0, Math.min(1, t - bx / dbx));
-    }
-    const u = 1 - t;
-    return 3 * u * u * t * y1 + 3 * u * t * t * y2 + t * t * t;
+  // 3D digits, rendered by blender/clock.py. The spin sheet shows a digit in 13 pictures from -90 to 90 degrees;
+  // at rest it stands at 20. It turns away, swaps while edge-on and turns in again.
+  const STEPS = [8, 9, 10, 11, 12, 0, 1, 2, 3, 4, 5, 6, 7];
+  const SPIN_MS = 560;
+
+  function spin(from, to, t) {
+    const i = Math.min(12, Math.floor(t * t * (3 - 2 * t) * 13));
+    return { digit: i < 5 ? from : to, frame: STEPS[i] };
   }
 
-  function bandShares(sFrac, mFrac, wide) {
-    const S = wide ? lerp(0.2, 0.42, sFrac) : lerp(0.2, 0.4, sFrac);
-    const rest = 1 - S;
-    const M = rest * lerp(0.42, 0.54, mFrac);
-    return [rest - M, M, S];
-  }
-
-  function computeBoxes(W, H, top, shares) {
-    const wide = W > H;
-    const p = Math.min(48, Math.max(16, W * 0.04)); // same as --pad-x
-    const topPx = Math.max(0, top);
-    const boxes = [];
-    const bands = [];
-
-    if (wide) {
-      const colH = Math.max(0, H - topPx);
-      const x1 = Math.round(W * shares[0]);
-      const x2 = Math.round(W * (shares[0] + shares[1]));
-      const xs = [0, x1, x2, W];
-      for (let i = 0; i < 3; i += 1) {
-        const bx = xs[i];
-        const bw = Math.max(0, xs[i + 1] - bx);
-        bands.push({ x: bx, y: topPx, w: bw, h: colH });
-        boxes.push({
-          x: bx + p,
-          y: topPx + p,
-          w: Math.max(0, bw - 2 * p),
-          h: Math.max(0, colH - 2 * p)
-        });
-      }
-    } else {
-      const y1 = Math.round(H * shares[0]);
-      const y2 = Math.round(H * (shares[0] + shares[1]));
-      const ys = [0, y1, y2, H];
-      for (let i = 0; i < 3; i += 1) {
-        const by = ys[i];
-        const bh = Math.max(0, ys[i + 1] - by);
-        const topPad = i === 0 ? (topPx > 0 ? topPx : 14) : 14;
-        bands.push({ x: 0, y: by, w: W, h: bh });
-        boxes.push({
-          x: p,
-          y: by + topPad,
-          w: Math.max(0, W - 2 * p),
-          h: Math.max(0, bh - topPad - 14)
-        });
-      }
-    }
-    return { wide, p, topPx, bands, boxes };
-  }
-
-  class PosterClock {
-    constructor(canvas, opts = {}) {
-      this.canvas = canvas;
-      this.ctx = canvas.getContext("2d");
-      this.getTime = opts.getTime;
-      this.topOpt = opts.top ?? 0;
-      this.hands = Boolean(opts.hands);
-
-      this.W = 0;
-      this.H = 0;
-      this.dpr = 1;
-      this.running = false;
-      this.inView = true;
-      this.tickTimer = 0;
-      this.rafId = 0;
-      this.prevState = null;
-      this.anim = null;
-
-      this.darkMq = typeof window !== "undefined" && window.matchMedia
-        ? window.matchMedia("(prefers-color-scheme: dark)")
-        : null;
-      this.reducedMq = typeof window !== "undefined" && window.matchMedia
-        ? window.matchMedia("(prefers-reduced-motion: reduce)")
-        : null;
-
-      this._onVis = () => this._syncLifecycle();
-      this._onTheme = () => this._renderStatic();
-      this._onResize = () => this.resize();
-      this._ro = null;
-      this._io = null;
+  class Cubes {
+    constructor(root) {
+      this.els = [...root.querySelectorAll(".cube")];
+      this.shown = this.els.map(() => "");
+      this.turning = new Map();
+      this.raf = 0;
+      this.calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+      this.els.forEach((el, i) => el.addEventListener("click", () => this._turn(el, this.shown[i], this.shown[i], 0)));
     }
 
-    _topValue() {
-      return typeof this.topOpt === "function" ? this.topOpt() : (this.topOpt || 0);
+    _cell(el, name, col, cols, row, rows) {
+      el.style.setProperty(`--${name}x`, `${(col / (cols - 1)) * 100}%`);
+      el.style.setProperty(`--${name}y`, `${(row / (rows - 1)) * 100}%`);
     }
 
-    setTop(val) {
-      this.topOpt = val;
-      if (this.running) this._renderStatic();
+    _rest(el, d) {
+      this._cell(el, "r", d % 5, 5, Math.floor(d / 5), 2);
+      el.classList.remove("is-turning");
     }
 
-    setHands(bool) {
-      const next = Boolean(bool);
-      if (this.hands === next) return;
-      this.hands = next;
-      if (this.anim) {
-        this._cancelAnim();
+    _turn(el, from, to, wait) {
+      if (this.calm.matches) {
+        this._rest(el, Number(to));
+        return;
       }
-      if (this.running) {
-        this._renderStatic();
-      }
+      this.turning.set(el, { from, to, start: performance.now() + wait });
+      if (!this.raf) this.raf = requestAnimationFrame((t) => this._frame(t));
     }
 
-    resize() {
-      const rect = this.canvas.getBoundingClientRect();
-      const w = Math.round(rect.width);
-      const h = Math.round(rect.height);
-      if (w <= 0 || h <= 0) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      if (w === this.W && h === this.H && dpr === this.dpr) return;
-      this.W = w;
-      this.H = h;
-      this.dpr = dpr;
-      this.canvas.width = Math.round(w * dpr);
-      this.canvas.height = Math.round(h * dpr);
-      this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (this.running) {
-        if (this.anim) this._cancelAnim();
-        this._renderStatic();
+    _frame(now) {
+      this.raf = 0;
+      for (const [el, s] of this.turning) {
+        const p = (now - s.start) / SPIN_MS;
+        if (p >= 1) {
+          this._rest(el, Number(s.to));
+          this.turning.delete(el);
+        } else if (p >= 0) {
+          const f = spin(s.from, s.to, p);
+          this._cell(el, "s", f.frame, 13, Number(f.digit), 10);
+          el.classList.add("is-turning");
+        }
       }
+      if (this.turning.size) this.raf = requestAnimationFrame((t) => this._frame(t));
     }
 
-    start() {
-      if (this.running) return;
-      this.running = true;
-
-      if (typeof ResizeObserver === "function") {
-        this._ro = new ResizeObserver(this._onResize);
-        this._ro.observe(this.canvas);
-      } else {
-        window.addEventListener("resize", this._onResize);
+    // Changed digits turn one after the other, from right to left.
+    set(text, animate = true) {
+      let n = 0;
+      for (let i = this.els.length - 1; i >= 0; i -= 1) {
+        const d = text[i];
+        if (d === this.shown[i]) continue;
+        if (animate && this.shown[i]) this._turn(this.els[i], this.shown[i], d, n++ * 55);
+        else {
+          this.turning.delete(this.els[i]);
+          this._rest(this.els[i], Number(d));
+        }
+        this.shown[i] = d;
       }
-
-      if (typeof IntersectionObserver === "function") {
-        this._io = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              this.inView = entry.isIntersecting;
-            }
-            this._syncLifecycle();
-          },
-          { threshold: 0.01 }
-        );
-        this._io.observe(this.canvas);
-      }
-
-      document.addEventListener("visibilitychange", this._onVis);
-      if (this.darkMq) this.darkMq.addEventListener("change", this._onTheme);
-      if (this.reducedMq) this.reducedMq.addEventListener("change", this._onTheme);
-
-      this.resize();
-      this._renderStatic();
-      this._syncLifecycle();
     }
 
     stop() {
-      if (!this.running) return;
-      this.running = false;
-      this._clearTimers();
-      if (this._ro) {
-        this._ro.disconnect();
-        this._ro = null;
-      } else {
-        window.removeEventListener("resize", this._onResize);
-      }
-      if (this._io) {
-        this._io.disconnect();
-        this._io = null;
-      }
-      document.removeEventListener("visibilitychange", this._onVis);
-      if (this.darkMq) this.darkMq.removeEventListener("change", this._onTheme);
-      if (this.reducedMq) this.reducedMq.removeEventListener("change", this._onTheme);
-    }
-
-    _clearTimers() {
-      if (this.tickTimer) {
-        clearTimeout(this.tickTimer);
-        this.tickTimer = 0;
-      }
-      if (this.rafId) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = 0;
-      }
-      this.anim = null;
-    }
-
-    _cancelAnim() {
-      if (this.rafId) {
-        cancelAnimationFrame(this.rafId);
-        this.rafId = 0;
-      }
-      this.anim = null;
-    }
-
-    _isActive() {
-      return this.running && this.inView && !document.hidden;
-    }
-
-    _syncLifecycle() {
-      if (!this._isActive()) {
-        this._clearTimers();
-        return;
-      }
-      this._renderStatic();
-      this._scheduleNext();
-    }
-
-    _scheduleNext() {
-      if (!this._isActive()) return;
-      if (this.tickTimer) clearTimeout(this.tickTimer);
-      const t = this.getTime();
-      const ms = typeof t.ms === "number" ? t.ms : 0;
-      const wait = Math.max(12, 1000 - ((ms % 1000 + 1000) % 1000));
-      this.tickTimer = setTimeout(() => {
-        this.tickTimer = 0;
-        this._onTick();
-      }, wait);
-    }
-
-    _onTick() {
-      if (!this._isActive()) return;
-      const nowT = this.getTime();
-      const reduced = Boolean(this.reducedMq && this.reducedMq.matches);
-
-      if (reduced || !this.prevState || this.W <= 0 || this.H <= 0) {
-        this.prevState = nowT;
-        this._draw(nowT, nowT, 1);
-        this._scheduleNext();
-        return;
-      }
-
-      const oldT = this.prevState;
-      this.prevState = nowT;
-      const duration = nowT.s === 0 ? 650 : 420;
-      const startTs = performance.now();
-
-      const W = this.W;
-      const H = this.H;
-      const top = this._topValue();
-      const wide = W > H;
-
-      let layouts = null;
-      if (!this.hands) {
-        const oldShares = bandShares(oldT.s / 59, oldT.m / 59, wide);
-        const newShares = bandShares(nowT.s / 59, nowT.m / 59, wide);
-        const oldGeom = computeBoxes(W, H, top, oldShares);
-        const newGeom = computeBoxes(W, H, top, newShares);
-        layouts = {
-          oldShares,
-          newShares,
-          oldL: [0, 1, 2].map((i) => layout(oldT.text[i], oldGeom.boxes[i].w, oldGeom.boxes[i].h)),
-          newL: [0, 1, 2].map((i) => layout(nowT.text[i], newGeom.boxes[i].w, newGeom.boxes[i].h))
-        };
-      }
-
-      this.anim = { oldT, nowT, startTs, duration, layouts };
-
-      const frame = (now) => {
-        this.rafId = 0;
-        if (!this._isActive() || !this.anim) return;
-        const p = Math.min(1, (now - startTs) / duration);
-        const e = springEase(p);
-        this._draw(oldT, nowT, e, layouts);
-        if (p < 1) {
-          this.rafId = requestAnimationFrame(frame);
-        } else {
-          this.anim = null;
-          this._scheduleNext();
-        }
-      };
-
-      this.rafId = requestAnimationFrame(frame);
-    }
-
-    _renderStatic() {
-      const t = this.getTime();
-      this.prevState = t;
-      this._draw(t, t, 1, null);
-    }
-
-    _palette() {
-      const isDark = Boolean(this.darkMq && this.darkMq.matches);
-      return {
-        isDark,
-        bands: isDark ? DARK_BANDS : LIGHT_BANDS
-      };
-    }
-
-    _draw(oldT, newT, e, preLayouts) {
-      const W = this.W;
-      const H = this.H;
-      if (!(W > 0) || !(H > 0)) return;
-      const ctx = this.ctx;
-      const { isDark, bands } = this._palette();
-      const top = this._topValue();
-
-      if (this.hands) {
-        this._drawHands(ctx, W, H, top, bands, isDark, oldT, newT, e);
-        return;
-      }
-
-      const wide = W > H;
-      const shares = preLayouts
-        ? [0, 1, 2].map((i) => lerp(preLayouts.oldShares[i], preLayouts.newShares[i], e))
-        : bandShares(newT.s / 59, newT.m / 59, wide);
-
-      const geom = computeBoxes(W, H, top, shares);
-
-      if (wide && geom.topPx > 0) {
-        ctx.fillStyle = bands[0][0];
-        ctx.fillRect(0, 0, W, geom.topPx);
-      }
-
-      for (let i = 0; i < 3; i += 1) {
-        const b = geom.bands[i];
-        const box = geom.boxes[i];
-        const [bg, ink] = bands[i];
-
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(b.x, b.y, b.w, b.h);
-        ctx.clip();
-
-        ctx.fillStyle = bg;
-        ctx.fillRect(b.x, b.y, b.w, b.h);
-        ctx.fillStyle = ink;
-
-        if (!preLayouts || e === 1) {
-          draw(ctx, newT.text[i], box.x, box.y, box.w, box.h, ink);
-        } else {
-          const oldL = preLayouts.oldL[i];
-          const newL = preLayouts.newL[i];
-          if (oldL.digits.length !== newL.digits.length || oldL.digits.length === 0) {
-            draw(ctx, newT.text[i], box.x, box.y, box.w, box.h, ink);
-          } else {
-            const curH = Math.max(0, lerp(oldL.h, newL.h, e));
-            const tClamped = Math.max(0, Math.min(1, e));
-            const gap = Math.min(12, curH * 0.06) * Math.sin(tClamped * Math.PI);
-            const slotTop = box.y + box.h - curH;
-            const slotBottom = box.y + box.h;
-
-            for (let k = 0; k < newL.digits.length; k += 1) {
-              const od = oldL.digits[k];
-              const nd = newL.digits[k];
-              const dx = lerp(od.x, nd.x, e);
-              const dw = Math.max(0, lerp(od.w, nd.w, e));
-              const dwd = Math.max(50, Math.min(150, lerp(od.wd, nd.wd, e)));
-              if (!(dw > 0) || !(curH > 0)) continue;
-
-              if (od.d === nd.d) {
-                const natW = wAt(nd.d, dwd);
-                if (natW > 0) {
-                  glyph(ctx, nd.d, dwd, box.x + dx, slotTop, dw / natW, curH / GLYPHS.h);
-                }
-              } else {
-                const newH = Math.max(0, e * curH - gap * 0.5);
-                const oldH = Math.max(0, (1 - e) * curH - gap * 0.5);
-                if (newH > 0.4) {
-                  const nw = wAt(nd.d, dwd);
-                  if (nw > 0) {
-                    glyph(ctx, nd.d, dwd, box.x + dx, slotTop, dw / nw, newH / GLYPHS.h);
-                  }
-                }
-                if (oldH > 0.4) {
-                  const ow = wAt(od.d, dwd);
-                  if (ow > 0) {
-                    glyph(ctx, od.d, dwd, box.x + dx, slotBottom - oldH, dw / ow, oldH / GLYPHS.h);
-                  }
-                }
-              }
-            }
-          }
-        }
-        ctx.restore();
-      }
-    }
-
-    _drawHands(ctx, W, H, top, bands, isDark, oldT, newT, e) {
-      const topY = Math.max(0, top);
-      const freeH = Math.max(0, H - topY);
-      const wide = W > H;
-      const margin = wide ? 28 : 16;
-      const cx = W / 2;
-      const cy = topY + freeH / 2;
-      const R = Math.max(10, Math.min(W, freeH) / 2 - margin);
-
-      ctx.fillStyle = bands[0][0];
-      ctx.fillRect(0, 0, W, H);
-
-      const secPos = e === 1 ? newT.s : lerp(oldT.s, newT.s, e);
-      const secAngle = -Math.PI / 2 + (secPos / 60) * Math.PI * 2;
-      const secPosClamped = Math.max(0, secPos);
-
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, topY, W, freeH);
-      ctx.clip();
-
-      if (secPosClamped > 0.001) {
-        const diag = Math.hypot(W, freeH) + 4;
-        ctx.beginPath();
-        ctx.moveTo(cx, cy);
-        ctx.arc(cx, cy, diag, -Math.PI / 2, -Math.PI / 2 + (secPosClamped / 60) * Math.PI * 2);
-        ctx.closePath();
-        ctx.fillStyle = bands[2][0];
-        ctx.fill();
-      }
-
-      const halfW = W / 2;
-      const halfH = freeH / 2;
-      const markColor = bands[0][1];
-      ctx.strokeStyle = markColor;
-      ctx.lineCap = "butt";
-
-      for (let i = 0; i < 60; i += 1) {
-        const a = -Math.PI / 2 + (i / 60) * Math.PI * 2;
-        const dx = Math.cos(a);
-        const dy = Math.sin(a);
-        const tx = Math.abs(dx) > 1e-6 ? halfW / Math.abs(dx) : Infinity;
-        const ty = Math.abs(dy) > 1e-6 ? halfH / Math.abs(dy) : Infinity;
-        const edgeDist = Math.min(tx, ty);
-
-        const isQuarter = i % 15 === 0;
-        const isHour = i % 5 === 0;
-        const len = isQuarter
-          ? Math.max(18, R * 0.16)
-          : isHour
-            ? Math.max(12, R * 0.11)
-            : Math.max(7, R * 0.06);
-        const lw = isQuarter
-          ? Math.max(3, R * 0.032)
-          : isHour
-            ? Math.max(2.5, R * 0.024)
-            : Math.max(1, R * 0.008);
-
-        ctx.lineWidth = lw;
-        ctx.beginPath();
-        ctx.moveTo(cx + dx * edgeDist, cy + dy * edgeDist);
-        ctx.lineTo(cx + dx * (edgeDist - len), cy + dy * (edgeDist - len));
-        ctx.stroke();
-      }
-
-      const oldMinVal = oldT.m + oldT.s / 60;
-      const newMinVal = newT.m + newT.s / 60;
-      const adjNewMin = newMinVal < oldMinVal ? newMinVal + 60 : newMinVal;
-      const minVal = e === 1 ? newMinVal : lerp(oldMinVal, adjNewMin, e);
-
-      const oldHrVal = (oldT.h % 12) + oldMinVal / 60;
-      const newHrVal = (newT.h % 12) + newMinVal / 60;
-      const adjNewHr = newHrVal < oldHrVal ? newHrVal + 12 : newHrVal;
-      const hrVal = e === 1 ? newHrVal : lerp(oldHrVal, adjNewHr, e);
-
-      const hrAngle = -Math.PI / 2 + (hrVal / 12) * Math.PI * 2;
-      const minAngle = -Math.PI / 2 + (minVal / 60) * Math.PI * 2;
-
-      const hrW = 0.09 * R;
-      const hrL = 0.5 * R;
-      const minW = 0.055 * R;
-      const minL = 0.82 * R;
-
-      ctx.strokeStyle = markColor;
-      ctx.lineWidth = hrW;
-      ctx.beginPath();
-      ctx.moveTo(cx - Math.cos(hrAngle) * (hrW * 0.5), cy - Math.sin(hrAngle) * (hrW * 0.5));
-      ctx.lineTo(cx + Math.cos(hrAngle) * hrL, cy + Math.sin(hrAngle) * hrL);
-      ctx.stroke();
-
-      ctx.lineWidth = minW;
-      ctx.beginPath();
-      ctx.moveTo(cx - Math.cos(minAngle) * (minW * 0.5), cy - Math.sin(minAngle) * (minW * 0.5));
-      ctx.lineTo(cx + Math.cos(minAngle) * minL, cy + Math.sin(minAngle) * minL);
-      ctx.stroke();
-
-      const secColor = isDark ? "#ffffff" : "#cdb4f5";
-      ctx.strokeStyle = secColor;
-      ctx.lineWidth = Math.max(1.5, R * 0.015);
-      ctx.beginPath();
-      ctx.moveTo(cx - Math.cos(secAngle) * (0.14 * R), cy - Math.sin(secAngle) * (0.14 * R));
-      ctx.lineTo(cx + Math.cos(secAngle) * (0.9 * R), cy + Math.sin(secAngle) * (0.9 * R));
-      ctx.stroke();
-
-      ctx.fillStyle = secColor;
-      ctx.beginPath();
-      ctx.arc(cx, cy, Math.max(3, R * 0.03), 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.restore();
+      cancelAnimationFrame(this.raf);
+      this.raf = 0;
+      for (const [el, s] of this.turning) this._rest(el, Number(s.to));
+      this.turning.clear();
     }
   }
 
   const root = typeof window !== "undefined" ? window : globalThis;
-  root.Digits = { layout, draw, PosterClock };
+  root.Digits = { layout, draw, spin, Cubes };
 })();

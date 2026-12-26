@@ -24,6 +24,7 @@ Direction: **Plakat** (since 2026-12-26). Poster type that fills the width, flat
 
 - Color: violet `#8a3fe0`, lavender `#cdb4f5`, deep `#2b0f52`; dark mode swaps their jobs through `light-dark()`.
 - Type: Anybody (variable width, headlines and big numbers), Atkinson Hyperlegible Next (text). Self-hosted in `assets/site/fonts`, no Google Fonts requests.
+- `/clock` and `/de/uhr` are the exception: a dark 3D block hall in both themes (picture plus muted loop film), rendered 3D digits and dial, tools in a bar at the bottom. Gradients are allowed only there, for readable text and the day bar. The owner rejected digits filling flat bands, never bring them back. Pictures come from `blender/clock.py` and `blender/hall.py` in the redesign repo.
 - Never size anything by measuring text in a script: some iPhones report wrong widths. Word widths are known at build time.
 - Nothing may stay hidden while a script or stylesheet is missing. Everything respects `prefers-reduced-motion`.
 - `/pausenklau`: after a change to its page run `node pausenklau/check.mjs`; bump the cache name in `pausenklau/sw.js` when that file changes. `/clock`: `node clock/check.mjs`. `/flags`: bump `sw.js`, run `node flags/check.mjs && node --test flags/engine.test.mjs`.

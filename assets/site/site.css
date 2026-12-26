@@ -112,6 +112,38 @@ textarea {
   color: var(--field-ink);
 }
 
+/* 3D digit (digits.js, pictures from blender/clock.py). A tile has about 10% empty space above and below. */
+.cube {
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: var(--w);
+  aspect-ratio: 3 / 4;
+  margin: calc(var(--w) * -0.09) 0;
+  cursor: pointer;
+}
+
+.cube::before,
+.cube::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("img/clock/rest.webp") var(--rx, 200%) var(--ry, 0) / 500% 200% no-repeat;
+}
+
+.cube::after {
+  background: url("img/clock/spin.webp") var(--sx, 0) var(--sy, 0) / 1300% 1000% no-repeat;
+  visibility: hidden;
+}
+
+.cube.is-turning::after {
+  visibility: visible;
+}
+
+.cube.is-turning::before {
+  visibility: hidden;
+}
+
 /* Top bar */
 .topbar {
   display: flex;

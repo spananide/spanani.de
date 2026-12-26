@@ -126,4 +126,12 @@ for (let n = 0; n < 60; n += 1) {
   }
 }
 
+// 5. The 3D digits: old digit until edge-on, new digit after, and the turn ends at the resting picture's neighbours.
+const turn = Array.from({ length: 101 }, (_, i) => Digits.spin("3", "4", i / 100));
+assert.deepEqual([{ ...turn[0] }, { ...turn[100] }], [{ digit: "3", frame: 8 }, { digit: "4", frame: 7 }]);
+const swap = turn.findIndex((s) => s.digit === "4");
+assert.equal(turn[swap - 1].frame, 12, "swaps edge-on");
+assert.equal(turn[swap].frame, 0, "swaps edge-on");
+assert.ok(turn.every((s, i) => s.digit === (i < swap ? "3" : "4")), "swaps once");
+
 console.log("PASS clock/check.mjs");

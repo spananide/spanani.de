@@ -136,46 +136,39 @@
     const root = document.createElement("div");
     root.className = "dm-root dm-clock";
 
-    const canvas = document.createElement("canvas");
-    canvas.className = "dm-clock-canvas";
-    canvas.setAttribute("aria-hidden", "true");
+    const face = document.createElement("div");
+    face.className = "dm-clock-face";
+    face.setAttribute("aria-hidden", "true");
+    face.innerHTML = '<div><i class="cube"></i><i class="cube"></i></div>'.repeat(3);
 
     const note = document.createElement("p");
     note.className = "dm-clock-note";
     note.textContent = dt.clockNote || "";
 
-    root.append(canvas, note);
+    root.append(face, note);
     el.appendChild(root);
 
-    if (!window.Digits || !window.Digits.PosterClock) {
+    if (!window.Digits || !window.Digits.Cubes) {
       return { pause() {}, resume() {} };
     }
 
-    const poster = new window.Digits.PosterClock(canvas, {
-      getTime() {
-        const now = new Date();
-        const h = now.getHours();
-        const m = now.getMinutes();
-        const s = now.getSeconds();
-        return {
-          h,
-          m,
-          s,
-          ms: now.getMilliseconds(),
-          text: [pad2(h), pad2(m), pad2(s)]
-        };
-      },
-      top: 0,
-      hands: false
-    });
-    poster.start();
+    const cubes = new window.Digits.Cubes(face);
+    let timer = 0;
+    const tick = () => {
+      const now = new Date();
+      cubes.set(pad2(now.getHours()) + pad2(now.getMinutes()) + pad2(now.getSeconds()));
+      timer = setTimeout(tick, 1003 - now.getMilliseconds());
+    };
+    tick();
 
     return {
       pause() {
-        poster.stop();
+        clearTimeout(timer);
+        cubes.stop();
       },
       resume() {
-        poster.start();
+        clearTimeout(timer);
+        tick();
       }
     };
   }

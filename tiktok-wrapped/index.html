@@ -866,9 +866,9 @@
         + art(squares(Math.max(1, Math.round(s.videos / unitSize)), 10)));
 
       const long = s.hours >= 24;
-      const hours = s.hours >= 1;
-      add('deep', label('Geschätzte Zeit auf TikTok') + count(Math.round(hours ? s.hours : s.hours * 60))
-        + unit(hours ? (Math.round(s.hours) === 1 ? 'Stunde' : 'Stunden') : 'Minuten')
+      const minutes = Math.round(s.hours * 60);
+      add('deep', label('Geschätzte Zeit auf TikTok') + count(minutes)
+        + unit(minutes === 1 ? 'Minute' : 'Minuten')
         + text(long ? `Das sind ${num(s.hours / 24, 1)} ganze Tage, Tag und Nacht.` : `Das sind ${num((s.hours * 60) / s.activeDays)} Minuten an einem Tag mit TikTok.`)
         + (long && s.hours / 24 <= 100 ? art(squares(s.hours / 24, s.hours / 24 > 49 ? 10 : s.hours / 24 > 16 ? 7 : 4)) : ''));
 
@@ -895,9 +895,8 @@
         const end = new Date(s.session.start + s.session.minutes * 60000);
         const from = ((start.getHours() + start.getMinutes() / 60) / 24) * 100;
         const size = (s.session.minutes / 1440) * 100;
-        const h = Math.floor(s.session.minutes / 60);
         add('white', label('Deine längste Sitzung')
-          + (h ? word(`${h}:${String(s.session.minutes % 60).padStart(2, '0')}`) + unit('Stunden') : count(s.session.minutes) + unit(s.session.minutes === 1 ? 'Minute' : 'Minuten'))
+          + count(s.session.minutes) + unit(s.session.minutes === 1 ? 'Minute' : 'Minuten')
           + text(`${some(s.session.videos, 'Video', 'Videos')} am Stück, am ${when(start)} von ${clock(start)} bis ${clock(end)} Uhr.`)
           + art(`<div class="st-day"><i style="left:${from.toFixed(2)}%;width:${Math.min(size, 100 - from).toFixed(2)}%"></i>${from + size > 100 ? `<i style="left:0;width:${(from + size - 100).toFixed(2)}%"></i>` : ''}${[6, 12, 18].map((x) => `<span style="left:${(x / 24) * 100}%">${x} Uhr</span>`).join('')}</div>`, 'st-bleed'));
       }
@@ -952,7 +951,7 @@
   function tiles(s) {
     return [
       s.videos && [num(s.videos), 'Videos'],
-      s.hours >= 1 && [num(s.hours), 'Stunden, geschätzt'],
+      s.hours && [num(s.hours * 60), 'Minuten, geschätzt'],
       s.record && [num(s.record.n), `Videos am ${dayMonth(s.record.day)}`],
       s.streak && [num(s.streak.days), s.streak.days === 1 ? 'Tag in Folge' : 'Tage in Folge'],
       s.likes && [num(s.likes), 'Likes'],

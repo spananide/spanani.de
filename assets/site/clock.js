@@ -570,7 +570,7 @@ if (typeof document === "undefined") {
     }
 
     if (!resolved) {
-      const ip = await fetchJSON("https://ipwho.is/", 3500);
+      const ip = await fetchJSON(`https://ipwho.is/?lang=${LANG}`, 3500);
       if (ip && ip.success && ip.timezone && ip.timezone.id && isValidZone(ip.timezone.id)) {
         const label = ip.city ? String(ip.city) : labelFromZone(ip.timezone.id);
         resolved = {

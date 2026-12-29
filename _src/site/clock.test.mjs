@@ -135,37 +135,47 @@ assert.equal(turn[swap - 1].frame, 12, "swaps edge-on");
 assert.equal(turn[swap].frame, 0, "swaps edge-on");
 assert.ok(turn.every((s, i) => s.digit === (i < swap ? "3" : "4")), "swaps once");
 
-// 6. The face: digits stay inside the box, never overlap, and a slot does not depend on the digit in it.
-const FACES = [[328, 520], [700, 700], [1344, 600], [3300, 1100], [780, 180], [560, 120]];
-for (const groups of [[2, 2], [2, 2, 2], [3, 2, 2]]) {
-  for (const [W, H] of FACES) {
-    const L = ClockCore.timeLayout(groups, 2, W, H);
-    const name = `${groups} in ${W}x${H}`;
-    assert.equal(L.slots.length, groups.reduce((a, b) => a + b, 0) + 2, `slots for ${name}`);
-    for (const s of [...L.slots, ...L.ms]) {
-      assert.ok(s.x >= -1e-6 && s.y >= -1e-6 && s.x + s.w <= W + 1e-6 && s.y + s.h <= H + 1e-6, `slot inside ${name}`);
-    }
-    L.slots.forEach((a, i) => L.slots.slice(i + 1).forEach((b) => {
-      assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `no overlap in ${name}`);
-    }));
-    assert.ok(L.ampm.y + L.ampm.size <= H + 1e-6, `AM/PM inside ${name}`);
-  }
+// 6. Sun: heights at noon on the longest and shortest day follow from the latitude alone.
+const at = (iso) => Date.parse(iso);
+const near = (a, b, d, msg) => assert.ok(Math.abs(a - b) <= d, `${msg}: ${a} should be ${b}`);
+const berlin = [52.52, 13.4];
+const topOf = (day, lat, lon) => Math.max(...Array.from({ length: 1440 }, (_, i) => ClockCore.sunAt(at(`${day}T00:00:00Z`) + i * 6e4, lat, lon).alt));
+near(topOf("2026-06-21", ...berlin), 90 - 52.52 + 23.44, 0.1, "Berlin, longest day");
+near(topOf("2026-12-21", ...berlin), 90 - 52.52 - 23.44, 0.1, "Berlin, shortest day");
+near(topOf("2026-12-21", -33.87, 151.21), 90 - 33.87 + 23.44, 0.1, "Sydney, longest day");
+
+// 7. Sunrise and sunset, checked against almanac times (to three minutes)
+const minutes = (ts) => (ts / 6e4) % 1440;
+const clockTime = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
+for (const [name, noon, lat, lon, rise, set] of [
+  ["Berlin in June", "2026-06-21T11:00:00Z", ...berlin, "02:43", "19:33"],
+  ["Berlin in December", "2026-12-21T11:00:00Z", ...berlin, "07:15", "14:54"],
+  ["Greenwich in March", "2026-03-20T12:00:00Z", 51.48, 0, "06:03", "18:13"]
+]) {
+  const t = ClockCore.sunTimes(at(noon), lat, lon);
+  near(minutes(t.rise), clockTime(rise), 3, `${name}, rise`);
+  near(minutes(t.set), clockTime(set), 3, `${name}, set`);
+  near(ClockCore.sunAt(t.rise, lat, lon).way, 0, 0.002, `${name}, way at sunrise`);
+  near(ClockCore.sunAt(t.set, lat, lon).way, 1, 0.002, `${name}, way at sunset`);
 }
-assert.equal(ClockCore.timeLayout([2, 2], 2, 328, 520).stacked, true, "upright phone: hours over minutes");
-assert.equal(ClockCore.timeLayout([2, 2], 2, 1344, 600).stacked, false, "desktop: one row");
+assert.equal(ClockCore.sunTimes(at("2026-06-21T12:00:00Z"), 78.2, 15.6), null, "midnight sun: no sunset");
+assert.equal(ClockCore.sunTimes(at("2026-12-21T12:00:00Z"), 78.2, 15.6), null, "polar night: no sunrise");
 
-// 7. The edge of the window as a dial
-const rim = ClockCore.rimPoints(400, 200, 200, 100);
-assert.deepEqual([0, 15, 30, 45].map((i) => rim[i].edge), ["top", "right", "bottom", "left"]);
-assert.deepEqual([Math.round(rim[0].x), Math.round(rim[0].y), Math.round(rim[15].x), Math.round(rim[15].y)], [200, 0, 400, 100]);
-for (const p of rim) assert.ok(p.x > -1e-6 && p.x < 400 + 1e-6 && p.y > -1e-6 && p.y < 200 + 1e-6, "mark on the edge");
+// 8. Moon: the total solar eclipse of 12 August 2026 is a new moon, the eclipse of 28 August 2026 a full moon.
+const phase = (iso) => ClockCore.moonAt(at(iso), ...berlin).phase;
+near(Math.min(phase("2026-08-12T17:37:00Z"), 1 - phase("2026-08-12T17:37:00Z")), 0, 0.01, "new moon");
+near(phase("2026-08-28T04:18:00Z"), 0.5, 0.01, "full moon");
+// During the eclipse the moon stands in front of the sun.
+const eclipse = [at("2026-08-12T17:46:00Z"), 65.2, -25.2];
+near(ClockCore.moonAt(...eclipse).alt, ClockCore.sunAt(...eclipse).alt, 1.5, "moon in front of the sun");
 
-// 8. Shadow of a 10 x 10 square pushed 30 to the right: all pieces turn the same way and cover x from 0 to 40.
-const pieces = [];
-ClockCore.sweep([[[0, 0], [10, 0], [10, 10], [0, 10]]], 30, 0, (...q) => pieces.push(q));
-assert.equal(pieces.length, 2, "edges along the light have no shadow of their own");
-const area = (q) => q.reduce((sum, _, i) => (i % 2 ? sum : sum + q[i] * q[(i + 3) % 8] - q[(i + 2) % 8] * q[i + 1]), 0) / 2;
-assert.ok(pieces.every((q) => Math.sign(area(q)) === Math.sign(area(pieces[0]))), "same turn");
-assert.equal(Math.max(...pieces.flatMap((q) => q.filter((_, i) => i % 2 === 0))), 40);
+// 9. Sky colours: always four, always valid, and darker the lower the sun
+const light = (alt) => ClockCore.skyColors(alt).flat().reduce((a, b) => a + b);
+for (let alt = -90; alt <= 90; alt += 1) {
+  const c = ClockCore.skyColors(alt);
+  assert.ok(c.length === 4 && c.flat().every((v) => v >= 0 && v <= 1), `colours at ${alt}`);
+  assert.ok(light(alt) >= light(alt - 1) - 0.06, `no dark step at ${alt}`);
+}
+assert.equal(ClockCore.cssColor([0, 1, 0.5]), "rgb(0 255 186)");
 
 console.log("PASS clock.test.mjs");

@@ -3,8 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#cdb4f5" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#1b0a33" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#2a1470">
   <title>Atomic clock: the exact time</title>
   <meta name="description" content="The exact time from time servers, for where you are. Also shows how far off your device is. With stopwatch, timer, world time and globe.">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -19,18 +18,18 @@
   <meta property="og:image" content="https://spanani.de/assets/img/og/clock.jpg">
   <link rel="preload" href="/assets/site/fonts/anybody-var.woff2?v=041c6756" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/assets/site/site.css?v=0d2120aa">
-  <link rel="stylesheet" href="/assets/site/clock.css?v=5a76861a">
+  <link rel="stylesheet" href="/assets/site/clock.css?v=b7b028fb">
   <script defer src="/assets/site/site.js?v=6f8a2339"></script>
   <script defer src="/assets/site/motion.js?v=07cf36a9"></script>
-  <script defer src="/assets/site/digits.js?v=b667ba57"></script>
-  <script defer src="/assets/site/clock.js?v=388b8708"></script>
+  <script defer src="/assets/site/sky.js?v=ca60a168"></script>
+  <script defer src="/assets/site/clock.js?v=fa7710dc"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
   <main id="main">
-    <section class="sun" id="sun" data-mode="clock" aria-label="Atomic clock">
-      <canvas class="sun-canvas" id="sun-canvas" aria-hidden="true"></canvas>
+    <section class="stage" id="stage" data-mode="clock" aria-label="Atomic clock">
+      <canvas class="sky" id="sky" aria-hidden="true"></canvas>
       <header class="topbar">
       <a class="brand" href="/">
         <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><g transform="translate(3.4,3.7) scale(0.065)"><path fill="currentColor" fill-rule="evenodd" d="M 1 85.550 L 1 170.099 45.414 214.800 C 69.842 239.385, 90.098 259.768, 90.427 260.096 C 90.756 260.424, 81.124 270.774, 69.022 283.096 L 47.018 305.500 47.009 280.992 L 47 256.484 24 233.500 L 1 210.516 1 294.758 L 1 379 19.307 379 L 37.614 379 151.751 264.689 L 265.888 150.377 301.150 185.650 C 320.544 205.049, 336.206 221.134, 335.956 221.392 C 326.956 230.678, 284.700 273.491, 245.042 313.506 C 216.694 342.109, 190.474 368.659, 186.775 372.506 L 180.050 379.500 267.275 379.273 C 315.249 379.148, 362.038 379.035, 371.250 379.023 L 388 379 388 293.837 L 388 208.674 343.422 163.821 C 318.904 139.152, 298.992 118.563, 299.172 118.068 C 299.585 116.936, 340.785 75, 341.485 75 C 341.768 75, 342 85.628, 342 98.618 L 342 122.236 364.154 144.868 C 376.339 157.316, 386.689 167.650, 387.154 167.833 C 387.619 168.017, 388 130.554, 388 84.583 L 388 1 317.242 1 L 246.484 1 223.500 24 L 200.516 47 252.770 47 L 305.025 47 214.262 137.469 L 123.500 227.937 88.250 192.724 C 68.862 173.357, 53 157.237, 53 156.902 C 53 156.567, 86.862 122.187, 128.250 80.501 C 169.637 38.816, 204.088 3.875, 204.807 2.855 C 206.077 1.052, 203.240 1, 103.557 1 L 1 1 1 85.550 M 47.005 72.750 L 47.010 98.500 64.518 81 C 74.148 71.375, 85.430 59.788, 89.589 55.250 L 97.151 47 72.075 47 L 47 47 47.005 72.750 M 156.027 91.750 C 149.844 98.213, 132.798 115.538, 118.148 130.252 L 91.511 157.003 107.525 173.018 L 123.540 189.032 177.520 134.966 C 207.209 105.229, 231.687 80.697, 231.917 80.450 C 232.146 80.202, 217.694 80, 199.802 80 L 167.270 80 156.027 91.750 M 210.855 244.332 L 157.210 298.500 188.855 298.791 L 220.500 299.081 258.680 260.291 L 296.859 221.500 281.191 205.750 C 272.574 197.088, 265.293 190.037, 265.012 190.082 C 264.730 190.127, 240.360 214.539, 210.855 244.332 M 337.500 284.478 C 335.850 286.259, 324.379 297.905, 312.008 310.358 L 289.517 333 315.758 333 L 342 333 342 307 C 342 292.700, 341.663 281.054, 341.250 281.120 C 340.837 281.186, 339.150 282.697, 337.500 284.478 M 100.242 355.258 C 87.459 368.050, 77 378.737, 76.999 379.008 C 76.999 379.279, 91.511 379.383, 109.249 379.240 L 141.500 378.980 164.500 355.487 L 187.500 331.994 155.492 331.997 L 123.484 332 100.242 355.258" /></g></svg>
@@ -45,112 +44,122 @@
     </header>
       <h1 class="sr-only">Atomic clock</h1>
       <time class="sr-only" id="clock-sr-time"></time>
-      <div class="sun-head">
-        <button type="button" class="sun-place" id="btn-place" aria-haspopup="dialog"><b id="place-city">Place</b><span id="place-zone"></span></button>
-        <p class="sun-date"><b id="clock-now"></b><span id="clock-date">Device clock</span></p>
-      </div>
 
-      <div class="sun-face">
+      <div class="face" id="face">
+        <p class="where"><button type="button" class="where-place" id="btn-place" aria-haspopup="dialog">Place</button><b id="clock-now"></b><span id="clock-date">Device clock</span></p>
         <noscript><p>This clock needs JavaScript to sync with the time servers and show the time.</p></noscript>
-        <div class="sun-box" id="sun-box"></div>
-        <div class="sun-laps" id="sw-laps"></div>
-        <div class="sun-world" id="world-list"></div>
-        <div class="sun-globe" id="globe-wrap"><canvas id="globe-canvas" role="img" aria-label="Globe with cities and their current times. All times are also listed under World time."></canvas></div>
+        <div class="time" id="time" aria-hidden="true"></div>
+        <svg class="dial" id="dial" viewBox="-100 -100 200 200" aria-hidden="true">
+          <g class="dial-marks"><path d="M0-98V-86" transform="rotate(0)" class="big"/><path d="M0-98V-95" transform="rotate(6)"/><path d="M0-98V-95" transform="rotate(12)"/><path d="M0-98V-95" transform="rotate(18)"/><path d="M0-98V-95" transform="rotate(24)"/><path d="M0-98V-86" transform="rotate(30)" class="big"/><path d="M0-98V-95" transform="rotate(36)"/><path d="M0-98V-95" transform="rotate(42)"/><path d="M0-98V-95" transform="rotate(48)"/><path d="M0-98V-95" transform="rotate(54)"/><path d="M0-98V-86" transform="rotate(60)" class="big"/><path d="M0-98V-95" transform="rotate(66)"/><path d="M0-98V-95" transform="rotate(72)"/><path d="M0-98V-95" transform="rotate(78)"/><path d="M0-98V-95" transform="rotate(84)"/><path d="M0-98V-86" transform="rotate(90)" class="big"/><path d="M0-98V-95" transform="rotate(96)"/><path d="M0-98V-95" transform="rotate(102)"/><path d="M0-98V-95" transform="rotate(108)"/><path d="M0-98V-95" transform="rotate(114)"/><path d="M0-98V-86" transform="rotate(120)" class="big"/><path d="M0-98V-95" transform="rotate(126)"/><path d="M0-98V-95" transform="rotate(132)"/><path d="M0-98V-95" transform="rotate(138)"/><path d="M0-98V-95" transform="rotate(144)"/><path d="M0-98V-86" transform="rotate(150)" class="big"/><path d="M0-98V-95" transform="rotate(156)"/><path d="M0-98V-95" transform="rotate(162)"/><path d="M0-98V-95" transform="rotate(168)"/><path d="M0-98V-95" transform="rotate(174)"/><path d="M0-98V-86" transform="rotate(180)" class="big"/><path d="M0-98V-95" transform="rotate(186)"/><path d="M0-98V-95" transform="rotate(192)"/><path d="M0-98V-95" transform="rotate(198)"/><path d="M0-98V-95" transform="rotate(204)"/><path d="M0-98V-86" transform="rotate(210)" class="big"/><path d="M0-98V-95" transform="rotate(216)"/><path d="M0-98V-95" transform="rotate(222)"/><path d="M0-98V-95" transform="rotate(228)"/><path d="M0-98V-95" transform="rotate(234)"/><path d="M0-98V-86" transform="rotate(240)" class="big"/><path d="M0-98V-95" transform="rotate(246)"/><path d="M0-98V-95" transform="rotate(252)"/><path d="M0-98V-95" transform="rotate(258)"/><path d="M0-98V-95" transform="rotate(264)"/><path d="M0-98V-86" transform="rotate(270)" class="big"/><path d="M0-98V-95" transform="rotate(276)"/><path d="M0-98V-95" transform="rotate(282)"/><path d="M0-98V-95" transform="rotate(288)"/><path d="M0-98V-95" transform="rotate(294)"/><path d="M0-98V-86" transform="rotate(300)" class="big"/><path d="M0-98V-95" transform="rotate(306)"/><path d="M0-98V-95" transform="rotate(312)"/><path d="M0-98V-95" transform="rotate(318)"/><path d="M0-98V-95" transform="rotate(324)"/><path d="M0-98V-86" transform="rotate(330)" class="big"/><path d="M0-98V-95" transform="rotate(336)"/><path d="M0-98V-95" transform="rotate(342)"/><path d="M0-98V-95" transform="rotate(348)"/><path d="M0-98V-95" transform="rotate(354)"/></g>
+          <path class="dial-hour" id="hand-hour" d="M0 0V-52"/>
+          <path class="dial-minute" id="hand-minute" d="M0 0V-80"/>
+          <path class="dial-second" id="hand-second" d="M0 18V-92"/>
+          <circle r="3.2"/>
+        </svg>
+        <div class="globe" id="globe"><canvas id="globe-canvas" role="img" aria-label="Globe with cities and their current times. All times are also listed under World time."></canvas></div>
       </div>
+      <div class="world" id="world-list"></div>
 
-      <div class="sun-panel" id="p-stopwatch">
-        <p class="sr-only" role="timer" id="sw-sr"></p>
-        <div class="sun-actions">
-          <button type="button" class="btn sun-btn sun-btn--main" id="btn-sw-start">Start</button>
-          <button type="button" class="btn sun-btn" id="btn-sw-lap">Lap</button>
-          <button type="button" class="btn sun-btn" id="btn-sw-reset">Reset</button>
-        </div>
-      </div>
-
-      <div class="sun-panel" id="p-timer">
-        <p class="sr-only" role="timer" id="timer-sr"></p>
-        <p class="sun-done" id="timer-done" role="status"></p>
-        <div class="sun-actions" id="timer-setup">
-          <div class="sun-units">
-            <label class="sun-unit"><input type="number" inputmode="numeric" id="ti-h" min="0" max="23" value="0" aria-label="Hours"><span>h</span></label>
-            <label class="sun-unit"><input type="number" inputmode="numeric" id="ti-m" min="0" max="59" value="5" aria-label="Minutes"><span>min</span></label>
-            <label class="sun-unit"><input type="number" inputmode="numeric" id="ti-s" min="0" max="59" value="0" aria-label="Seconds"><span>s</span></label>
+      <div class="low">
+        <div class="panel" id="p-stopwatch">
+          <p class="sr-only" role="timer" id="sw-sr"></p>
+          <div class="buttons">
+            <button type="button" class="btn sky-btn sky-btn--main" id="btn-sw-start">Start</button>
+            <button type="button" class="btn sky-btn" id="btn-sw-lap">Lap</button>
+            <button type="button" class="btn sky-btn" id="btn-sw-reset">Reset</button>
           </div>
-          <div class="sun-presets" id="timer-presets">
-            <button type="button" class="btn sun-btn" data-mins="1">1 min</button>
-            <button type="button" class="btn sun-btn" data-mins="5">5 min</button>
-            <button type="button" class="btn sun-btn" data-mins="15">15 min</button>
-            <button type="button" class="btn sun-btn" data-mins="25">25 min</button>
-          </div>
+          <div class="laps" id="sw-laps"></div>
         </div>
-        <div class="sun-actions">
-          <button type="button" class="btn sun-btn sun-btn--main" id="btn-timer-start">Start</button>
-          <button type="button" class="btn sun-btn" id="btn-timer-reset">Reset</button>
+        <div class="panel" id="p-timer">
+          <p class="sr-only" role="timer" id="timer-sr"></p>
+          <p class="done" id="timer-done" role="status"></p>
+          <div class="buttons" id="timer-setup">
+            <div class="units">
+              <label class="unit"><input type="number" inputmode="numeric" id="ti-h" min="0" max="23" value="0" aria-label="Hours"><span>h</span></label>
+              <label class="unit"><input type="number" inputmode="numeric" id="ti-m" min="0" max="59" value="5" aria-label="Minutes"><span>min</span></label>
+              <label class="unit"><input type="number" inputmode="numeric" id="ti-s" min="0" max="59" value="0" aria-label="Seconds"><span>s</span></label>
+            </div>
+            <div class="presets" id="timer-presets">
+              <button type="button" class="btn sky-btn" data-mins="1">1 min</button>
+            <button type="button" class="btn sky-btn" data-mins="5">5 min</button>
+            <button type="button" class="btn sky-btn" data-mins="15">15 min</button>
+            <button type="button" class="btn sky-btn" data-mins="25">25 min</button>
+            </div>
+          </div>
+          <div class="buttons">
+            <button type="button" class="btn sky-btn sky-btn--main" id="btn-timer-start">Start</button>
+            <button type="button" class="btn sky-btn" id="btn-timer-reset">Reset</button>
+          </div>
         </div>
       </div>
 
-      <p class="sun-drift" id="clock-drift">Asking the time servers.</p>
-
-      <div class="sun-bar">
-        <div class="sun-options" role="group" aria-label="Display">
-          <button type="button" class="sun-option" id="btn-24h" aria-pressed="false">24 h</button>
-          <button type="button" class="sun-option" id="btn-ms" aria-pressed="false">ms</button>
-          <button type="button" class="sun-option" id="btn-hands" aria-pressed="false">Hands</button>
-          <button type="button" class="sun-option" id="btn-fullscreen" aria-pressed="false">Fullscreen</button>
+      <div class="foot">
+        <p class="drift" id="clock-drift">Asking the time servers.</p>
+        <div class="modes" role="group" aria-label="View">
+          <button type="button" class="mode" data-mode="clock" aria-pressed="true"><span class="mode-name">Clock</span><span class="mode-live" id="live-clock"></span></button>
+          <button type="button" class="mode" data-mode="stopwatch" aria-pressed="false"><span class="mode-name">Stopwatch</span><span class="mode-live" id="live-stopwatch"></span></button>
+          <button type="button" class="mode" data-mode="timer" aria-pressed="false"><span class="mode-name">Timer</span><span class="mode-live" id="live-timer"></span></button>
+          <button type="button" class="mode" data-mode="world" aria-pressed="false"><span class="mode-name">World time</span><span class="mode-live" id="live-world"></span></button>
+          <button type="button" class="mode" data-mode="globe" aria-pressed="false"><span class="mode-name">Globe</span><span class="mode-live" id="live-globe"></span></button>
         </div>
-        <div class="sun-modes" role="group" aria-label="View">
-          <button type="button" class="sun-mode" data-mode="clock" aria-pressed="true"><span class="sun-mode-name">Clock</span><span class="sun-mode-live" id="live-clock"></span></button>
-          <button type="button" class="sun-mode" data-mode="stopwatch" aria-pressed="false"><span class="sun-mode-name">Stopwatch</span><span class="sun-mode-live" id="live-stopwatch"></span></button>
-          <button type="button" class="sun-mode" data-mode="timer" aria-pressed="false"><span class="sun-mode-name">Timer</span><span class="sun-mode-live" id="live-timer"></span></button>
-          <button type="button" class="sun-mode" data-mode="world" aria-pressed="false"><span class="sun-mode-name">World time</span><span class="sun-mode-live" id="live-world"></span></button>
-          <button type="button" class="sun-mode" data-mode="globe" aria-pressed="false"><span class="sun-mode-name">Globe</span><span class="sun-mode-live" id="live-globe"></span></button>
-        </div>
+        <button type="button" class="display-btn" id="btn-display" aria-haspopup="dialog">Display</button>
       </div>
     </section>
 
-    <section class="sun-more">
-      <div class="sun-how">
-        <h2>The shadow is the hand.</h2>
-        <p class="if-motion">It moves around the window once a minute, and the 60 marks on the edge are the seconds. In the stopwatch and the timer it shows their seconds.</p>
-        <p class="if-calm">Your device asks for less motion, so here it only shows the minute. The seconds run as a mark on the edge.</p>
-        <p class="sun-keys"><b>Keys</b> <span><kbd>S</kbd> Stopwatch</span> <span><kbd>T</kbd> Timer</span> <span><kbd>W</kbd> World time</span> <span><kbd>G</kbd> Globe</span> <span><kbd>L</kbd> Place</span> <span><kbd>F</kbd> Fullscreen</span> <span><kbd>Esc</kbd> back to the clock</span></p>
+    <section class="more">
+      <div class="how">
+        <h2 id="how-title">The sky at your time of day</h2>
+        <p>Sun and moon rise and set here when they do outside, and the sky has the colour of the hour. You only see the moon when it has really risen, and in its real phase. Only the clouds are made up, the clock does not know the weather.</p>
+        <p>In the timer the sun goes down until the time is up.</p>
       </div>
-      <div class="sun-day">
-        <div class="sun-hours" id="day-hours" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
-        <p><span aria-hidden="true">00:00</span><b id="day-share"></b><span aria-hidden="true">24:00</span></p>
+      <div class="day">
+        <div class="day-strip" id="day-strip" aria-hidden="true"><i id="day-now"></i></div>
+        <p class="day-words"><span id="day-rise"></span><b id="day-share"></b><span id="day-set"></span></p>
       </div>
-      <dl class="sun-facts" aria-label="Data">
+      <dl class="facts" aria-label="Data">
         <div><dt>Time zone</dt><dd><span id="data-zone">Waiting for reply</span></dd></div>
         <div><dt>UTC</dt><dd><span id="data-utc">--:--:-- UTC</span></dd></div>
-        <div><dt>Unix time</dt><dd><button type="button" class="sun-copy" id="data-epoch-btn"><span id="data-epoch">--</span></button></dd></div>
+        <div><dt>Unix time</dt><dd><button type="button" class="copy" id="data-epoch-btn"><span id="data-epoch">--</span></button></dd></div>
         <div><dt>Time server</dt><dd><span id="data-server">Waiting for reply</span></dd></div>
         <div><dt>Accuracy</dt><dd><span id="data-acc">Waiting for reply</span></dd></div>
         <div><dt>Place found via</dt><dd><span id="data-source">Waiting for reply</span></dd></div>
       </dl>
+      <p class="keys"><b>Keys</b> <span><kbd>S</kbd> Stopwatch</span> <span><kbd>T</kbd> Timer</span> <span><kbd>W</kbd> World time</span> <span><kbd>G</kbd> Globe</span> <span><kbd>L</kbd> Place</span> <span><kbd>F</kbd> Fullscreen</span> <span><kbd>Esc</kbd> back to the clock</span></p>
     </section>
   </main>
 
-  <dialog class="sun-dialog" id="p-place" aria-labelledby="loc-place">
-    <div class="sun-dialog-head">
+  <dialog class="sheet" id="p-place" aria-labelledby="loc-place">
+    <div class="sheet-head">
       <h2 id="loc-place">Looking for your place</h2>
-      <button type="button" class="sun-close" id="btn-place-close">Close</button>
+      <button type="button" class="close" data-close>Close</button>
     </div>
     <p id="loc-zone"></p>
     <p id="loc-src"></p>
     <p id="loc-denied" hidden>Location access is blocked in your browser. Allow it in your site settings and press Refresh.</p>
-    <label for="loc-manual">Choose a place</label>
+    <label class="sheet-label" for="loc-manual">Choose a place</label>
     <select id="loc-manual">
       <option value="auto">Detect automatically</option>
       <optgroup label="Pick a city" id="loc-manual-cities"></optgroup>
       <option value="device" id="loc-manual-device">Device timezone</option>
     </select>
-    <div class="sun-actions">
-      <button type="button" class="btn sun-btn sun-btn--main" id="btn-loc-gps">Use GPS</button>
-      <button type="button" class="btn sun-btn" id="btn-loc-refresh">Refresh</button>
+    <div class="sheet-actions">
+      <button type="button" class="btn sheet-btn sheet-btn--main" id="btn-loc-gps">Use GPS</button>
+      <button type="button" class="btn sheet-btn" id="btn-loc-refresh">Refresh</button>
     </div>
   </dialog>
 
-  <section class="legal-footer-sec sun-footer">
+  <dialog class="sheet" id="p-display" aria-labelledby="display-title">
+    <div class="sheet-head">
+      <h2 id="display-title">Display</h2>
+      <button type="button" class="close" data-close>Close</button>
+    </div>
+    <label class="option"><input type="checkbox" id="opt-24h"><span>24 hours</span></label>
+    <label class="option"><input type="checkbox" id="opt-ms"><span>Milliseconds</span></label>
+    <label class="option"><input type="checkbox" id="opt-hands"><span>Hands instead of digits</span></label>
+    <label class="option"><input type="checkbox" id="opt-fullscreen"><span>Fullscreen</span></label>
+  </dialog>
+
+  <section class="legal-footer-sec clock-footer">
     <footer class="footer">
       <a class="footer-link" href="/impressum/">Impressum</a>
       <a class="footer-link" href="/datenschutz/">Privacy</a>
@@ -163,6 +172,6 @@
     </footer>
   </section>
 
-  <script type="application/json" id="page-data">{"lang":"en","clock":{"metaTitle":"Atomic clock: the exact time","metaDescription":"The exact time from time servers, for where you are. Also shows how far off your device is. With stopwatch, timer, world time and globe.","titleBase":"Atomic clock","h1":"Atomic clock","noscript":"This clock needs JavaScript to sync with the time servers and show the time.","fallbackDate":"Device clock","dayShare":"{x}% of the day gone","close":"Close","views":"View","clock":"Clock","btnHands":"Hands","how":{"title":"The shadow is the hand.","motion":"It moves around the window once a minute, and the 60 marks on the edge are the seconds. In the stopwatch and the timer it shows their seconds.","calm":"Your device asks for less motion, so here it only shows the minute. The seconds run as a mark on the edge.","keys":"Keys","back":"back to the clock"},"drift":{"ahead":"Your device is {x} ahead.","behind":"Your device is {x} behind.","ok":"Your device is right on time.","waiting":"Asking the time servers.","none":"No time server answered. This is your device's own time.","hint":"Turn on automatic time."},"days":["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"months":["January","February","March","April","May","June","July","August","September","October","November","December"],"stopwatch":{"name":"Stopwatch","start":"Start","pause":"Pause","lap":"Lap","reset":"Reset","lapLabel":"Lap"},"timer":{"name":"Timer","start":"Start","pause":"Pause","resume":"Resume","reset":"Reset","done":"Done","hoursLabel":"Hours","minutesLabel":"Minutes","secondsLabel":"Seconds","unitH":"h","unitM":"min","unitS":"s","presets":["1 min","5 min","15 min","25 min"]},"world":{"name":"World time","yesterday":"yesterday","tomorrow":"tomorrow"},"globe":{"name":"Globe","ariaLabel":"Globe with cities and their current times. All times are also listed under World time."},"place":{"name":"Place","locating":"Looking for your place","srcGps":"Found via GPS","srcGpsAcc":"Found via GPS, within {acc} m","srcIp":"Found via IP address","srcDevice":"Your device's timezone","srcManual":"Chosen by hand","denied":"Location access is blocked in your browser. Allow it in your site settings and press Refresh.","btnGps":"Use GPS","btnRefresh":"Refresh","manualLabel":"Choose a place","autoOpt":"Detect automatically","citiesGroup":"Pick a city","deviceOpt":"Device timezone"},"display":{"name":"Display","h24":"24 h","ms":"ms","fullscreen":"Fullscreen"},"data":{"name":"Data","utc":"UTC","unix":"Unix time","server":"Time server","accuracy":"Accuracy","zone":"Time zone","source":"Place found via","sources":{"gps":"GPS","ip":"IP address","device":"Device","manual":"your choice"},"copied":"Copied","waiting":"Waiting for reply","none":"No server reachable","unsynced":"Not synced","plusMinus":"±"},"cities":{"berlin":"Berlin","london":"London","newyork":"New York","sf":"San Francisco","tokyo":"Tokyo","sydney":"Sydney","zurich":"Zurich","singapore":"Singapore","reykjavik":"Reykjavik","saopaulo":"São Paulo"}}}</script>
+  <script type="application/json" id="page-data">{"lang":"en","clock":{"metaTitle":"Atomic clock: the exact time","metaDescription":"The exact time from time servers, for where you are. Also shows how far off your device is. With stopwatch, timer, world time and globe.","titleBase":"Atomic clock","h1":"Atomic clock","noscript":"This clock needs JavaScript to sync with the time servers and show the time.","fallbackDate":"Device clock","dayShare":"{x}% of the day gone","close":"Close","views":"View","clock":"Clock","how":{"title":"The sky over {place}","titleNoPlace":"The sky at your time of day","text":"Sun and moon rise and set here when they do outside, and the sky has the colour of the hour. You only see the moon when it has really risen, and in its real phase. Only the clouds are made up, the clock does not know the weather.","timer":"In the timer the sun goes down until the time is up.","rise":"Sunrise","set":"Sunset","keys":"Keys","back":"back to the clock"},"drift":{"ahead":"Your device is {x} ahead.","behind":"Your device is {x} behind.","ok":"Your device is right on time.","waiting":"Asking the time servers.","none":"No time server answered. This is your device's own time.","hint":"Turn on automatic time."},"days":["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"],"months":["January","February","March","April","May","June","July","August","September","October","November","December"],"stopwatch":{"name":"Stopwatch","start":"Start","pause":"Pause","lap":"Lap","reset":"Reset","lapLabel":"Lap"},"timer":{"name":"Timer","start":"Start","pause":"Pause","resume":"Resume","reset":"Reset","done":"Done","hoursLabel":"Hours","minutesLabel":"Minutes","secondsLabel":"Seconds","unitH":"h","unitM":"min","unitS":"s","presets":["1 min","5 min","15 min","25 min"]},"world":{"name":"World time","yesterday":"yesterday","tomorrow":"tomorrow"},"globe":{"name":"Globe","ariaLabel":"Globe with cities and their current times. All times are also listed under World time."},"place":{"name":"Place","locating":"Looking for your place","srcGps":"Found via GPS","srcGpsAcc":"Found via GPS, within {acc} m","srcIp":"Found via IP address","srcDevice":"Your device's timezone","srcManual":"Chosen by hand","denied":"Location access is blocked in your browser. Allow it in your site settings and press Refresh.","btnGps":"Use GPS","btnRefresh":"Refresh","manualLabel":"Choose a place","autoOpt":"Detect automatically","citiesGroup":"Pick a city","deviceOpt":"Device timezone"},"display":{"name":"Display","h24":"24 hours","ms":"Milliseconds","hands":"Hands instead of digits","fullscreen":"Fullscreen"},"data":{"name":"Data","utc":"UTC","unix":"Unix time","server":"Time server","accuracy":"Accuracy","zone":"Time zone","source":"Place found via","sources":{"gps":"GPS","ip":"IP address","device":"Device","manual":"your choice"},"copied":"Copied","waiting":"Waiting for reply","none":"No server reachable","unsynced":"Not synced","plusMinus":"±"},"cities":{"berlin":"Berlin","london":"London","newyork":"New York","sf":"San Francisco","tokyo":"Tokyo","sydney":"Sydney","zurich":"Zurich","singapore":"Singapore","reykjavik":"Reykjavik","saopaulo":"São Paulo"}}}</script>
 </body>
 </html>

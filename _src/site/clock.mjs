@@ -15,11 +15,13 @@ const W = {
     close: "Schließen",
     views: "Ansicht",
     clock: "Uhr",
-    btnHands: "Zeiger",
     how: {
-      title: "Der Schatten ist der Zeiger.",
-      motion: "Er wandert einmal pro Minute ums Fenster, und die 60 Striche am Rand sind die Sekunden. Bei Stoppuhr und Timer zeigt er deren Sekunden.",
-      calm: "Dein Gerät will weniger Bewegung, deshalb zeigt er hier nur die Minute. Die Sekunden laufen als Strich am Rand.",
+      title: "Der Himmel über {place}",
+      titleNoPlace: "Der Himmel zu deiner Uhrzeit",
+      text: "Sonne und Mond gehen hier auf und unter wie draußen, und der Himmel hat die Farbe, die zur Uhrzeit passt. Den Mond siehst du nur, wenn er wirklich aufgegangen ist, und in seiner echten Phase. Nur die Wolken sind erfunden, das Wetter kennt die Uhr nicht.",
+      timer: "Beim Timer geht die Sonne unter, bis die Zeit um ist.",
+      rise: "Sonnenaufgang",
+      set: "Sonnenuntergang",
       keys: "Tasten",
       back: "zurück zur Uhr"
     },
@@ -83,8 +85,9 @@ const W = {
     },
     display: {
       name: "Anzeige",
-      h24: "24 h",
-      ms: "ms",
+      h24: "24 Stunden",
+      ms: "Millisekunden",
+      hands: "Zeiger statt Ziffern",
       fullscreen: "Vollbild"
     },
     data: {
@@ -126,11 +129,13 @@ const W = {
     close: "Close",
     views: "View",
     clock: "Clock",
-    btnHands: "Hands",
     how: {
-      title: "The shadow is the hand.",
-      motion: "It moves around the window once a minute, and the 60 marks on the edge are the seconds. In the stopwatch and the timer it shows their seconds.",
-      calm: "Your device asks for less motion, so here it only shows the minute. The seconds run as a mark on the edge.",
+      title: "The sky over {place}",
+      titleNoPlace: "The sky at your time of day",
+      text: "Sun and moon rise and set here when they do outside, and the sky has the colour of the hour. You only see the moon when it has really risen, and in its real phase. Only the clouds are made up, the clock does not know the weather.",
+      timer: "In the timer the sun goes down until the time is up.",
+      rise: "Sunrise",
+      set: "Sunset",
       keys: "Keys",
       back: "back to the clock"
     },
@@ -194,8 +199,9 @@ const W = {
     },
     display: {
       name: "Display",
-      h24: "24 h",
-      ms: "ms",
+      h24: "24 hours",
+      ms: "Milliseconds",
+      hands: "Hands instead of digits",
       fullscreen: "Fullscreen"
     },
     data: {
@@ -228,6 +234,15 @@ const W = {
   }
 };
 
+// The dial for people who like hands better: 60 marks and three lines.
+const DIAL = `<svg class="dial" id="dial" viewBox="-100 -100 200 200" aria-hidden="true">
+          <g class="dial-marks">${Array.from({ length: 60 }, (_, i) => `<path d="M0-98V-${i % 5 ? 95 : 86}" transform="rotate(${i * 6})"${i % 5 ? "" : ' class="big"'}/>`).join("")}</g>
+          <path class="dial-hour" id="hand-hour" d="M0 0V-52"/>
+          <path class="dial-minute" id="hand-minute" d="M0 0V-80"/>
+          <path class="dial-second" id="hand-second" d="M0 18V-92"/>
+          <circle r="3.2"/>
+        </svg>`;
+
 function buildClockPage(kit, lang) {
   const file = lang === "en" ? "clock/index.html" : "de/uhr/index.html";
   const helpers = kit.makeHelpers(kit.mode, file, kit.hashes);
@@ -235,6 +250,7 @@ function buildClockPage(kit, lang) {
   const esc = kit.esc;
   const t = kit.T[lang];
 
+  // The browser's own bars take the colour of the sky, so there is one theme colour and clock.js keeps it up to date.
   const head = kit.buildHead({
     mode: kit.mode,
     pageId: "clock",
@@ -245,36 +261,30 @@ function buildClockPage(kit, lang) {
     paired: true,
     hasFit: true,
     extraCss: ["clock.css"],
-    extraScripts: ["digits.js", "clock.js"],
+    extraScripts: ["sky.js", "clock.js"],
     ogImage: "https://spanani.de/assets/img/og/clock.jpg"
   }, helpers)
-    .replace('content="#8a3fe0" media', 'content="#cdb4f5" media')
-    .replace('content="#2b0f52" media', 'content="#1b0a33" media');
+    .replace(/\s*<meta name="theme-color"[^>]*dark\)">/, "")
+    .replace(/<meta name="theme-color"[^>]*>/, '<meta name="theme-color" content="#2a1470">');
 
-  const MODES = [["clock", w.clock], ["stopwatch", w.stopwatch.name], ["timer", w.timer.name], ["world", w.world.name], ["globe", w.globe.name]];
-  const modesHtml = MODES
-    .map(([id, name]) => `<button type="button" class="sun-mode" data-mode="${id}" aria-pressed="${id === "clock"}"><span class="sun-mode-name">${esc(name)}</span><span class="sun-mode-live" id="live-${id}"></span></button>`)
+  const modesHtml = [["clock", w.clock], ["stopwatch", w.stopwatch.name], ["timer", w.timer.name], ["world", w.world.name], ["globe", w.globe.name]]
+    .map(([id, name]) => `<button type="button" class="mode" data-mode="${id}" aria-pressed="${id === "clock"}"><span class="mode-name">${esc(name)}</span><span class="mode-live" id="live-${id}"></span></button>`)
     .join("\n          ");
-  const OPTIONS = [["btn-24h", w.display.h24], ["btn-ms", w.display.ms], ["btn-hands", w.btnHands], ["btn-fullscreen", w.display.fullscreen]];
-  const optionsHtml = OPTIONS
-    .map(([id, name]) => `<button type="button" class="sun-option" id="${id}" aria-pressed="false">${esc(name)}</button>`)
-    .join("\n          ");
-
   const presetsHtml = [1, 5, 15, 25]
-    .map((m, i) => `<button type="button" class="btn sun-btn" data-mins="${m}">${esc(w.timer.presets[i])}</button>`)
+    .map((m, i) => `<button type="button" class="btn sky-btn" data-mins="${m}">${esc(w.timer.presets[i])}</button>`)
     .join("\n            ");
   const timerInput = (id, max, value, label, unit) =>
-    `<label class="sun-unit"><input type="number" inputmode="numeric" id="${id}" min="0" max="${max}" value="${value}" aria-label="${esc(label)}"><span>${esc(unit)}</span></label>`;
+    `<label class="unit"><input type="number" inputmode="numeric" id="${id}" min="0" max="${max}" value="${value}" aria-label="${esc(label)}"><span>${esc(unit)}</span></label>`;
+  const option = (id, name) => `<label class="option"><input type="checkbox" id="${id}"><span>${esc(name)}</span></label>`;
 
   const factsHtml = [
     [w.data.zone, `<span id="data-zone">${esc(w.data.waiting)}</span>`],
     [w.data.utc, `<span id="data-utc">--:--:-- UTC</span>`],
-    [w.data.unix, `<button type="button" class="sun-copy" id="data-epoch-btn"><span id="data-epoch">--</span></button>`],
+    [w.data.unix, `<button type="button" class="copy" id="data-epoch-btn"><span id="data-epoch">--</span></button>`],
     [w.data.server, `<span id="data-server">${esc(w.data.waiting)}</span>`],
     [w.data.accuracy, `<span id="data-acc">${esc(w.data.waiting)}</span>`],
     [w.data.source, `<span id="data-source">${esc(w.data.waiting)}</span>`]
   ].map(([name, value]) => `<div><dt>${esc(name)}</dt><dd>${value}</dd></div>`).join("\n        ");
-
   const keysHtml = [["S", w.stopwatch.name], ["T", w.timer.name], ["W", w.world.name], ["G", w.globe.name], ["L", w.place.name], ["F", w.display.fullscreen], ["Esc", w.how.back]]
     .map(([key, name]) => `<span><kbd>${key}</kbd> ${esc(name)}</span>`)
     .join(" ");
@@ -283,102 +293,109 @@ function buildClockPage(kit, lang) {
   <a class="skip-link" href="#main">${esc(t.skip)}</a>
 
   <main id="main">
-    <section class="sun" id="sun" data-mode="clock" aria-label="${esc(w.h1)}">
-      <canvas class="sun-canvas" id="sun-canvas" aria-hidden="true"></canvas>
+    <section class="stage" id="stage" data-mode="clock" aria-label="${esc(w.h1)}">
+      <canvas class="sky" id="sky" aria-hidden="true"></canvas>
       ${kit.renderTopbar({ pageId: "clock", lang, hasRequestSection: false }, helpers)}
       <h1 class="sr-only">${esc(w.h1)}</h1>
       <time class="sr-only" id="clock-sr-time"></time>
-      <div class="sun-head">
-        <button type="button" class="sun-place" id="btn-place" aria-haspopup="dialog"><b id="place-city">${esc(w.place.name)}</b><span id="place-zone"></span></button>
-        <p class="sun-date"><b id="clock-now"></b><span id="clock-date">${esc(w.fallbackDate)}</span></p>
-      </div>
 
-      <div class="sun-face">
+      <div class="face" id="face">
+        <p class="where"><button type="button" class="where-place" id="btn-place" aria-haspopup="dialog">${esc(w.place.name)}</button><b id="clock-now"></b><span id="clock-date">${esc(w.fallbackDate)}</span></p>
         <noscript><p>${esc(w.noscript)}</p></noscript>
-        <div class="sun-box" id="sun-box"></div>
-        <div class="sun-laps" id="sw-laps"></div>
-        <div class="sun-world" id="world-list"></div>
-        <div class="sun-globe" id="globe-wrap"><canvas id="globe-canvas" role="img" aria-label="${esc(w.globe.ariaLabel)}"></canvas></div>
+        <div class="time" id="time" aria-hidden="true"></div>
+        ${DIAL}
+        <div class="globe" id="globe"><canvas id="globe-canvas" role="img" aria-label="${esc(w.globe.ariaLabel)}"></canvas></div>
       </div>
+      <div class="world" id="world-list"></div>
 
-      <div class="sun-panel" id="p-stopwatch">
-        <p class="sr-only" role="timer" id="sw-sr"></p>
-        <div class="sun-actions">
-          <button type="button" class="btn sun-btn sun-btn--main" id="btn-sw-start">${esc(w.stopwatch.start)}</button>
-          <button type="button" class="btn sun-btn" id="btn-sw-lap">${esc(w.stopwatch.lap)}</button>
-          <button type="button" class="btn sun-btn" id="btn-sw-reset">${esc(w.stopwatch.reset)}</button>
-        </div>
-      </div>
-
-      <div class="sun-panel" id="p-timer">
-        <p class="sr-only" role="timer" id="timer-sr"></p>
-        <p class="sun-done" id="timer-done" role="status"></p>
-        <div class="sun-actions" id="timer-setup">
-          <div class="sun-units">
-            ${timerInput("ti-h", 23, 0, w.timer.hoursLabel, w.timer.unitH)}
-            ${timerInput("ti-m", 59, 5, w.timer.minutesLabel, w.timer.unitM)}
-            ${timerInput("ti-s", 59, 0, w.timer.secondsLabel, w.timer.unitS)}
+      <div class="low">
+        <div class="panel" id="p-stopwatch">
+          <p class="sr-only" role="timer" id="sw-sr"></p>
+          <div class="buttons">
+            <button type="button" class="btn sky-btn sky-btn--main" id="btn-sw-start">${esc(w.stopwatch.start)}</button>
+            <button type="button" class="btn sky-btn" id="btn-sw-lap">${esc(w.stopwatch.lap)}</button>
+            <button type="button" class="btn sky-btn" id="btn-sw-reset">${esc(w.stopwatch.reset)}</button>
           </div>
-          <div class="sun-presets" id="timer-presets">
-            ${presetsHtml}
-          </div>
+          <div class="laps" id="sw-laps"></div>
         </div>
-        <div class="sun-actions">
-          <button type="button" class="btn sun-btn sun-btn--main" id="btn-timer-start">${esc(w.timer.start)}</button>
-          <button type="button" class="btn sun-btn" id="btn-timer-reset">${esc(w.timer.reset)}</button>
+        <div class="panel" id="p-timer">
+          <p class="sr-only" role="timer" id="timer-sr"></p>
+          <p class="done" id="timer-done" role="status"></p>
+          <div class="buttons" id="timer-setup">
+            <div class="units">
+              ${timerInput("ti-h", 23, 0, w.timer.hoursLabel, w.timer.unitH)}
+              ${timerInput("ti-m", 59, 5, w.timer.minutesLabel, w.timer.unitM)}
+              ${timerInput("ti-s", 59, 0, w.timer.secondsLabel, w.timer.unitS)}
+            </div>
+            <div class="presets" id="timer-presets">
+              ${presetsHtml}
+            </div>
+          </div>
+          <div class="buttons">
+            <button type="button" class="btn sky-btn sky-btn--main" id="btn-timer-start">${esc(w.timer.start)}</button>
+            <button type="button" class="btn sky-btn" id="btn-timer-reset">${esc(w.timer.reset)}</button>
+          </div>
         </div>
       </div>
 
-      <p class="sun-drift" id="clock-drift">${esc(w.drift.waiting)}</p>
-
-      <div class="sun-bar">
-        <div class="sun-options" role="group" aria-label="${esc(w.display.name)}">
-          ${optionsHtml}
-        </div>
-        <div class="sun-modes" role="group" aria-label="${esc(w.views)}">
+      <div class="foot">
+        <p class="drift" id="clock-drift">${esc(w.drift.waiting)}</p>
+        <div class="modes" role="group" aria-label="${esc(w.views)}">
           ${modesHtml}
         </div>
+        <button type="button" class="display-btn" id="btn-display" aria-haspopup="dialog">${esc(w.display.name)}</button>
       </div>
     </section>
 
-    <section class="sun-more">
-      <div class="sun-how">
-        <h2>${esc(w.how.title)}</h2>
-        <p class="if-motion">${esc(w.how.motion)}</p>
-        <p class="if-calm">${esc(w.how.calm)}</p>
-        <p class="sun-keys"><b>${esc(w.how.keys)}</b> ${keysHtml}</p>
+    <section class="more">
+      <div class="how">
+        <h2 id="how-title">${esc(w.how.titleNoPlace)}</h2>
+        <p>${esc(w.how.text)}</p>
+        <p>${esc(w.how.timer)}</p>
       </div>
-      <div class="sun-day">
-        <div class="sun-hours" id="day-hours" aria-hidden="true">${"<i></i>".repeat(24)}</div>
-        <p><span aria-hidden="true">00:00</span><b id="day-share"></b><span aria-hidden="true">24:00</span></p>
+      <div class="day">
+        <div class="day-strip" id="day-strip" aria-hidden="true"><i id="day-now"></i></div>
+        <p class="day-words"><span id="day-rise"></span><b id="day-share"></b><span id="day-set"></span></p>
       </div>
-      <dl class="sun-facts" aria-label="${esc(w.data.name)}">
+      <dl class="facts" aria-label="${esc(w.data.name)}">
         ${factsHtml}
       </dl>
+      <p class="keys"><b>${esc(w.how.keys)}</b> ${keysHtml}</p>
     </section>
   </main>
 
-  <dialog class="sun-dialog" id="p-place" aria-labelledby="loc-place">
-    <div class="sun-dialog-head">
+  <dialog class="sheet" id="p-place" aria-labelledby="loc-place">
+    <div class="sheet-head">
       <h2 id="loc-place">${esc(w.place.locating)}</h2>
-      <button type="button" class="sun-close" id="btn-place-close">${esc(w.close)}</button>
+      <button type="button" class="close" data-close>${esc(w.close)}</button>
     </div>
     <p id="loc-zone"></p>
     <p id="loc-src"></p>
     <p id="loc-denied" hidden>${esc(w.place.denied)}</p>
-    <label for="loc-manual">${esc(w.place.manualLabel)}</label>
+    <label class="sheet-label" for="loc-manual">${esc(w.place.manualLabel)}</label>
     <select id="loc-manual">
       <option value="auto">${esc(w.place.autoOpt)}</option>
       <optgroup label="${esc(w.place.citiesGroup)}" id="loc-manual-cities"></optgroup>
       <option value="device" id="loc-manual-device">${esc(w.place.deviceOpt)}</option>
     </select>
-    <div class="sun-actions">
-      <button type="button" class="btn sun-btn sun-btn--main" id="btn-loc-gps">${esc(w.place.btnGps)}</button>
-      <button type="button" class="btn sun-btn" id="btn-loc-refresh">${esc(w.place.btnRefresh)}</button>
+    <div class="sheet-actions">
+      <button type="button" class="btn sheet-btn sheet-btn--main" id="btn-loc-gps">${esc(w.place.btnGps)}</button>
+      <button type="button" class="btn sheet-btn" id="btn-loc-refresh">${esc(w.place.btnRefresh)}</button>
     </div>
   </dialog>
 
-  <section class="legal-footer-sec sun-footer">
+  <dialog class="sheet" id="p-display" aria-labelledby="display-title">
+    <div class="sheet-head">
+      <h2 id="display-title">${esc(w.display.name)}</h2>
+      <button type="button" class="close" data-close>${esc(w.close)}</button>
+    </div>
+    ${option("opt-24h", w.display.h24)}
+    ${option("opt-ms", w.display.ms)}
+    ${option("opt-hands", w.display.hands)}
+    ${option("opt-fullscreen", w.display.fullscreen)}
+  </dialog>
+
+  <section class="legal-footer-sec clock-footer">
     ${kit.renderFooter({ pageId: "clock", lang }, helpers)}
   </section>
 

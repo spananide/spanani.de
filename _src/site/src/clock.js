@@ -130,112 +130,86 @@ const ClockCore = (() => {
     return String(label).split(",")[0].trim();
   }
 
-  // ---- Geometry of the face. All sizes in a digit row are shares of the digit height. ----
-  const GAP = 0.06;
-  const COLON = 0.13;
-  const AIR = 0.09;
-  const SMALL = 0.4;
-  const MIN_RATIO = 0.56;
-  const MAX_RATIO = 0.8;
-  const clampRatio = (r) => Math.max(MIN_RATIO, Math.min(MAX_RATIO, r));
+  // ---- Sun, moon and the colours of the sky ----
+  const RAD = Math.PI / 180;
+  const TILT = 23.4397 * RAD;
+  const wrap = (deg) => ((((deg + 180) % 360) + 360) % 360) - 180;
+  const j2000 = (ts) => ts / 864e5 - 10957.5;
 
-  // Fixed slots for the big digit groups, the small pair behind them and the milliseconds, as large as the box allows:
-  // everything in one row, or one group per row. A slot never depends on the digit in it, so nothing moves on a change.
-  function timeLayout(groups, small, W, H) {
-    const count = groups.reduce((a, b) => a + b, 0);
-    const inner = groups.reduce((a, b) => a + (b - 1), 0) * GAP;
-    const tail = small ? AIR + (small - 1) * GAP * SMALL : 0;
-
-    const rowFixed = inner + (groups.length - 1) * (COLON + 2 * AIR) + tail;
-    const rowDigits = count + small * SMALL;
-    const rowRatio = clampRatio((W / H - rowFixed) / rowDigits);
-    const rowH = Math.min(H, W / (rowFixed + rowDigits * rowRatio));
-
-    const longest = Math.max(...groups);
-    const stackUnits = groups.length + (groups.length - 1) * GAP + (small ? GAP + SMALL : 0);
-    const stackFixed = (longest - 1) * GAP;
-    const stackRatio = clampRatio(((W / H) * stackUnits - stackFixed) / longest);
-    const stackH = Math.min(H / stackUnits, W / (stackFixed + longest * stackRatio));
-
-    const stacked = groups.length > 1 && stackH * stackH * stackRatio > rowH * rowH * rowRatio;
-    const h = stacked ? stackH : rowH;
-    const w = h * (stacked ? stackRatio : rowRatio);
-    const slots = [];
-    const colons = [];
-    const sh = h * SMALL;
-    const sw = w * SMALL;
-    const width = stacked ? h * stackFixed + longest * w : h * rowFixed + rowDigits * w;
-    const height = stacked ? h * stackUnits : h;
-    let x = (W - width) / 2;
-    let y = (H - height) / 2;
-    const left = x;
-
-    groups.forEach((len, g) => {
-      if (g && stacked) {
-        x = left;
-        y += h * (1 + GAP);
-      } else if (g) {
-        const size = h * COLON;
-        x += h * AIR;
-        colons.push({ x, y: y + h * 0.24, size }, { x, y: y + h * 0.63, size });
-        x += size + h * AIR;
-      }
-      for (let i = 0; i < len; i += 1) {
-        slots.push({ x, y, w, h, small: false });
-        x += w + (i < len - 1 ? h * GAP : 0);
-      }
-    });
-
-    if (stacked) {
-      x = left;
-      y += h * (1 + GAP);
-    } else {
-      x += h * AIR;
-    }
-    const sx = x;
-    for (let i = 0; i < small; i += 1) {
-      slots.push({ x, y, w: sw, h: sh, small: true });
-      x += sw + (i < small - 1 ? sh * GAP : 0);
-    }
-
-    // Milliseconds and AM or PM: under the small pair in a row, beside it in a stack.
-    const mh = h * 0.15;
-    const mw = mh * 0.64;
-    const mx = stacked ? x + h * AIR : sx;
-    const my = stacked ? y + sh - mh : y + sh + h * AIR;
-    const ms = [0, 1, 2].map((i) => ({ x: mx + i * (mw + mh * 0.12), y: my, w: mw, h: mh }));
-    const ampm = { x: mx, y: stacked ? y : my + mh + h * AIR, size: mh * 1.25 };
-    return { stacked, h, w, slots, colons, ms, ampm, box: { x: left, y: (H - height) / 2, w: width, h: height } };
+  // Short formulas (Astronomical Almanac): good to a fraction of a degree, a minute or two for sunrise.
+  function sunSpot(d) {
+    const m = (357.5291 + 0.98560028 * d) * RAD;
+    const l = m + (1.9148 * Math.sin(m) + 0.02 * Math.sin(2 * m) + 0.0003 * Math.sin(3 * m) + 282.9372) * RAD;
+    return { l: l / RAD, dec: Math.asin(Math.sin(TILT) * Math.sin(l)), ra: Math.atan2(Math.sin(l) * Math.cos(TILT), Math.cos(l)) / RAD };
   }
 
-  // Where a line from (cx, cy) at each of the 60 seconds meets the edge of the W x H window.
-  function rimPoints(W, H, cx, cy) {
-    return Array.from({ length: 60 }, (_, i) => {
-      const a = (i * Math.PI) / 30;
-      const dx = Math.sin(a);
-      const dy = -Math.cos(a);
-      const tx = Math.abs(dx) < 1e-9 ? Number.POSITIVE_INFINITY : (dx > 0 ? W - cx : cx) / Math.abs(dx);
-      const ty = Math.abs(dy) < 1e-9 ? Number.POSITIVE_INFINITY : (dy > 0 ? H - cy : cy) / Math.abs(dy);
-      const t = Math.min(tx, ty);
-      const edge = tx < ty ? (dx > 0 ? "right" : "left") : dy > 0 ? "bottom" : "top";
-      return { x: cx + dx * t, y: cy + dy * t, edge };
-    });
+  function moonSpot(d) {
+    const l = (218.316 + 13.176396 * d + 6.289 * Math.sin((134.963 + 13.064993 * d) * RAD)) * RAD;
+    const b = 5.128 * Math.sin((93.272 + 13.22935 * d) * RAD) * RAD;
+    return {
+      l: l / RAD,
+      dec: Math.asin(Math.sin(b) * Math.cos(TILT) + Math.cos(b) * Math.sin(TILT) * Math.sin(l)),
+      ra: Math.atan2(Math.sin(l) * Math.cos(TILT) - Math.tan(b) * Math.sin(TILT), Math.cos(l)) / RAD
+    };
   }
 
-  // The area an outline sweeps when it is pushed by (vx, vy): one four-cornered piece per edge, all turning the same
-  // way, so that a nonzero fill joins them without seams or holes. Together with the shape itself that is its shadow.
-  function sweep(contours, vx, vy, piece) {
-    for (const pts of contours) {
-      for (let i = 0, n = pts.length; i < n; i += 1) {
-        let a = pts[i];
-        let b = pts[(i + 1) % n];
-        const turn = (b[0] - a[0]) * vy - (b[1] - a[1]) * vx;
-        if (turn === 0) continue;
-        if (turn < 0) [a, b] = [b, a];
-        piece(a[0], a[1], b[0], b[1], b[0] + vx, b[1] + vy, a[0] + vx, a[1] + vy);
-      }
-    }
+  // alt: degrees over the horizon. way: 0 when it rises, 0.5 at its highest, 1 when it sets.
+  function seenFrom(spot, d, lat, lon) {
+    const h = wrap(280.16 + 360.9856235 * d + lon - spot.ra);
+    const up = Math.sin(lat * RAD) * Math.sin(spot.dec);
+    const side = Math.cos(lat * RAD) * Math.cos(spot.dec);
+    const alt = Math.asin(up + side * Math.cos(h * RAD)) / RAD;
+    const edge = (Math.sin(-0.833 * RAD) - up) / side;
+    const half = edge <= -1 ? 180 : edge >= 1 ? 0 : Math.acos(edge) / RAD;
+    return { alt, h, half, way: 0.5 + h / (2 * (half || 60)) };
   }
+
+  const sunAt = (ts, lat, lon) => seenFrom(sunSpot(j2000(ts)), j2000(ts), lat, lon);
+
+  // phase: 0 new moon, 0.25 first quarter, 0.5 full moon.
+  function moonAt(ts, lat, lon) {
+    const d = j2000(ts);
+    const moon = moonSpot(d);
+    return { ...seenFrom(moon, d, lat, lon), phase: ((wrap(moon.l - sunSpot(d).l) + 360) % 360) / 360 };
+  }
+
+  // Sunrise and sunset around a local noon, or null where the sun stays up or down all day.
+  function sunTimes(noon, lat, lon) {
+    const top = noon - sunAt(noon, lat, lon).h * 239345;
+    const edge = (side) => {
+      let t = top;
+      for (let i = 0; i < 3; i += 1) {
+        const s = sunAt(t, lat, lon);
+        if (s.half === 0 || s.half === 180) return null;
+        t -= wrap(s.h - side * s.half) * 239345;
+      }
+      return t;
+    };
+    const rise = edge(-1);
+    const set = edge(1);
+    return rise && set ? { rise, set } : null;
+  }
+
+  // Sky colours by height of the sun: top, middle, low, horizon.
+  const SKY = [
+    [-18, "080319", "150843", "2a1470", "47249a"],
+    [-9, "0f0533", "280f6b", "5a28b0", "9a46c4"],
+    [-4, "1b0a42", "4322a0", "a04fc4", "ff9486"],
+    [0, "25106a", "5f27bd", "d865bd", "ffb27c"],
+    [7, "3b1ca6", "7440dc", "cf86e6", "ffd3bd"],
+    [22, "4a25c6", "7a4eea", "b48ff9", "f0e2ff"],
+    [62, "4f2ad4", "7d52ee", "b795fa", "efe4ff"]
+  ].map(([alt, ...colors]) => [alt, colors.map((c) => [0, 2, 4].map((i) => (parseInt(c.slice(i, i + 2), 16) / 255) ** 2.2))]);
+
+  // Four colours in linear light, 0 to 1.
+  function skyColors(alt) {
+    let i = 0;
+    while (i < SKY.length - 2 && alt > SKY[i + 1][0]) i += 1;
+    const f = Math.max(0, Math.min(1, (alt - SKY[i][0]) / (SKY[i + 1][0] - SKY[i][0])));
+    return SKY[i][1].map((c, n) => c.map((v, k) => v + (SKY[i + 1][1][n][k] - v) * f));
+  }
+
+  const cssColor = (c) => `rgb(${c.map((v) => Math.round(Math.max(0, Math.min(1, v)) ** (1 / 2.2) * 255)).join(" ")})`;
 
   return {
     LAND_STEP,
@@ -250,9 +224,12 @@ const ClockCore = (() => {
     formatOffset,
     zoneOffsetMs,
     cityOnlyLabel,
-    timeLayout,
-    rimPoints,
-    sweep
+    sunAt,
+    moonAt,
+    sunSpot,
+    sunTimes,
+    skyColors,
+    cssColor
   };
 })();
 
@@ -270,9 +247,12 @@ if (typeof document === "undefined") {
     formatOffset,
     zoneOffsetMs,
     cityOnlyLabel,
-    timeLayout,
-    rimPoints,
-    sweep
+    sunAt,
+    moonAt,
+    sunSpot,
+    sunTimes,
+    skyColors,
+    cssColor
   } = ClockCore;
 
   const $ = (s, root = document) => root.querySelector(s);
@@ -281,13 +261,13 @@ if (typeof document === "undefined") {
   const W = PAGE.clock;
 
   const CFG_KEY = "spanani-watch-cfg";
-  let CFG = { h24: true, ms: true, mode: "digital", loc: { mode: "auto" } };
+  let CFG = { h24: true, ms: false, mode: "digital", loc: { mode: "auto" } };
   try {
     const saved = JSON.parse(localStorage.getItem(CFG_KEY));
     if (saved) {
       CFG = {
         h24: saved.h24 !== undefined ? Boolean(saved.h24) : true,
-        ms: saved.ms !== undefined ? Boolean(saved.ms) : true,
+        ms: Boolean(saved.ms),
         mode: saved.mode === "analog" ? "analog" : "digital",
         loc: saved.loc && typeof saved.loc === "object" ? saved.loc : { mode: "auto" }
       };
@@ -319,9 +299,10 @@ if (typeof document === "undefined") {
     return Date.now();
   }
 
+  // Until the place is known, the zone of the device counts.
+  const DEVICE_TZ = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const offsetCache = { zone: null, second: -1, ms: 0 };
-  function offsetAt(ts, zone) {
-    if (!zone) return 0;
+  function offsetAt(ts, zone = DEVICE_TZ) {
     const second = Math.floor(ts / 1000);
     if (offsetCache.zone !== zone || offsetCache.second !== second) {
       try {
@@ -360,264 +341,231 @@ if (typeof document === "undefined") {
     return `${pad(shownHour(p.h24))}:${pad(p.m)}${half(p.h24) && ` ${half(p.h24)}`}`;
   }
 
-  // ---- The face: digits, dial and globe stand on the ground and throw the same shadow ----
-  const sunEl = $("#sun");
-  const boxEl = $("#sun-box");
-  const canvas = $("#sun-canvas");
-  const ctx = canvas.getContext("2d");
-  const globeWrap = $("#globe-wrap");
-  const FULL = Math.PI * 2;
-  const RISE_MS = 620;
+  // ---- The picture ----
+  const stage = $("#stage");
+  const skyCanvas = $("#sky");
+  const faceEl = $("#face");
+  const worldEl = $("#world-list");
+  const themeMeta = $('meta[name="theme-color"]');
+  const SPOTS = { "Europe/Vienna": [48.21, 16.37], "Europe/Brussels": [50.85, 4.35], "Europe/Paris": [48.86, 2.35], "Europe/Istanbul": [41.01, 28.98] };
+  const mix = (a, b, f) => a + (b - a) * f;
+  const soft = (from, to, x) => {
+    const f = Math.max(0, Math.min(1, (x - from) / (to - from)));
+    return f * f * (3 - 2 * f);
+  };
+  let sky = null;
   let view = "clock";
+  let size = { w: 1, h: 1 };
+  let world = { rows: true, band: [0, 1], quiet: 0.55, cities: [] };
+  let scene = null; // what is on screen
+  let leaving = null; // what was there before the view changed
+  let leftAt = 0;
+  const CHANGE_MS = 1400;
+
+  // Where the sky is seen from. Without coordinates the time zone gives a rough place.
+  function standpoint() {
+    const { tz = DEVICE_TZ, ...loc } = CFG.loc;
+    if (typeof loc.lat === "number" && typeof loc.lon === "number") return { lat: loc.lat, lon: loc.lon, exact: true };
+    const city = CITIES.find((c) => c.tz === tz);
+    if (city) return { lat: city.lat, lon: city.lon, exact: true };
+    if (SPOTS[tz]) return { lat: SPOTS[tz][0], lon: SPOTS[tz][1], exact: true };
+    return { lat: 45, lon: offsetAt(now(), tz) / 24e4, exact: false };
+  }
+
+  function sceneNow() {
+    const aspect = size.w / size.h;
+    const across = (way) => mix(0.1, 0.9, way) * aspect;
+    const room = aspect < 0.7 || size.h < 480 ? 0.7 : 1; // on phones the digits reach further down
+    const ts = now();
+    const { lat, lon } = standpoint();
+    let { alt, way } = sunAt(ts, lat, lon);
+    const moon = moonAt(ts, lat, lon);
+    let moonOn = soft(-1, 3, moon.alt);
+    if (view === "timer") {
+      // High at the start, on the horizon at the end, night when the time is up.
+      const left = timerFinished ? 0 : timerRunning || timerLeft ? timerMs() / (timerWhole || 1) : 1;
+      alt = timerFinished ? -16 : mix(-5, 30, left);
+      way = mix(1.02, 0.36, left);
+      moonOn = 0;
+    }
+    if (view === "globe") {
+      alt = -30;
+      moonOn = 0;
+    }
+    return {
+      alt,
+      colors: skyColors(alt),
+      sun: [across(way), 0.345 + (1 - Math.exp(-Math.max(alt, -9) / 12)) * 0.145 * room],
+      moon: [across(moon.way), 0.365 + (1 - Math.exp(-Math.max(moon.alt, -3) / 14)) * 0.125 * room],
+      moonOn,
+      phase: moon.phase,
+      drop: view === "globe" ? 1 : 0,
+      mixed: view === "world" ? 1 : 0
+    };
+  }
+
+  // The height at which the digits end
+  function measureFace() {
+    const box = (CFG.mode === "analog" && view === "clock" ? $("#dial") : timeEl).getBoundingClientRect();
+    if (box.height) world.quiet = 1 - (box.bottom - stage.getBoundingClientRect().top) / size.h;
+  }
+
+  function between(a, b, f) {
+    const out = { ...b };
+    for (const k of ["alt", "moonOn", "drop", "mixed"]) out[k] = mix(a[k], b[k], f);
+    for (const k of ["sun", "moon"]) out[k] = b[k].map((v, i) => mix(a[k][i], v, f));
+    out.colors = skyColors(out.alt);
+    return out;
+  }
+
+  function paintSky(t) {
+    scene = sceneNow();
+    if (leaving) {
+      const f = calm.matches ? 1 : (t - leftAt) / CHANGE_MS;
+      if (f >= 1) leaving = null;
+      else scene = between(leaving, scene, soft(0, 1, f));
+    }
+    if (sky) sky.draw({ ...scene, ...world, time: calm.matches ? 60 : 60 + t / 1000 });
+  }
+
+  function paintBars() {
+    const top = cssColor(scene.colors[0]);
+    if (themeMeta.content !== top) themeMeta.content = top;
+    if (!sky) stage.style.background = `linear-gradient(${cssColor(scene.colors[0])}, ${cssColor(scene.colors[1])} 45%, ${cssColor(scene.colors[2])} 66%, #150843 66%, #0f0533)`;
+  }
+
+  // ---- The digits ----
+  const timeEl = $("#time");
+  const hands = { hour: $("#hand-hour"), minute: $("#hand-minute"), second: $("#hand-second") };
+  let timeKey = "";
+  let slots = [];
+
+  function slot(host, name) {
+    const box = document.createElement("i");
+    if (name) box.className = name;
+    const text = document.createElement("u");
+    box.append(text);
+    host.append(box);
+    return box;
+  }
+
+  // Builds the slots only when their number changes. After that only the text in them does.
+  function layTime({ main, small, tiny = "", half: noon = "" }) {
+    const key = `${main.map((g) => g.length)}|${small.length}|${tiny.length}|${noon}`;
+    if (key === timeKey) return;
+    timeKey = key;
+    slots = [];
+    const side = document.createElement("span");
+    side.className = "side";
+    timeEl.replaceChildren();
+    main.forEach((group, g) => {
+      if (g) slot(timeEl, "colon");
+      for (let i = 0; i < group.length; i += 1) slots.push(slot(timeEl));
+    });
+    for (const [text, name] of [[small, "side-small"], [tiny, "side-tiny"]]) {
+      if (!text) continue;
+      const row = document.createElement("span");
+      row.className = name;
+      for (let i = 0; i < text.length; i += 1) slots.push(slot(row));
+      side.append(row);
+    }
+    if (noon) {
+      const row = document.createElement("span");
+      row.className = "side-half";
+      row.textContent = noon;
+      side.append(row);
+    }
+    const first = document.createElement("span");
+    first.className = "main";
+    first.append(...timeEl.childNodes);
+    timeEl.append(first, side);
+    timeEl.style.setProperty("--digits", main.join("").length);
+    timeEl.style.setProperty("--colons", main.length - 1);
+  }
+
+  // The old digit rises and fades, the new one follows.
+  function roll(box, digit) {
+    const [text, ...rest] = box.children;
+    for (const r of rest) r.remove();
+    const old = document.createElement("u");
+    old.textContent = text.textContent;
+    text.textContent = digit;
+    box.append(old);
+    const ease = "cubic-bezier(0.22, 0.8, 0.3, 1)";
+    text.animate([{ opacity: 0, transform: "translateY(0.16em)" }, { opacity: 1, transform: "none" }], { duration: 620, easing: ease });
+    old.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-0.16em)" }], { duration: 420, easing: ease }).finished.then(() => old.remove(), () => old.remove());
+  }
+
+  function faceNow() {
+    if (view === "stopwatch") return msToFace(swMs());
+    if (view === "timer") return msToFace(timerMs());
+    const p = localParts(now(), CFG.loc.tz);
+    return { main: [pad(shownHour(p.h24)), pad(p.m)], small: pad(p.s), tiny: CFG.ms && !calm.matches ? pad(p.ms, 3) : "", half: half(p.h24) };
+  }
+
+  function paintFace() {
+    if (view === "world" || view === "globe") return;
+    if (view === "clock" && CFG.mode === "analog") {
+      const p = localParts(now(), CFG.loc.tz);
+      const s = p.s + (calm.matches ? 0 : p.ms / 1000);
+      hands.second.setAttribute("transform", `rotate(${(s * 6).toFixed(2)})`);
+      hands.minute.setAttribute("transform", `rotate(${((p.m + s / 60) * 6).toFixed(2)})`);
+      hands.hour.setAttribute("transform", `rotate(${(((p.h24 % 12) + p.m / 60 + s / 3600) * 30).toFixed(2)})`);
+      return;
+    }
+    const face = faceNow();
+    const fresh = timeKey;
+    layTime(face);
+    const text = [...face.main, face.small, face.tiny || ""].join("");
+    const big = face.main.join("").length;
+    slots.forEach((box, i) => {
+      const old = box.firstChild.textContent;
+      if (old === text[i]) return;
+      if (i < big && view === "clock" && fresh === timeKey && old && !calm.matches) roll(box, text[i]);
+      else box.firstChild.textContent = text[i];
+    });
+  }
+
+  timeEl.addEventListener("click", (e) => {
+    const box = e.target.closest("i");
+    if (box && slots.includes(box) && !calm.matches) roll(box, box.firstChild.textContent);
+  });
+
+  // ---- The loop: digits every frame, the slow sky about twenty times a second ----
   let inView = true;
   let raf = 0;
   let calmTimer = 0;
-  let lastFrame = 0;
-  let size = { w: 0, h: 0, scale: 1 };
-  let colors = { ground: "#1b0a33", shade: "#8a3fe0", ink: "#ffffff" };
-  let rim = [];
-  let face = null;
-  let faceKey = "";
-  let shown = [];
-  let risen = [];
-
-  function readColors() {
-    const cs = getComputedStyle(sunEl);
-    colors = { ground: cs.backgroundColor, ink: cs.color, shade: getComputedStyle(canvas).color };
-  }
-
-  // digits.js draws onto a canvas; this stand-in for one keeps the outline instead.
-  const outlines = new Map();
-  function outline(digit, w, h) {
-    const key = `${digit}|${w.toFixed(1)}|${h.toFixed(1)}`;
-    let shape = outlines.get(key);
-    if (shape) return shape;
-    shape = [];
-    let pts = null;
-    const add = (x, y) => pts.push([x, y]);
-    window.Digits.draw({
-      beginPath() {},
-      closePath() {},
-      fill() {},
-      moveTo(x, y) {
-        pts = [];
-        shape.push(pts);
-        add(x, y);
-      },
-      lineTo: add,
-      quadraticCurveTo(cx, cy, x, y) {
-        const [x0, y0] = pts[pts.length - 1];
-        for (let i = 1; i <= 16; i += 1) {
-          const t = i / 16;
-          const u = 1 - t;
-          add(u * u * x0 + 2 * u * t * cx + t * t * x, u * u * y0 + 2 * u * t * cy + t * t * y);
-        }
-      }
-    }, digit, 0, 0, w, h);
-    const right = Math.max(...shape.flat().map((p) => p[0]));
-    for (const p of shape.flat()) p[0] += (w - right) / 2;
-    if (outlines.size > 60) outlines.clear();
-    outlines.set(key, shape);
-    return shape;
-  }
-
-  const moved = (shape, x, y) => shape.map((pts) => pts.map((p) => [p[0] + x, p[1] + y]));
-  const block = (x, y, w, h) => [[[x, y], [x + w, y], [x + w, y + h], [x, y + h]]];
-
-  // A bar from r0 to r1 on the ray at angle a, w wide.
-  function bar(cx, cy, a, r0, r1, w) {
-    const s = Math.sin(a);
-    const c = Math.cos(a);
-    return [[[-w / 2, r0], [w / 2, r0], [w / 2, r1], [-w / 2, r1]].map(([u, r]) => [cx + u * c + r * s, cy + u * s - r * c])];
-  }
-
-  function resize() {
-    const rect = sunEl.getBoundingClientRect();
-    const w = rect.width;
-    const h = rect.height;
-    if (!w || !h) return;
-    // Very large windows get fewer pixels than the screen has, or the shadow would stutter there.
-    const scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(9e6 / (w * h)));
-    if (size.w !== w || size.h !== h || size.scale !== scale) {
-      size = { w, h, scale };
-      canvas.width = Math.round(w * scale);
-      canvas.height = Math.round(h * scale);
-      outlines.clear();
-    }
-    faceKey = "";
-    draw();
-  }
-
-  // Slots only change with the window, the view or the number of digits.
-  function placeFace(groups) {
-    const key = `${view}|${groups}`;
-    if (key === faceKey) return;
-    faceKey = key;
-    const outer = sunEl.getBoundingClientRect();
-    const box = (view === "globe" ? globeWrap : boxEl).getBoundingClientRect();
-    const x = box.left - outer.left;
-    const y = box.top - outer.top;
-    face = { x, y, w: box.width, h: box.height, cx: x + box.width / 2, cy: y + box.height / 2 };
-    if (groups) face.slots = timeLayout(groups, 2, box.width, box.height);
-    rim = rimPoints(size.w, size.h, face.cx, face.cy);
-    shown = [];
-    risen = [];
-  }
-
-  // What the current view shows: digits, and the point in its minute that the shadow points to.
-  function reading() {
-    if (view === "stopwatch" || view === "timer") {
-      const ms = view === "stopwatch" ? swMs() : timerMs();
-      return { ms, digits: msToPairs(ms) };
-    }
-    const p = localParts(now(), CFG.loc.tz);
-    const ms = ((p.h24 * 60 + p.m) * 60 + p.s) * 1000 + p.ms;
-    if (view === "globe" || (view === "clock" && CFG.mode === "analog")) return { ms, digits: null };
-    return { ms, digits: [pad(shownHour(p.h24)), pad(p.m), pad(p.s)], thousandths: view === "clock" && CFG.ms && !calm.matches ? pad(p.ms, 3) : "", half: half(p.h24) };
-  }
-
-  function press(i) {
-    risen[i] = { at: performance.now(), from: shown[i] };
-    wake();
-  }
-
-  function draw() {
-    if (!size.w) return;
-    const r = reading();
-    const groups = r.digits && r.digits.slice(0, -1).map((d) => d.length);
-    placeFace(groups);
-    const { w, h, scale } = size;
-    const t = performance.now();
-    const solids = [];
-
-    if (r.digits) {
-      const text = r.digits.join("");
-      face.slots.slots.forEach((slot, i) => {
-        const digit = text[i];
-        // Hours and minutes sink into the ground and rise as the next digit. The small pair changes on the spot.
-        if (shown[i] !== undefined && shown[i] !== digit && !slot.small && view === "clock" && !calm.matches) risen[i] = { at: t, from: shown[i] };
-        shown[i] = digit;
-        let lift = 1;
-        let seen = digit;
-        if (risen[i]) {
-          const k = (t - risen[i].at) / RISE_MS;
-          if (k >= 1) risen[i] = null;
-          else if (k < 0.35) {
-            lift = 1 - k / 0.35;
-            seen = risen[i].from;
-          } else lift = ((k - 0.35) / 0.65) ** 3;
-        }
-        solids.push({ shape: moved(outline(seen, slot.w, slot.h), face.x + slot.x, face.y + slot.y), lift });
-      });
-      for (const c of face.slots.colons) solids.push({ shape: block(face.x + c.x, face.y + c.y, c.size, c.size), lift: 1 });
-    } else if (view === "clock") {
-      const R = Math.min(face.w, face.h) / 2;
-      for (let i = 0; i < 12; i += 1) {
-        const big = i % 3 === 0;
-        solids.push({ shape: bar(face.cx, face.cy, (i * FULL) / 12, R * (big ? 0.88 : 0.93), R, R * (big ? 0.12 : 0.06)), lift: 1 });
-      }
-      solids.push({ shape: bar(face.cx, face.cy, ((r.ms % 432e5) / 432e5) * FULL, R * -0.09, R * 0.5, R * 0.12), lift: 1 });
-      solids.push({ shape: bar(face.cx, face.cy, ((r.ms % 36e5) / 36e5) * FULL, R * -0.09, R * 0.84, R * 0.06), lift: 1 });
-    } else {
-      const R = globeRadius(face.w, face.h);
-      solids.push({ shape: [Array.from({ length: 72 }, (_, i) => [face.cx + Math.sin((i * FULL) / 72) * R, face.cy - Math.cos((i * FULL) / 72) * R])], lift: 1 });
-    }
-
-    ctx.setTransform(scale, 0, 0, scale, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-
-    const angle = calm.matches ? ((Math.floor(r.ms / 6e4) % 60) * FULL) / 60 : ((r.ms % 6e4) / 6e4) * FULL;
-    const reach = w + h;
-    // fill() closes open outlines by itself. closePath() here costs more than all the rest together.
-    ctx.beginPath();
-    for (const { shape, lift } of solids) {
-      sweep(shape, Math.sin(angle) * reach * lift, -Math.cos(angle) * reach * lift, (x1, y1, x2, y2, x3, y3, x4, y4) => {
-        ctx.moveTo(x1, y1);
-        ctx.lineTo(x2, y2);
-        ctx.lineTo(x3, y3);
-        ctx.lineTo(x4, y4);
-      });
-    }
-    ctx.fillStyle = colors.shade;
-    ctx.fill("nonzero");
-
-    ctx.fillStyle = colors.ink;
-    for (const { shape } of solids) {
-      ctx.beginPath();
-      for (const pts of shape) pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
-      ctx.fill("nonzero");
-    }
-    if (r.thousandths) face.slots.ms.forEach((s, i) => window.Digits.draw(ctx, r.thousandths[i], face.x + s.x, face.y + s.y, s.w, s.h));
-    if (r.half) {
-      const { x, y, size: px } = face.slots.ampm;
-      ctx.font = `800 ${px}px Anybody, system-ui, sans-serif`;
-      ctx.textBaseline = "alphabetic";
-      const lone = !r.thousandths && !face.slots.stacked;
-      ctx.fillText(r.half, face.x + x, face.y + (lone ? face.slots.ms[0].y : y) + px * 0.72);
-    }
-
-    // The edge of the window is the dial: 60 marks, the past ones full, the current one long.
-    const second = Math.floor(r.ms / 1000) % 60;
-    // On a phone the digits stand close to the edge: there the current mark lies flat, or it would read as a minus.
-    const flat = w < 600;
-    rim.forEach((p, i) => {
-      const long = i === second ? (flat ? 5 : 18) : flat ? (i % 5 ? 4 : 7) : i % 5 ? 6 : 11;
-      const thick = i === second ? (flat ? 26 : 8) : 3;
-      ctx.globalAlpha = i <= second ? 1 : 0.4;
-      if (p.edge === "left" || p.edge === "right") ctx.fillRect(p.edge === "left" ? 0 : w - long, p.y - thick / 2, long, thick);
-      else ctx.fillRect(p.x - thick / 2, p.edge === "top" ? 0 : h - long, thick, long);
-    });
-    ctx.globalAlpha = 1;
-  }
-
-  // Does the picture change by itself right now?
-  function moving() {
-    if (view === "stopwatch") return swRunning;
-    if (view === "timer") return timerRunning;
-    return true;
-  }
+  let skyAt = 0;
 
   function frame(t) {
-    raf = 0;
-    if (t - lastFrame > 12) {
-      lastFrame = t;
-      draw();
-      if (view === "globe") drawGlobe();
+    raf = requestAnimationFrame(frame);
+    paintFace();
+    if (leaving || t - skyAt > 45) {
+      skyAt = t;
+      paintSky(t);
     }
-    if (moving() || risen.some(Boolean)) raf = requestAnimationFrame(frame);
+    if (view === "globe") paintGlobe();
   }
 
   function wake() {
     cancelAnimationFrame(raf);
-    raf = 0;
     clearTimeout(calmTimer);
     if (document.hidden || !inView) return;
-    draw();
-    if (view === "globe") drawGlobe();
-    if (!moving() && !risen.some(Boolean)) return;
-    if (calm.matches && view !== "stopwatch" && view !== "timer") {
-      calmTimer = setTimeout(wake, 1003 - (now() % 1000));
-    } else {
-      raf = requestAnimationFrame(frame);
-    }
+    paintFace();
+    paintSky(performance.now());
+    paintBars();
+    if (view === "globe") paintGlobe();
+    if (!calm.matches || (view === "stopwatch" && swRunning)) raf = requestAnimationFrame(frame);
+    else calmTimer = setTimeout(wake, 1003 - (((now() % 1000) + 1000) % 1000));
   }
-
-  boxEl.addEventListener("click", (e) => {
-    if (!face || !face.slots || calm.matches) return;
-    const rect = boxEl.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const i = face.slots.slots.findIndex((s) => x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h);
-    if (i >= 0) press(i);
-  });
 
   // ---- Words around the face, once a second ----
   const dateEl = $("#clock-date");
   const nowEl = $("#clock-now");
   const driftEl = $("#clock-drift");
   const srTimeEl = $("#clock-sr-time");
-  const hourEls = [...document.querySelectorAll("#day-hours i")];
   let minuteKey = "";
+  let dayKey = "";
   let secondTimer = 0;
 
   const decimal = (text) => (LANG === "de" ? text.replace(".", ",") : text);
@@ -640,26 +588,41 @@ if (typeof document === "undefined") {
     if (Math.abs(ms) >= 5000) driftEl.append(` ${W.drift.hint}`);
   }
 
+  // The whole day as a strip of its own skies, from midnight to midnight.
+  function paintDay(p, place) {
+    const spot = standpoint();
+    const key = `${p.year}-${p.month}-${p.day}-${p.offMs}-${spot.lat}-${spot.lon}-${CFG.h24}-${place}`;
+    if (key === dayKey) return;
+    dayKey = key;
+    const midnight = Date.UTC(p.year, p.month, p.day) - p.offMs;
+    const stops = Array.from({ length: 97 }, (_, i) => {
+      const c = skyColors(sunAt(midnight + i * 9e5, spot.lat, spot.lon).alt);
+      return cssColor(c[1].map((v, k) => mix(v, c[2][k], 0.45)));
+    });
+    $("#day-strip").style.background = `linear-gradient(to right, ${stops.join(", ")})`;
+    const times = spot.exact ? sunTimes(midnight + 432e5, spot.lat, spot.lon) : null;
+    setText($("#day-rise"), times ? `${W.how.rise} ${cityTime(times.rise + 3e4, CFG.loc.tz)}` : "");
+    setText($("#day-set"), times ? `${W.how.set} ${cityTime(times.set + 3e4, CFG.loc.tz)}` : "");
+    setText($("#how-title"), place && spot.exact ? W.how.title.replace("{place}", place) : W.how.titleNoPlace);
+  }
+
   function paintWords(force = false) {
     const loc = CFG.loc;
     const p = localParts(now(), loc.tz);
-    if (view === "clock") paintDrift();
+    paintDrift();
+    const share = (p.h24 * 3600 + p.m * 60 + p.s) / 864;
+    setText($("#day-share"), W.dayShare.replace("{x}", decimal(share.toFixed(1))));
+    $("#day-now").style.left = `${share.toFixed(2)}%`;
 
-    const hours = p.h24 + (p.m * 60 + p.s) / 3600;
-    hourEls.forEach((el, i) => el.style.setProperty("--f", Math.max(0, Math.min(1, hours - i)).toFixed(3)));
-    setText($("#day-share"), W.dayShare.replace("{x}", decimal((hours / 0.24).toFixed(1))));
-
-    const key = `${p.year}-${p.month}-${p.day}-${p.h24}-${p.m}-${CFG.h24}-${loc.label || ""}-${p.offMs}-${view}`;
+    const key = `${p.year}-${p.month}-${p.day}-${p.h24}-${p.m}-${CFG.h24}-${loc.label || ""}-${p.offMs}-${view}-${CFG.mode}`;
     if (!force && key === minuteKey) return;
     minuteKey = key;
     dateEl.textContent = `${W.days[p.dow]}, ${p.day}${LANG === "de" ? "." : ""} ${W.months[p.month]} ${p.year}`;
     const city = cityOnlyLabel(loc.label);
-    if (city) {
-      $("#place-city").textContent = city;
-      $("#place-zone").textContent = formatOffset(p.offMs);
-    }
+    if (city) $("#btn-place").textContent = city;
+    paintDay(p, city);
     const hhmm = cityTime(now(), loc.tz);
-    nowEl.textContent = view === "world" || (view === "clock" && CFG.mode === "digital") ? "" : hhmm;
+    nowEl.textContent = view === "clock" && CFG.mode === "digital" ? "" : hhmm;
     srTimeEl.setAttribute("datetime", `${pad(p.h24)}:${pad(p.m)}`);
     srTimeEl.textContent = hhmm;
     document.title = `${hhmm} - ${W.titleBase}`;
@@ -677,6 +640,7 @@ if (typeof document === "undefined") {
     paintWords();
     paintData();
     paintLive();
+    if (scene) paintBars();
     secondTimer = setTimeout(everySecond, 1003 - (((now() % 1000) + 1000) % 1000));
   }
 
@@ -784,7 +748,7 @@ if (typeof document === "undefined") {
       }
     }
     if (!found) {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const tz = DEVICE_TZ;
       found = { mode: "auto", tz, label: labelFromZone(tz), src: "device", at: Date.now() };
     }
     CFG.loc = found;
@@ -815,7 +779,7 @@ if (typeof document === "undefined") {
   }
 
   for (const c of CITIES) $("#loc-manual-cities").append(new Option(cityName(c), c.tz));
-  $("#loc-manual-device").textContent = `${W.place.deviceOpt} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`;
+  $("#loc-manual-device").textContent = `${W.place.deviceOpt} (${DEVICE_TZ})`;
 
   gpsBtn.addEventListener("click", () => {
     CFG.loc.mode = "auto";
@@ -831,7 +795,7 @@ if (typeof document === "undefined") {
       return;
     }
     if (v === "device") {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      const tz = DEVICE_TZ;
       CFG.loc = { mode: "device", tz, label: labelFromZone(tz), src: "device", at: Date.now() };
     } else {
       const city = CITIES.find((c) => c.tz === v);
@@ -841,18 +805,6 @@ if (typeof document === "undefined") {
     applyLocation();
   });
 
-  function togglePlace() {
-    if (placeDialog.open) placeDialog.close();
-    else placeDialog.showModal();
-  }
-  $("#btn-place").addEventListener("click", togglePlace);
-  $("#btn-place-close").addEventListener("click", togglePlace);
-  placeDialog.addEventListener("click", (e) => {
-    if (e.target !== placeDialog) return;
-    const r = placeDialog.getBoundingClientRect();
-    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) placeDialog.close();
-  });
-
   // ---- Durations ----
   function splitMs(ms) {
     const cs = Math.max(0, Math.floor(ms / 10));
@@ -860,9 +812,9 @@ if (typeof document === "undefined") {
     return { h: Math.floor(s / 3600), m: Math.floor(s / 60) % 60, s: s % 60, cs: cs % 100 };
   }
 
-  function msToPairs(ms) {
+  function msToFace(ms) {
     const { h, m, s, cs } = splitMs(ms);
-    return [...(h ? [pad(h)] : []), pad(m), pad(s), pad(cs)];
+    return { main: [...(h ? [pad(h)] : []), pad(m), pad(s)], small: pad(cs) };
   }
 
   function msToText(ms, fine) {
@@ -883,7 +835,7 @@ if (typeof document === "undefined") {
   function renderLaps() {
     swLapsEl.replaceChildren(...swLaps.map((t, i) => {
       const row = document.createElement("div");
-      row.className = "sun-lap";
+      row.className = "lap";
       const time = document.createElement("b");
       time.textContent = msToText(i ? t - swLaps[i - 1] : t, true);
       row.append(`${W.stopwatch.lapLabel} ${i + 1}`, time);
@@ -928,6 +880,7 @@ if (typeof document === "undefined") {
   let timerFinished = false;
   let timerEnd = 0;
   let timerLeft = 0;
+  let timerWhole = 0;
   let timerAlarm = 0;
   let audio = null;
 
@@ -968,7 +921,6 @@ if (typeof document === "undefined") {
     // The alarm has its own timeout, so that it also rings while the page is in the background.
     if (timerRunning) timerAlarm = setTimeout(checkTimer, Math.max(0, timerEnd - Date.now()));
     showView(view);
-    paintLive();
   }
 
   function checkTimer() {
@@ -990,6 +942,7 @@ if (typeof document === "undefined") {
     }
     const ms = timerLeft || timerInputMs();
     if (ms <= 0) return;
+    if (!timerLeft) timerWhole = ms;
     // Browsers only allow sound that a press has started.
     try {
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
@@ -1023,9 +976,7 @@ if (typeof document === "undefined") {
     setText($("#timer-sr"), msToText(Math.ceil(timer / 1000) * 1000));
   }
 
-  // ---- World time ----
-  const worldEl = $("#world-list");
-
+  // ---- World time: one sky per city, from west to east ----
   function dayWord(ts, here, there) {
     const a = localParts(ts, here);
     const b = localParts(ts, there);
@@ -1033,35 +984,45 @@ if (typeof document === "undefined") {
     return diff === -1 ? W.world.yesterday : diff === 1 ? W.world.tomorrow : "";
   }
 
-  function worldRow(name, time, day, here) {
-    const row = document.createElement("div");
-    row.className = here ? "sun-city sun-city--here" : "sun-city";
-    const label = document.createElement("span");
-    label.textContent = name;
-    const clock = document.createElement("b");
-    clock.textContent = time;
-    row.append(label);
-    if (day) {
-      const word = document.createElement("small");
-      word.textContent = day;
-      row.append(word);
-    }
-    row.append(clock);
-    return row;
-  }
-
   function renderWorld() {
     const ts = now();
     const loc = CFG.loc;
+    const spot = standpoint();
     const here = isValidZone(loc.tz) ? loc.tz : null;
-    const rows = here ? [worldRow(cityOnlyLabel(loc.label) || labelFromZone(here), cityTime(ts, here), "", true)] : [];
-    for (const c of CITIES) {
-      if (c.tz !== here) rows.push(worldRow(cityName(c), cityTime(ts, c.tz), here ? dayWord(ts, here, c.tz) : "", false));
-    }
-    worldEl.replaceChildren(...rows);
+    const cities = CITIES.filter((c) => c.tz !== here).map((c) => ({ name: cityName(c), tz: c.tz, lat: c.lat, lon: c.lon }));
+    if (here) cities.push({ name: cityOnlyLabel(loc.label) || labelFromZone(here), tz: here, lat: spot.lat, lon: spot.lon, here: true });
+    cities.sort((a, b) => zoneOffsetMs(ts, a.tz) - zoneOffsetMs(ts, b.tz) || a.lon - b.lon);
+    worldEl.replaceChildren(...cities.map((c) => {
+      const row = document.createElement("div");
+      row.className = c.here ? "city city--here" : "city";
+      const name = document.createElement("span");
+      name.textContent = c.name;
+      const time = document.createElement("b");
+      const [clock, noon] = cityTime(ts, c.tz).split(" ");
+      time.textContent = clock;
+      if (noon) {
+        const small = document.createElement("small");
+        small.textContent = ` ${noon}`;
+        time.append(small);
+      }
+      const word = document.createElement("small");
+      word.textContent = here ? dayWord(ts, here, c.tz) : "";
+      row.append(name, ...(word.textContent ? [word] : []), time);
+      return row;
+    }));
+    world.cities = cities.map((c) => skyColors(sunAt(ts, c.lat, c.lon).alt));
+    measureWorld();
   }
 
-  // ---- Globe ----
+  function measureWorld() {
+    const box = worldEl.getBoundingClientRect();
+    if (!box.height) return;
+    const top = stage.getBoundingClientRect().top;
+    world.rows = getComputedStyle(worldEl).gridAutoFlow !== "column";
+    world.band = [1 - (box.bottom - top) / size.h, 1 - (box.top - top) / size.h];
+  }
+
+  // ---- Globe: hangs in space, lit from where the sun really stands ----
   const globeCanvas = $("#globe-canvas");
   const g = globeCanvas.getContext("2d");
   let rotY = 0.32;
@@ -1069,7 +1030,6 @@ if (typeof document === "undefined") {
   let spin = 0;
   let drag = null;
 
-  const globeRadius = (w, h) => Math.max(1, Math.min(w, h) / 2 - 4);
   const clampTilt = (x) => Math.max(-1.05, Math.min(1.05, x));
 
   function onSphere(lat, lon) {
@@ -1096,7 +1056,13 @@ if (typeof document === "undefined") {
 
   const landPts = decodeLand().map(([lat, lon]) => onSphere(lat, lon));
 
-  function drawGlobe() {
+  // The point on earth the sun stands right above
+  function sunPoint(ts) {
+    const { dec, h } = { ...sunSpot(ts / 864e5 - 10957.5), ...sunAt(ts, 0, 0) };
+    return onSphere((dec * 180) / Math.PI, -h);
+  }
+
+  function paintGlobe() {
     const w = globeCanvas.clientWidth;
     const h = globeCanvas.clientHeight;
     if (!w || !h) return;
@@ -1110,28 +1076,52 @@ if (typeof document === "undefined") {
 
     const cx = w / 2;
     const cy = h / 2;
-    const R = globeRadius(w, h);
+    const R = Math.max(1, Math.min(w, h) / 2 - 14);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
 
-    // The ball itself is drawn like the digits; here only land, places and labels.
-    const dot = R * 0.0085;
-    const near = new Path2D();
-    const far = new Path2D();
+    const ts = now();
+    const point = sunPoint(ts);
+    const lamp = turned(point);
+    // A thin shine around the lit side, then the ball
+    const air = g.createRadialGradient(cx + lamp[0] * R * 0.05, cy - lamp[1] * R * 0.05, R * 0.96, cx + lamp[0] * R * 0.05, cy - lamp[1] * R * 0.05, R * 1.07);
+    air.addColorStop(0, "rgb(180 143 249 / 0.75)");
+    air.addColorStop(1, "rgb(138 63 224 / 0)");
+    g.fillStyle = air;
+    g.beginPath();
+    g.arc(cx, cy, R * 1.12, 0, Math.PI * 2);
+    g.fill();
+    const lit = lamp[2] > -0.35 ? 1 : 0.35;
+    const ball = g.createRadialGradient(cx + lamp[0] * R * 0.85, cy - lamp[1] * R * 0.85, 0, cx + lamp[0] * R * 0.6, cy - lamp[1] * R * 0.6, R * 1.75);
+    ball.addColorStop(0, lit === 1 ? "#6a3fd8" : "#241056");
+    ball.addColorStop(0.45, lit === 1 ? "#4a25a8" : "#1c0b47");
+    ball.addColorStop(1, "#12062f");
+    g.fillStyle = ball;
+    g.beginPath();
+    g.arc(cx, cy, R, 0, Math.PI * 2);
+    g.fill();
+
+    const dot = Math.max(0.8, R * 0.0082);
+    const day = new Path2D();
+    const dusk = new Path2D();
+    const night = new Path2D();
     for (const pt of landPts) {
       const [x, y, z] = turned(pt);
-      if (z <= 0.04) continue;
-      (z > 0.35 ? near : far).rect(cx + x * R - dot, cy - y * R - dot, dot * 2, dot * 2);
+      if (z <= 0.03) continue;
+      const sun = pt[0] * point[0] + pt[1] * point[1] + pt[2] * point[2];
+      const s = dot * (0.55 + 0.45 * z);
+      const path = sun > 0.12 ? day : sun > -0.1 ? dusk : night;
+      path.moveTo(cx + x * R + s, cy - y * R);
+      path.arc(cx + x * R, cy - y * R, s, 0, Math.PI * 2);
     }
-    g.fillStyle = colors.ground;
-    g.globalAlpha = 0.45;
-    g.fill(far);
-    g.globalAlpha = 0.85;
-    g.fill(near);
-    g.globalAlpha = 1;
+    g.fillStyle = "#6f45c9";
+    g.fill(night);
+    g.fillStyle = "#e58fd0";
+    g.fill(dusk);
+    g.fillStyle = "#f3eaff";
+    g.fill(day);
 
     const loc = CFG.loc;
-    const ts = now();
     const marks = [];
     const hasYou = typeof loc.lat === "number" && typeof loc.lon === "number";
     if (hasYou) marks.push({ you: true, name: cityOnlyLabel(loc.label) || labelFromZone(loc.tz), tz: loc.tz, at: turned(onSphere(loc.lat, loc.lon)) });
@@ -1144,33 +1134,36 @@ if (typeof document === "undefined") {
     // The own place comes last, on top of its neighbours.
     for (const m of [...others, ...marks.filter((x) => x.you)]) {
       if (m.at[2] < 0.05) continue;
-      const s = m.you ? 7 : 4;
-      const x = cx + m.at[0] * R;
-      const y = cy - m.at[1] * R;
-      g.fillStyle = colors.ink;
-      g.fillRect(x - s - 2, y - s - 2, s * 2 + 4, s * 2 + 4);
-      g.fillStyle = m.you ? colors.shade : colors.ground;
-      g.fillRect(x - s, y - s, s * 2, s * 2);
+      const r = m.you ? 6 : 3.5;
+      g.beginPath();
+      g.arc(cx + m.at[0] * R, cy - m.at[1] * R, r + 2, 0, Math.PI * 2);
+      g.fillStyle = "#12062f";
+      g.fill();
+      g.beginPath();
+      g.arc(cx + m.at[0] * R, cy - m.at[1] * R, r, 0, Math.PI * 2);
+      g.fillStyle = m.you ? "#ffb27c" : "#ffffff";
+      g.fill();
     }
 
-    g.font = "600 15px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
     g.textBaseline = "middle";
-    const placed = [];
+    // Labels keep clear of each other and of the cities next door.
+    const placed = marks.filter((m) => m.at[2] >= 0.05).map((m) => ({ x: cx + m.at[0] * R - 5, y: cy - m.at[1] * R - 5, w: 10, h: 10 }));
     for (const m of marks) {
       if (m.at[2] < 0.25) continue;
+      g.font = `${m.you ? 700 : 500} 15px 'Atkinson Hyperlegible Next', system-ui, sans-serif`;
       const text = `${m.name}  ${cityTime(ts, m.tz)}`;
-      const bw = g.measureText(text).width + 16;
+      const bw = g.measureText(text).width + 18;
       const bh = 26;
       const x = Math.max(0, Math.min(w - bw, cx + m.at[0] * R - bw / 2));
       const py = cy - m.at[1] * R;
-      const y = [py - 12 - bh, py + 12].find((top) => top >= 0 && top + bh <= h
-        && !placed.some((b) => x < b.x + b.w + 3 && b.x < x + bw + 3 && top < b.y + bh + 3 && b.y < top + bh + 3));
+      const y = [py - 14 - bh, py + 14].find((top) => top >= 0 && top + bh <= h
+        && (m.you || !placed.some((b) => x < b.x + b.w + 4 && b.x < x + bw + 4 && top < b.y + b.h + 4 && b.y < top + bh + 4)));
       if (y === undefined) continue;
-      placed.push({ x, y, w: bw });
-      g.fillStyle = colors.ground;
+      placed.push({ x, y, w: bw, h: bh });
+      g.fillStyle = "rgb(18 6 45 / 0.82)";
       g.fillRect(x, y, bw, bh);
-      g.fillStyle = colors.ink;
-      g.fillText(text, x + 8, y + bh / 2 + 1);
+      g.fillStyle = "#ffffff";
+      g.fillText(text, x + 9, y + bh / 2 + 1);
     }
   }
 
@@ -1185,7 +1178,7 @@ if (typeof document === "undefined") {
     rotY += spin;
     rotX = clampTilt(rotX + (e.clientY - drag.y) * 0.003);
     drag = { x: e.clientX, y: e.clientY };
-    if (calm.matches) drawGlobe();
+    if (calm.matches) paintGlobe();
   });
   for (const type of ["pointerup", "pointercancel"]) globeCanvas.addEventListener(type, () => { drag = null; });
 
@@ -1211,84 +1204,110 @@ if (typeof document === "undefined") {
     setTimeout(paintData, 1550);
   });
 
-  // ---- Views and switches ----
-  const modeBtns = [...document.querySelectorAll(".sun-mode")];
-  const optionBtns = { h24: $("#btn-24h"), ms: $("#btn-ms"), hands: $("#btn-hands"), full: $("#btn-fullscreen") };
+  // ---- Views, display and keys ----
+  const modeBtns = [...document.querySelectorAll(".mode")];
+  const displayDialog = $("#p-display");
+  const options = { h24: $("#opt-24h"), ms: $("#opt-ms"), hands: $("#opt-hands"), full: $("#opt-fullscreen") };
 
   function showView(next) {
+    if (next !== view && scene) {
+      leaving = scene;
+      leftAt = performance.now();
+    }
     view = next;
-    sunEl.dataset.mode = view;
-    paintOptions();
+    stage.dataset.mode = view;
+    stage.toggleAttribute("data-hands", CFG.mode === "analog");
     for (const b of modeBtns) b.setAttribute("aria-pressed", String(b.dataset.mode === view));
-    sunEl.toggleAttribute("data-done", view === "timer" && timerFinished);
-    readColors();
-    faceKey = "";
     paintWords(true);
     paintLive();
+    paintFace();
+    measureFace();
     wake();
   }
 
   function paintOptions() {
-    optionBtns.h24.setAttribute("aria-pressed", String(CFG.h24));
-    optionBtns.ms.setAttribute("aria-pressed", String(CFG.ms));
-    optionBtns.hands.setAttribute("aria-pressed", String(CFG.mode === "analog"));
-    // Only offer what does something in the current view.
-    const digits = view === "clock" && CFG.mode === "digital";
-    optionBtns.h24.hidden = view === "stopwatch" || view === "timer";
-    optionBtns.ms.hidden = !digits || calm.matches;
-    optionBtns.hands.hidden = view !== "clock";
-    optionBtns.full.setAttribute("aria-pressed", String(Boolean(document.fullscreenElement)));
+    options.h24.checked = CFG.h24;
+    options.ms.checked = CFG.ms;
+    options.ms.closest(".option").hidden = calm.matches || CFG.mode === "analog";
+    options.hands.checked = CFG.mode === "analog";
+    options.full.checked = Boolean(document.fullscreenElement);
   }
 
   function setOption(change) {
     Object.assign(CFG, change);
     saveConfig();
     paintOptions();
-    faceKey = "";
-    paintWords(true);
-    wake();
+    showView(view);
   }
 
   function toggleFullscreen() {
     if (!document.documentElement.requestFullscreen) return;
-    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
+    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {}).finally(paintOptions);
+  }
+
+  const toggle = (dialog) => (dialog.open ? dialog.close() : dialog.showModal());
+  for (const [button, dialog] of [["#btn-place", placeDialog], ["#btn-display", displayDialog]]) {
+    $(button).addEventListener("click", () => toggle(dialog));
+    $("[data-close]", dialog).addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (e) => {
+      if (e.target !== dialog) return;
+      const r = dialog.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) dialog.close();
+    });
   }
 
   for (const b of modeBtns) b.addEventListener("click", () => showView(b.dataset.mode));
-  optionBtns.h24.addEventListener("click", () => setOption({ h24: !CFG.h24 }));
-  optionBtns.ms.addEventListener("click", () => setOption({ ms: !CFG.ms }));
-  optionBtns.hands.addEventListener("click", () => setOption({ mode: CFG.mode === "analog" ? "digital" : "analog" }));
-  optionBtns.full.addEventListener("click", toggleFullscreen);
-  optionBtns.full.hidden = !document.documentElement.requestFullscreen;
+  options.h24.addEventListener("change", () => setOption({ h24: options.h24.checked }));
+  options.ms.addEventListener("change", () => setOption({ ms: options.ms.checked }));
+  options.hands.addEventListener("change", () => setOption({ mode: options.hands.checked ? "analog" : "digital" }));
+  options.full.addEventListener("change", toggleFullscreen);
+  options.full.closest(".option").hidden = !document.documentElement.requestFullscreen;
   document.addEventListener("fullscreenchange", paintOptions);
 
   const KEYS = { s: "stopwatch", t: "timer", g: "globe", w: "world" };
   document.addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== "checkbox")) return;
     const k = e.key.toLowerCase();
-    if (k === "l") togglePlace();
-    else if (placeDialog.open) return;
+    if (k === "l" && !displayDialog.open) toggle(placeDialog);
+    else if (placeDialog.open || displayDialog.open) return;
     else if (k === "f") toggleFullscreen();
     else if (KEYS[k]) showView(view === KEYS[k] ? "clock" : KEYS[k]);
     else if (k === "escape") showView("clock");
   });
 
   // ---- Start, and what wakes or rests the page ----
+  function resize() {
+    const box = stage.getBoundingClientRect();
+    if (!box.width || !box.height || (box.width === size.w && box.height === size.h)) return;
+    size = { w: box.width, h: box.height };
+    if (sky) sky.resize(size.w, size.h, window.devicePixelRatio || 1);
+    if (view === "world") measureWorld();
+    measureFace();
+    wake();
+  }
+
+  sky = window.Sky ? window.Sky(skyCanvas) : null;
+  if (sky) {
+    skyCanvas.classList.add("is-on");
+    skyCanvas.addEventListener("webglcontextlost", (e) => e.preventDefault());
+    skyCanvas.addEventListener("webglcontextrestored", () => {
+      if (!sky.restart()) return;
+      sky.resize(size.w, size.h, window.devicePixelRatio || 1);
+      wake();
+    });
+  }
+
   new IntersectionObserver((entries) => {
     inView = entries[entries.length - 1].isIntersecting;
     wake();
-  }).observe(sunEl);
+  }).observe(stage);
   const watch = new ResizeObserver(resize);
-  watch.observe(sunEl);
-  watch.observe(boxEl);
-  watch.observe(globeWrap);
-
-  calm.addEventListener("change", () => showView(view));
-  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
-    readColors();
-    wake();
+  watch.observe(stage);
+  watch.observe(worldEl);
+  calm.addEventListener("change", () => {
+    paintOptions();
+    showView(view);
   });
-  if (document.fonts) document.fonts.load("800 20px Anybody").then(wake, () => {});
 
   const placeIsOld = (ms) => CFG.loc.mode === "auto" && Date.now() - (CFG.loc.at || 0) > ms;
   document.addEventListener("visibilitychange", () => {
@@ -1300,10 +1319,9 @@ if (typeof document === "undefined") {
   });
 
   paintOptions();
-  readColors();
+  resize();
   applyLocation();
   showView("clock");
-  resize();
   everySecond();
   syncTime();
   setInterval(syncTime, 180000);

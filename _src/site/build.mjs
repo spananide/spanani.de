@@ -12,7 +12,7 @@ const SRC_DIR = path.join(__dirname, "src");
 const LEGAL_DIR = path.join(__dirname, "legal");
 const ASSETS_SRC = path.join(ROOT, "assets");
 
-const SRC_FILES = ["site.css", "site.js", "motion.js", "scenes.js", "scenes.css", "demos.js", "demos.css", "request.js", "logo3d.js", "digits.js", "clock.js", "clock.css", "tools.js", "tools.css", "wrapped.js"];
+const SRC_FILES = ["site.css", "site.js", "motion.js", "scenes.js", "scenes.css", "demos.js", "demos.css", "request.js", "logo3d.js", "digits.js", "sky.js", "clock.js", "clock.css", "tools.js", "tools.css", "wrapped.js"];
 // Old page addresses stay, so existing links keep working. The clock is the only tool with a German twin.
 const WIDTHS = JSON.parse(fs.readFileSync(path.join(__dirname, "widths.json"), "utf8"));
 const GOOGLE_FONTS_URL = "https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,100..900&family=Atkinson+Hyperlegible+Next:wght@400..700&display=swap";

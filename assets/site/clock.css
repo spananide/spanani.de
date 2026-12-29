@@ -1,780 +1,795 @@
-/* The clock stands in the block hall (blender/hall.py), dark in both themes like the picture. */
+/* The clock fills the window. On very small ones it grows instead of cutting something off.
+   Digits stand on a flat ground and throw a hard shadow that moves around the window once a minute.
+   clock.js draws digits, shadow and the marks on the edge into one canvas behind the page. */
 :root {
-  color-scheme: dark;
-  --slab: #24104a;
-  --slab-edge: #0e0420;
-  --lit: #a766ff;
+  --sun-ground: light-dark(#cdb4f5, #1b0a33);
+  --sun-shade: light-dark(#a678ee, #8a3fe0);
+  --sun-ink: light-dark(#2b0f52, #ffffff);
 }
 
-.hall {
+.sun {
   position: relative;
   isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(110px, 1fr) auto auto auto;
   min-height: 100vh;
   min-height: 100svh;
-  display: flex;
-  flex-direction: column;
-  background: #16052e;
-  color: #fff;
+  padding: max(12px, env(safe-area-inset-top)) max(var(--pad-x), env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom)) max(var(--pad-x), env(safe-area-inset-left));
+  overflow: hidden;
+  background: var(--sun-ground);
+  color: var(--sun-ink);
 }
 
-.hall-bg img,
-.hall-video {
-  position: absolute;
-  z-index: -2;
-  inset: 0;
-  width: 100%;
-  height: 100vh;
-  height: 100svh;
-  min-height: 600px;
-  object-fit: cover;
-  object-position: 50% 100%;
+/* Time is up: ground and digits trade places until reset. */
+.sun[data-done] {
+  --sun-ground: light-dark(#2b0f52, #ffffff);
+  --sun-ink: light-dark(#ffffff, #2b0f52);
+  --sun-shade: light-dark(#8a3fe0, #cdb4f5);
 }
 
-.hall-video {
-  opacity: 0;
-  transition: opacity 0.8s;
-}
-
-.hall-video.is-on {
-  opacity: 1;
-}
-
-/* Keeps the lines over the lit blocks readable. */
-.hall::before {
-  --shade: 0.5;
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  background: linear-gradient(rgb(22 5 46 / 0) 240px, rgb(22 5 46 / var(--shade)) max(400px, 68vh), rgb(22 5 46 / var(--shade)) max(480px, 88vh), #16052e max(600px, 100vh));
-}
-
-.hall-topbar {
-  padding: max(12px, env(safe-area-inset-top)) max(var(--pad-x), env(safe-area-inset-right)) 8px max(var(--pad-x), env(safe-area-inset-left));
-}
-
-.hall-stage {
-  --w: clamp(76px, min(29vw, (100svh - 340px) / 2.31), 170px);
-  --half: calc(var(--w) * 0.5);
-  flex: 0 0 auto;
-  min-height: calc(100vh - 64px);
-  min-height: calc(100svh - 64px);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-  padding: 0 max(16px, env(safe-area-inset-right)) 100px max(16px, env(safe-area-inset-left));
-  text-align: center;
-}
-
-/* The clock sits a bit above the middle, so the block field stays in view. */
-.hall-stage::before,
-.hall-stage::after {
-  content: "";
-  flex: 1;
-}
-
-.hall-stage::after {
-  flex-grow: 3;
-}
-
-.hall-stage p {
+.sun p {
   margin: 0;
 }
 
-/* Upright: hours and place, below them minutes and seconds. Sideways: one row. */
-.face {
-  display: grid;
-  grid-template: "h place" auto "m s" auto / auto auto;
-  align-items: end;
-  justify-content: center;
-  column-gap: calc(var(--w) * 0.1);
-}
-
-.hall-place {
-  grid-area: place;
-  align-self: center;
-  min-height: 44px;
-  padding: 0 0 0 6px;
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  font-size: 15px;
-  line-height: 1.25;
-  text-align: left;
-  overflow-wrap: anywhere;
-  cursor: pointer;
-}
-
-.hall-place b {
-  display: block;
-  font-size: 21px;
-  font-weight: 700;
-  text-decoration: underline 2px;
-  text-underline-offset: 5px;
-  margin-bottom: 4px;
-}
-
-.cubes {
-  display: contents;
-}
-
-.cubes[hidden],
-.dial[hidden] {
-  display: none;
-}
-
-.cubes > div {
-  display: flex;
-}
-
-.cubes-h { grid-area: h; }
-.cubes-m { grid-area: m; }
-
-.cubes-s {
-  grid-area: s;
-  --w: var(--half);
-  flex-wrap: wrap;
-  align-items: flex-end;
-  max-width: calc(var(--half) * 2);
-}
-
-.hall-stage .cubes-side {
-  order: 1;
-  flex: 1 0 100%;
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 8px 0 calc(var(--w) * 0.12);
-  padding-left: 6px;
-  font-family: "Anybody", system-ui, sans-serif;
-  font-size: clamp(24px, 7vw, 34px);
-  font-weight: 700;
-  line-height: 1;
-}
-
-.cubes-side span:empty {
-  display: none;
-}
-
-#ampm {
-  font-size: 0.6em;
-}
-
-#ms b {
-  display: inline-block;
-  width: 0.7em;
-  font-weight: inherit;
-  text-align: center;
-}
-
-/* The dial is one block under the place. */
-.cubes[hidden] + .dial {
-  grid-area: 2 / 1 / 3 / 3;
-}
-
-.face:has(.cubes[hidden]) {
-  grid-template: "place place" auto "m s" auto / auto auto;
-}
-
-.face:has(.cubes[hidden]) .hall-place {
-  justify-self: center;
-  text-align: center;
-}
-
-.dial {
-  position: relative;
-  width: min(92vw, max(260px, 100svh - 356px));
-  aspect-ratio: 1;
-  margin: -2% 0;
-}
-
-.dial img {
+/* The colour of the canvas is the colour of the shadow, clock.js reads it from here. */
+.sun-canvas {
   position: absolute;
+  z-index: -1;
   inset: 0;
   width: 100%;
   height: 100%;
+  color: var(--sun-shade);
 }
 
-.dial [data-hand] {
-  left: 40%;
-  width: 20%;
+/* Place and date, one in each corner */
+.sun-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 6px;
+  font-size: 15px;
+  line-height: 1.3;
 }
 
-.dial-shadow {
-  position: absolute;
-  inset: 0;
+.sun-place {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  text-align: left;
+  line-height: inherit;
+  overflow-wrap: break-word;
+  cursor: pointer;
 }
 
-.dial-shadow--hour { translate: 1.2% 1.2%; }
-.dial-shadow--minute { translate: 1.8% 1.8%; }
-.dial-shadow--second { translate: 2.4% 2.4%; }
+.sun-place b {
+  display: block;
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+}
 
-.hall-date {
-  font-size: clamp(18px, 2.2vw, 24px);
+.sun-place span,
+.sun-date span {
+  display: block;
+  margin-top: 3px;
+}
+
+.sun-place span {
+  white-space: nowrap;
+}
+
+.sun-date {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.sun-date b {
+  display: block;
+  font-size: 18px;
   font-weight: 700;
 }
 
-.hall-day {
-  width: min(100%, 620px);
+.sun-date b:empty {
+  display: none;
 }
 
-/* 24 blocks, one per hour */
-.daybar {
-  height: 16px;
-  background: linear-gradient(90deg, var(--lit) var(--day, 0%), #4a3376 0);
-  -webkit-mask: linear-gradient(90deg, #000 calc(100% - 3px), transparent 0) 0 0 / calc(100% / 24) 100%;
-  mask: linear-gradient(90deg, #000 calc(100% - 3px), transparent 0) 0 0 / calc(100% / 24) 100%;
+.sun-date b:empty + span {
+  margin-top: 0;
 }
 
-.hall-day p {
+/* The face. .sun-box is the room clock.js fills with digits or the dial. */
+.sun-face {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 16px;
+  min-height: 0;
+  padding: clamp(10px, 2.5vh, 32px) 0;
+}
+
+.sun-box {
+  min-width: 0;
+  min-height: 100px;
+  touch-action: manipulation;
+}
+
+.sun-laps,
+.sun-world,
+.sun-globe,
+.sun-panel {
+  display: none;
+}
+
+/* Stopwatch and timer */
+.sun[data-mode="stopwatch"] #p-stopwatch,
+.sun[data-mode="timer"] #p-timer {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+}
+
+.sun-actions,
+.sun-presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.sun-actions {
+  gap: 12px 24px;
+}
+
+.sun-actions > .sun-btn + .sun-btn {
+  margin-left: -16px;
+}
+
+.sun-actions[hidden] {
+  display: none;
+}
+
+.sun-btn {
+  background: var(--sun-ground);
+  border-color: var(--sun-ink);
+  color: var(--sun-ink);
+  font-size: 16px;
+}
+
+.sun-btn--main {
+  min-width: 112px;
+  background: var(--sun-ink);
+  color: var(--sun-ground);
+  font-weight: 700;
+}
+
+.sun-btn[hidden] {
+  display: none;
+}
+
+.sun-units {
+  display: flex;
+  gap: 14px;
+}
+
+.sun-unit {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 16px;
+}
+
+.sun-unit input {
+  appearance: textfield;
+  width: 52px;
+  height: 44px;
+  padding: 0;
+  background: var(--sun-ground);
+  border: 2px solid var(--sun-ink);
+  border-radius: 0;
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sun-unit input::-webkit-inner-spin-button,
+.sun-unit input::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.sun-done {
+  font-family: "Anybody", system-ui, sans-serif;
+  font-size: clamp(26px, 5vw, 44px);
+  font-weight: 800;
+  line-height: 1;
+}
+
+.sun-done:empty {
+  display: none;
+}
+
+.sun[data-mode="stopwatch"] .sun-laps:not(:empty) {
+  display: block;
+  max-height: 24svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-inline: 12px;
+  background: var(--sun-ground);
+}
+
+.sun-lap {
   display: flex;
   justify-content: space-between;
-  margin-top: 6px;
+  gap: 24px;
+  padding: 7px 0;
   font-size: 16px;
   font-variant-numeric: tabular-nums;
 }
 
-.hall-drift {
-  font-size: clamp(18px, 2.4vw, 26px);
+.sun-lap b {
+  font-weight: 700;
+}
+
+/* World time: the own time stays on the face, the cities stand beside or below it. */
+.sun[data-mode="world"] .sun-face {
+  grid-template-rows: minmax(100px, 1fr) auto;
+}
+
+.sun[data-mode="world"] .sun-world {
+  display: grid;
+  align-content: safe center;
+  padding-inline: 12px;
+  background: var(--sun-ground);
+}
+
+.sun-city {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: clamp(3px, 0.7svh, 9px) 0;
+  font-size: clamp(17px, 2.5svh, 38px);
+  line-height: 1.25;
+}
+
+.sun-city span {
+  flex: 1;
+  min-width: 0;
+}
+
+.sun-city small {
+  font-size: max(15px, 0.7em);
+}
+
+.sun-city b {
+  font-family: "Anybody", system-ui, sans-serif;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.sun-city--here {
+  font-weight: 700;
+}
+
+/* Globe */
+.sun[data-mode="globe"] .sun-box {
+  display: none;
+}
+
+.sun[data-mode="globe"] .sun-globe {
+  display: block;
+  position: relative;
+  min-height: 0;
+}
+
+.sun-globe canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  cursor: grab;
+}
+
+.sun-globe canvas:active {
+  cursor: grabbing;
+}
+
+.sun-drift {
+  display: none;
+  min-height: 2.6em;
+  align-content: end;
+  padding-bottom: 6px;
+  font-size: 16px;
   line-height: 1.3;
   font-variant-numeric: tabular-nums;
   text-wrap: balance;
 }
 
-.hall-drift strong {
-  font-weight: 800;
+.sun[data-mode="clock"] .sun-drift {
+  display: block;
+}
+
+/* Views on the left, switches on the right; on a phone the switches stand on top. */
+.sun-bar {
+  display: flex;
+  flex-wrap: wrap-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 24px;
+}
+
+.sun-modes,
+.sun-options {
+  display: flex;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.sun-modes {
+  order: -1;
+  margin-left: -10px;
+}
+
+.sun-options {
+  gap: 0 18px;
+}
+
+.sun-mode,
+.sun-option {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.sun-mode {
+  padding: 0 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sun-mode[aria-pressed="true"] {
+  background: var(--sun-ink);
+  color: var(--sun-ground);
+}
+
+.sun-mode-live:empty,
+.sun-mode:has(.sun-mode-live:not(:empty)) .sun-mode-name {
+  display: none;
+}
+
+.sun-option::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  margin-right: 7px;
+  border: 2px solid currentColor;
+}
+
+.sun-option[aria-pressed="true"]::before {
+  background: currentColor;
+}
+
+.sun-option[hidden] {
+  display: none;
+}
+
+.sun-mode:focus-visible {
+  outline-offset: -3px;
+}
+
+.sun-mode[aria-pressed="true"]:focus-visible {
+  outline-color: var(--sun-ground);
+  outline-offset: -6px;
+}
+
+@media (hover: hover) {
+  .sun-mode:not([aria-pressed="true"]):hover,
+  .sun-option:hover {
+    text-decoration: underline 2px;
+    text-underline-offset: 5px;
+  }
+}
+
+@media (max-width: 380px) {
+  .sun-mode {
+    padding-inline: 8px;
+    font-size: 15px;
+  }
+
+  .sun-modes {
+    margin-left: -8px;
+  }
+
+  .sun-options {
+    gap: 0 14px;
+  }
+
+  .sun-btn {
+    padding-inline: 9px;
+    font-size: 15px;
+  }
+
+  .sun-btn--main {
+    min-width: 96px;
+  }
+}
+
+@media (max-width: 340px) {
+  .sun-mode {
+    padding-inline: 5px;
+    font-size: 14px;
+  }
+
+  .sun-modes {
+    margin-left: -5px;
+  }
 }
 
 @media (min-aspect-ratio: 1/1) {
-  .hall-stage {
-    --w: clamp(84px, min(13.5vw, (100svh - 400px) / 1.2), 260px);
-    gap: 14px;
+  .sun-face {
+    padding-inline: 3vw;
   }
 
-  .hall::before {
-    --shade: 0.3;
+  .sun[data-mode="stopwatch"] .sun-face:has(.sun-laps:not(:empty)) {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 22%);
   }
 
-  .face {
-    grid-template: "place place place" auto "h m s" auto / auto auto auto;
-    column-gap: calc(var(--w) * 0.16);
+  .sun[data-mode="stopwatch"] .sun-laps:not(:empty) {
+    align-self: center;
+    max-height: 100%;
   }
 
-  .hall-place {
-    justify-self: center;
-    margin-bottom: 8px;
-    text-align: center;
+  .sun[data-mode="world"] .sun-face {
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: clamp(24px, 5vw, 96px);
+    padding-inline: 0;
   }
 
-  .cubes-s {
-    flex-wrap: nowrap;
-    max-width: none;
-  }
-
-  .hall-stage .cubes-side {
-    flex: 0 0 auto;
-    flex-direction: column;
-    gap: 4px;
-    margin: 0 0 12px;
-    font-size: clamp(22px, 2.6vw, 40px);
-  }
-
-  .cubes[hidden] + .dial {
-    width: max(260px, 100svh - 400px);
-    grid-area: 2 / 1 / 3 / 4;
-  }
-
-  .face:has(.cubes[hidden]) {
-    grid-template: "place place place" auto "h m s" auto / auto auto auto;
-  }
-
-  .hall-day {
-    margin-top: 6px;
+  .sun[data-mode="world"] .sun-world {
+    align-self: center;
+    max-height: 100%;
+    overflow-y: auto;
   }
 }
 
-/* Live facts */
-.hall-facts {
+@media (min-width: 900px) and (min-height: 600px) {
+  .sun-head {
+    font-size: 17px;
+  }
+
+  .sun-place b,
+  .sun-date b {
+    font-size: 22px;
+  }
+
+  .sun-drift {
+    font-size: 19px;
+    padding-bottom: 14px;
+  }
+}
+
+@media (min-width: 1800px) and (min-height: 1000px) {
+  .sun-head,
+  .sun-drift {
+    font-size: 22px;
+  }
+
+  .sun-place b,
+  .sun-date b {
+    font-size: 28px;
+  }
+}
+
+/* A phone on its side: one line each for place, date and drift, cities in two columns. */
+@media (max-height: 480px) {
+  .sun {
+    padding-top: max(4px, env(safe-area-inset-top));
+    padding-bottom: max(4px, env(safe-area-inset-bottom));
+  }
+
+  .sun-head {
+    padding-top: 0;
+  }
+
+  .sun-place b,
+  .sun-place span,
+  .sun-date b,
+  .sun-date span {
+    display: inline;
+    margin: 0 8px 0 0;
+    font-size: 15px;
+  }
+
+  .sun-place {
+    min-height: 24px;
+  }
+
+  .sun-face {
+    padding-block: 4px 10px;
+  }
+
+  .sun[data-mode="world"] .sun-face {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 16px;
+  }
+
+  .sun[data-mode="world"] .sun-world {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 24px;
+  }
+
+  .sun-city {
+    font-size: 16px;
+  }
+
+  .sun-btn {
+    min-height: 40px;
+    padding: 6px 9px;
+    font-size: 15px;
+  }
+
+  .sun-unit input {
+    width: 44px;
+    height: 40px;
+  }
+
+  .sun-drift {
+    min-height: 0;
+    padding-bottom: 2px;
+    font-size: 15px;
+  }
+
+  .sun[data-mode="stopwatch"] #p-stopwatch,
+  .sun[data-mode="timer"] #p-timer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px 24px;
+    padding-bottom: 4px;
+  }
+}
+
+/* Below the first screen */
+.sun-more {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-  gap: 12px 10px;
-  width: min(100%, 1180px);
-  margin: 0 auto;
-  padding: 24px max(var(--pad-x), env(safe-area-inset-right)) 48px max(var(--pad-x), env(safe-area-inset-left));
+  gap: clamp(40px, 6vw, 72px);
+  padding: clamp(48px, 8vw, 104px) max(var(--pad-x), env(safe-area-inset-right)) clamp(48px, 8vw, 104px) max(var(--pad-x), env(safe-area-inset-left));
+  background: light-dark(#ffffff, #1b0a33);
+  color: var(--sun-ink);
 }
 
-.hall-fact {
-  min-width: 0;
-  padding: 12px 14px;
-  background: var(--slab);
-  border-bottom: 6px solid var(--slab-edge);
+.sun-more p {
+  margin: 0;
 }
 
-.hall-fact dt {
-  font-size: 15px;
-}
-
-.hall-fact dd {
-  margin: 2px 0 0;
+.sun-how {
+  display: grid;
+  gap: 16px;
+  max-width: 62ch;
   font-size: 18px;
+}
+
+.sun-how h2 {
+  margin: 0;
+  font-family: "Anybody", system-ui, sans-serif;
+  font-size: clamp(28px, 4.4vw, 48px);
+  font-weight: 800;
+  line-height: 1.05;
+  text-wrap: balance;
+}
+
+.if-calm {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .if-motion {
+    display: none;
+  }
+
+  .if-calm {
+    display: block;
+  }
+}
+
+.sun-keys {
+  display: none;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 18px;
+  font-size: 16px;
+}
+
+.sun-keys kbd {
+  display: inline-block;
+  min-width: 26px;
+  margin-right: 4px;
+  padding: 0 6px;
+  border: 2px solid currentColor;
+  font: inherit;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (hover: hover) and (min-width: 700px) {
+  .sun-keys {
+    display: flex;
+  }
+}
+
+/* The day, one block per hour */
+.sun-hours {
+  display: grid;
+  grid-template-columns: repeat(24, 1fr);
+  gap: clamp(2px, 0.4vw, 6px);
+  height: clamp(28px, 5vw, 64px);
+}
+
+.sun-hours i {
+  background: light-dark(#e7dafb, #2b0f52);
+}
+
+.sun-hours i::before {
+  content: "";
+  display: block;
+  height: 100%;
+  background: light-dark(#8a3fe0, #cdb4f5);
+  transform: scaleX(var(--f, 0));
+  transform-origin: 0 50%;
+}
+
+.sun-day p {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sun-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 clamp(24px, 4vw, 56px);
+  margin: 0;
+}
+
+@media (max-width: 860px) {
+  .sun-facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  .sun-facts {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.sun-facts div {
+  padding: 14px 0;
+  border-top: 2px solid currentColor;
+}
+
+.sun-facts dd {
+  margin: 0;
+  font-size: 20px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   overflow-wrap: anywhere;
 }
 
-.cw-copy-btn {
-  padding: 10px 0;
-  margin: -10px 0;
+.sun-copy {
+  margin: -7px 0;
+  padding: 7px 0;
   background: none;
   border: 0;
-  color: inherit;
   font: inherit;
   text-decoration: underline 2px;
   text-underline-offset: 4px;
   cursor: pointer;
 }
 
-.hall-footer {
-  background: #16052e;
-  color: #fff;
-  padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
-}
-
-/* Dock with panels */
-.dock {
-  position: fixed;
-  z-index: 5;
-  left: 50%;
-  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-  transform: translateX(-50%);
-  display: flex;
-  width: min(100vw - 16px, 760px);
-  background: var(--slab);
-  border-bottom: 6px solid var(--slab-edge);
-}
-
-.dock > * {
-  flex: 1 1 0;
-  min-width: 0;
-}
-
-.dock-item {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  height: 58px;
-  padding: 0;
-  background: none;
-  border: 0;
-  color: #fff;
-  font: 600 12px/1 "Atkinson Hyperlegible Next", system-ui, sans-serif;
-  list-style: none;
-  cursor: pointer;
-}
-
-.dock-item::-webkit-details-marker {
-  display: none;
-}
-
-.dock-item[hidden] {
-  display: none;
-}
-
-.dock-item:focus-visible,
-.hall-place:focus-visible,
-.tool-close:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: -3px;
-}
-
-.dock-icon {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2.2;
-}
-
-.dock-kind {
-  font-variant-numeric: tabular-nums;
-}
-
-.dock-kind:not(:empty) + .dock-label,
-.dock-kind:empty {
-  display: none;
-}
-
-.dock-kind,
-.dock-label {
-  max-width: 100%;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  line-height: 1.15;
-}
-
-.tool[open] > .dock-item {
-  background: #8a3fe0;
-}
-
-@media (hover: hover) {
-  .dock-item:hover {
-    background: #3a1c70;
-  }
-}
-
-.tool-panel {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: calc(100% + 8px);
-  max-height: calc(100vh - 100px);
-  max-height: calc(100svh - 100px - env(safe-area-inset-bottom, 0px));
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 16px clamp(16px, 4vw, 28px) 22px;
-  background: var(--slab);
-  border-bottom: 6px solid var(--slab-edge);
-}
-
-.tool {
-  background-color: var(--slab);
-}
-
-.tool-panel > * {
-  flex: 0 0 auto;
-}
-
-.tool-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.tool-name {
-  margin: 0;
-  font-family: "Anybody", system-ui, sans-serif;
-  font-size: 26px;
-  font-weight: 800;
-}
-
-.tool-close {
-  min-height: 44px;
-  padding: 0 4px;
-  background: none;
-  border: 0;
-  color: inherit;
-  font: inherit;
-  font-weight: 600;
-  text-decoration: underline 2px;
-  text-underline-offset: 4px;
-  cursor: pointer;
-}
-
-.tool-panel .band-open-btn {
-  background: #fff;
-  border-color: #fff;
-  color: #2b0f52;
-}
-
-.cw-canvas-wrap {
-  width: 100%;
-  height: clamp(84px, 16vw, 160px);
-}
-
-.cw-digits-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-}
-
-.cw-actions,
-.cw-presets {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.cw-btn-sec {
-  background: transparent;
-  color: currentColor;
-  border-color: currentColor;
-}
-
-.cw-btn-sec[hidden],
-.band-open-btn[hidden] {
-  display: none;
-}
-
-/* Stopwatch laps */
-.cw-laps {
-  display: flex;
-  flex-direction: column;
-  max-width: 480px;
-}
-
-.cw-laps:empty {
-  display: none;
-}
-
-.cw-lap-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 10px 0;
-  border-bottom: 2px solid color-mix(in srgb, currentColor 25%, transparent);
-  font-size: 16px;
-  font-variant-numeric: tabular-nums;
-}
-
-.cw-lap-row:last-child {
-  border-bottom: 0;
-}
-
-.cw-lap-val {
-  font-weight: 700;
-}
-
-/* Timer inputs */
-.cw-timer-inputs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 12px 20px;
-  font-family: "Anybody", system-ui, sans-serif;
-  font-size: clamp(28px, 6vw, 52px);
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.cw-timer-inputs[hidden],
-.cw-presets[hidden] {
-  display: none;
-}
-
-.cw-ti-group {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-.cw-ti-input {
-  appearance: textfield;
-  width: 2.5ch;
-  min-width: 44px;
-  min-height: 44px;
-  background: transparent;
-  border: 0;
-  border-bottom: 3px solid currentColor;
-  border-radius: 0;
-  padding: 0;
-  text-align: center;
-  font: inherit;
-  font-variant-numeric: tabular-nums;
-}
-
-.cw-ti-input::-webkit-inner-spin-button,
-.cw-ti-input::-webkit-outer-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.cw-timer-done {
-  margin: 0;
-  font-family: "Anybody", system-ui, sans-serif;
-  font-size: clamp(24px, 4vw, 36px);
-  font-weight: 800;
-}
-
-.cw-timer-done[hidden] {
-  display: none;
-}
-
-/* World list */
-.cw-world-list {
-  display: flex;
-  flex-direction: column;
-}
-
-.cw-world-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 12px 0;
-  border-bottom: 2px solid color-mix(in srgb, currentColor 22%, transparent);
-}
-
-.cw-world-row:last-child {
-  border-bottom: 0;
-}
-
-.cw-world-row--here {
-  border-bottom-width: 3px;
-}
-
-.cw-world-city {
-  font-family: "Anybody", system-ui, sans-serif;
-  font-size: clamp(22px, 4.5vw, 38px);
-  font-weight: 700;
-  font-variation-settings: "wdth" 95;
-  line-height: 1.05;
-  min-width: 0;
-}
-
-.cw-world-right {
-  display: flex;
-  align-items: baseline;
-  gap: 12px;
-  flex: 0 0 auto;
-  text-align: right;
-}
-
-.cw-world-day {
-  font-size: 15px;
-  font-weight: 500;
-}
-
-.cw-world-time {
-  font-family: "Anybody", system-ui, sans-serif;
-  font-size: clamp(22px, 4.5vw, 38px);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.05;
-  white-space: nowrap;
-}
-
-/* Globe */
-.cw-globe-wrap {
-  width: 100%;
-  max-width: 640px;
-  aspect-ratio: 1 / 1;
-  position: relative;
-  cursor: grab;
-  touch-action: none;
-}
-
-.cw-globe-wrap:active {
-  cursor: grabbing;
-}
-
-.cw-globe-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
+.sun-footer {
+  background: var(--sun-ground);
+  color: var(--sun-ink);
 }
 
 /* Place */
-.cw-place-info {
+.sun-dialog {
+  width: min(100vw - 32px, 460px);
+  max-height: calc(100svh - 32px);
+  padding: 20px 22px 24px;
+  border: 0;
+  background: var(--sun-ink);
+  color: light-dark(#ffffff, #2b0f52);
+}
+
+.sun-dialog::backdrop {
+  background: rgb(27 10 51 / 0.6);
+}
+
+.sun-dialog-head {
   display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.cw-place-name {
-  margin: 0;
-  font-family: "Anybody", system-ui, sans-serif;
-  font-size: clamp(24px, 4.5vw, 38px);
-  font-weight: 700;
-  line-height: 1.1;
-}
-
-.cw-place-zone,
-.cw-place-src,
-.cw-place-hint {
-  margin: 0;
-  font-size: 16px;
-}
-
-.cw-place-hint[hidden] {
-  display: none;
-}
-
-.cw-place-select {
-  display: flex;
-  flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
-  max-width: 360px;
-  width: 100%;
+  justify-content: space-between;
+  gap: 16px;
 }
 
-.cw-field-label {
-  font-size: 16px;
+.sun-dialog h2 {
+  margin: 4px 0 8px;
+  font-family: "Anybody", system-ui, sans-serif;
+  font-size: 32px;
+  font-weight: 800;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+.sun-dialog p {
+  margin: 0 0 4px;
+}
+
+.sun-close {
+  min-height: 44px;
+  padding: 0;
+  background: none;
+  border: 0;
+  font-weight: 600;
+  text-decoration: underline 2px;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.sun-dialog label {
+  display: block;
+  margin: 18px 0 6px;
   font-weight: 600;
 }
 
-.cw-select {
+.sun-dialog select {
   width: 100%;
-  min-height: 44px;
-  appearance: none;
-  padding: 8px 40px 8px 12px;
-  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 12' fill='none' stroke='%239a5be6' stroke-width='4'%3E%3Cpath d='m2 2 8 8 8-8'/%3E%3C/svg%3E") no-repeat right 12px center / 18px auto;
-  color: currentColor;
+  min-height: 48px;
+  padding: 8px 10px;
+  background: transparent;
   border: 2px solid currentColor;
   border-radius: 0;
   font-size: 16px;
   cursor: pointer;
 }
 
-.cw-select option,
-.cw-select optgroup {
-  background: var(--rest-bg);
-  color: var(--rest-ink);
+.sun-dialog option,
+.sun-dialog optgroup {
+  background: light-dark(#2b0f52, #ffffff);
+  color: light-dark(#ffffff, #2b0f52);
 }
 
-/* Display */
-.cw-checks {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
+.sun-dialog .sun-actions {
+  justify-content: flex-start;
+  margin-top: 18px;
 }
 
-.cw-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  font-size: 18px;
-  font-weight: 500;
-  cursor: pointer;
+.sun-dialog .sun-btn {
+  background: transparent;
+  border-color: currentColor;
+  color: inherit;
 }
 
-.cw-check input[type="checkbox"] {
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: currentColor;
-  cursor: pointer;
-}
-
-@media (max-width: 360px) {
-  .dock-item {
-    font-size: 10px;
-  }
-}
-
-/* A phone on its side: time and date fit above the dock. */
-@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
-  .hall-stage {
-    gap: 4px;
-  }
-
-  .hall-place {
-    margin-bottom: 0;
-  }
-
-  .hall-place b {
-    display: inline;
-    margin-right: 6px;
-  }
+.sun-dialog .sun-btn--main {
+  background: light-dark(#ffffff, #2b0f52);
+  border-color: transparent;
+  color: light-dark(#2b0f52, #ffffff);
 }

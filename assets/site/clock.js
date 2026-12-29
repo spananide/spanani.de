@@ -130,6 +130,113 @@ const ClockCore = (() => {
     return String(label).split(",")[0].trim();
   }
 
+  // ---- Geometry of the face. All sizes in a digit row are shares of the digit height. ----
+  const GAP = 0.06;
+  const COLON = 0.13;
+  const AIR = 0.09;
+  const SMALL = 0.4;
+  const MIN_RATIO = 0.56;
+  const MAX_RATIO = 0.8;
+  const clampRatio = (r) => Math.max(MIN_RATIO, Math.min(MAX_RATIO, r));
+
+  // Fixed slots for the big digit groups, the small pair behind them and the milliseconds, as large as the box allows:
+  // everything in one row, or one group per row. A slot never depends on the digit in it, so nothing moves on a change.
+  function timeLayout(groups, small, W, H) {
+    const count = groups.reduce((a, b) => a + b, 0);
+    const inner = groups.reduce((a, b) => a + (b - 1), 0) * GAP;
+    const tail = small ? AIR + (small - 1) * GAP * SMALL : 0;
+
+    const rowFixed = inner + (groups.length - 1) * (COLON + 2 * AIR) + tail;
+    const rowDigits = count + small * SMALL;
+    const rowRatio = clampRatio((W / H - rowFixed) / rowDigits);
+    const rowH = Math.min(H, W / (rowFixed + rowDigits * rowRatio));
+
+    const longest = Math.max(...groups);
+    const stackUnits = groups.length + (groups.length - 1) * GAP + (small ? GAP + SMALL : 0);
+    const stackFixed = (longest - 1) * GAP;
+    const stackRatio = clampRatio(((W / H) * stackUnits - stackFixed) / longest);
+    const stackH = Math.min(H / stackUnits, W / (stackFixed + longest * stackRatio));
+
+    const stacked = groups.length > 1 && stackH * stackH * stackRatio > rowH * rowH * rowRatio;
+    const h = stacked ? stackH : rowH;
+    const w = h * (stacked ? stackRatio : rowRatio);
+    const slots = [];
+    const colons = [];
+    const sh = h * SMALL;
+    const sw = w * SMALL;
+    const width = stacked ? h * stackFixed + longest * w : h * rowFixed + rowDigits * w;
+    const height = stacked ? h * stackUnits : h;
+    let x = (W - width) / 2;
+    let y = (H - height) / 2;
+    const left = x;
+
+    groups.forEach((len, g) => {
+      if (g && stacked) {
+        x = left;
+        y += h * (1 + GAP);
+      } else if (g) {
+        const size = h * COLON;
+        x += h * AIR;
+        colons.push({ x, y: y + h * 0.24, size }, { x, y: y + h * 0.63, size });
+        x += size + h * AIR;
+      }
+      for (let i = 0; i < len; i += 1) {
+        slots.push({ x, y, w, h, small: false });
+        x += w + (i < len - 1 ? h * GAP : 0);
+      }
+    });
+
+    if (stacked) {
+      x = left;
+      y += h * (1 + GAP);
+    } else {
+      x += h * AIR;
+    }
+    const sx = x;
+    for (let i = 0; i < small; i += 1) {
+      slots.push({ x, y, w: sw, h: sh, small: true });
+      x += sw + (i < small - 1 ? sh * GAP : 0);
+    }
+
+    // Milliseconds and AM or PM: under the small pair in a row, beside it in a stack.
+    const mh = h * 0.15;
+    const mw = mh * 0.64;
+    const mx = stacked ? x + h * AIR : sx;
+    const my = stacked ? y + sh - mh : y + sh + h * AIR;
+    const ms = [0, 1, 2].map((i) => ({ x: mx + i * (mw + mh * 0.12), y: my, w: mw, h: mh }));
+    const ampm = { x: mx, y: stacked ? y : my + mh + h * AIR, size: mh * 1.25 };
+    return { stacked, h, w, slots, colons, ms, ampm, box: { x: left, y: (H - height) / 2, w: width, h: height } };
+  }
+
+  // Where a line from (cx, cy) at each of the 60 seconds meets the edge of the W x H window.
+  function rimPoints(W, H, cx, cy) {
+    return Array.from({ length: 60 }, (_, i) => {
+      const a = (i * Math.PI) / 30;
+      const dx = Math.sin(a);
+      const dy = -Math.cos(a);
+      const tx = Math.abs(dx) < 1e-9 ? Number.POSITIVE_INFINITY : (dx > 0 ? W - cx : cx) / Math.abs(dx);
+      const ty = Math.abs(dy) < 1e-9 ? Number.POSITIVE_INFINITY : (dy > 0 ? H - cy : cy) / Math.abs(dy);
+      const t = Math.min(tx, ty);
+      const edge = tx < ty ? (dx > 0 ? "right" : "left") : dy > 0 ? "bottom" : "top";
+      return { x: cx + dx * t, y: cy + dy * t, edge };
+    });
+  }
+
+  // The area an outline sweeps when it is pushed by (vx, vy): one four-cornered piece per edge, all turning the same
+  // way, so that a nonzero fill joins them without seams or holes. Together with the shape itself that is its shadow.
+  function sweep(contours, vx, vy, piece) {
+    for (const pts of contours) {
+      for (let i = 0, n = pts.length; i < n; i += 1) {
+        let a = pts[i];
+        let b = pts[(i + 1) % n];
+        const turn = (b[0] - a[0]) * vy - (b[1] - a[1]) * vx;
+        if (turn === 0) continue;
+        if (turn < 0) [a, b] = [b, a];
+        piece(a[0], a[1], b[0], b[1], b[0] + vx, b[1] + vy, a[0] + vx, a[1] + vy);
+      }
+    }
+  }
+
   return {
     LAND_STEP,
     LAND_BITS,
@@ -142,7 +249,10 @@ const ClockCore = (() => {
     labelFromZone,
     formatOffset,
     zoneOffsetMs,
-    cityOnlyLabel
+    cityOnlyLabel,
+    timeLayout,
+    rimPoints,
+    sweep
   };
 })();
 
@@ -150,8 +260,6 @@ if (typeof document === "undefined") {
   globalThis.ClockCore = ClockCore;
 } else (() => {
   const {
-    LAND_STEP,
-    LAND_BITS,
     CITIES,
     pad,
     parseServerTime,
@@ -161,27 +269,27 @@ if (typeof document === "undefined") {
     labelFromZone,
     formatOffset,
     zoneOffsetMs,
-    cityOnlyLabel
+    cityOnlyLabel,
+    timeLayout,
+    rimPoints,
+    sweep
   } = ClockCore;
 
   const $ = (s, root = document) => root.querySelector(s);
-  const pageDataEl = document.getElementById("page-data");
-  const PAGE = pageDataEl ? JSON.parse(pageDataEl.textContent) : {};
+  const PAGE = JSON.parse(document.getElementById("page-data").textContent);
   const LANG = PAGE.lang === "de" ? "de" : "en";
-  const W = PAGE.clock || {};
+  const W = PAGE.clock;
 
   const CFG_KEY = "spanani-watch-cfg";
-  const DEF = { h24: true, ms: true, mode: "digital", loc: { mode: "auto" } };
-  let CFG = { ...DEF };
+  let CFG = { h24: true, ms: true, mode: "digital", loc: { mode: "auto" } };
   try {
-    const saved = localStorage.getItem(CFG_KEY);
+    const saved = JSON.parse(localStorage.getItem(CFG_KEY));
     if (saved) {
-      const parsed = JSON.parse(saved);
       CFG = {
-        h24: parsed.h24 !== undefined ? Boolean(parsed.h24) : true,
-        ms: parsed.ms !== undefined ? Boolean(parsed.ms) : true,
-        mode: parsed.mode === "analog" ? "analog" : "digital",
-        loc: parsed.loc && typeof parsed.loc === "object" ? parsed.loc : { mode: "auto" }
+        h24: saved.h24 !== undefined ? Boolean(saved.h24) : true,
+        ms: saved.ms !== undefined ? Boolean(saved.ms) : true,
+        mode: saved.mode === "analog" ? "analog" : "digital",
+        loc: saved.loc && typeof saved.loc === "object" ? saved.loc : { mode: "auto" }
       };
     }
   } catch (_) {}
@@ -192,44 +300,45 @@ if (typeof document === "undefined") {
     } catch (_) {}
   }
 
-  const reducedMq = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const setText = (el, text) => {
+    if (el.textContent !== text) el.textContent = text;
+  };
 
-  // ---- Atomic time sync ----
+  // ---- Time ----
   let anchorTs = null;
   let anchorPerf = null;
   let syncBound = 0;
   let syncHost = "";
   let syncFailed = false;
-  let lastNtpSync = 0;
+  let lastSync = 0;
 
-  function getAtomicTime() {
-    if (anchorTs !== null) {
-      return Math.round(anchorTs + (performance.now() - anchorPerf));
-    }
+  // Server time plus what has passed since; without a server the clock of the device.
+  function now() {
+    if (anchorTs !== null) return Math.round(anchorTs + (performance.now() - anchorPerf));
     return Date.now();
   }
 
-  const offsetCache = { zone: null, bucket: -1, ms: 0 };
-  function getOffsetForTick(ts, zone) {
+  const offsetCache = { zone: null, second: -1, ms: 0 };
+  function offsetAt(ts, zone) {
     if (!zone) return 0;
-    const bucket = Math.floor(ts / 1000);
-    if (offsetCache.zone !== zone || offsetCache.bucket !== bucket) {
+    const second = Math.floor(ts / 1000);
+    if (offsetCache.zone !== zone || offsetCache.second !== second) {
       try {
-        offsetCache.ms = zoneOffsetMs(bucket * 1000, zone);
+        offsetCache.ms = zoneOffsetMs(second * 1000, zone);
       } catch (_) {
         offsetCache.ms = 0;
       }
       offsetCache.zone = zone;
-      offsetCache.bucket = bucket;
+      offsetCache.second = second;
     }
     return offsetCache.ms;
   }
 
-  function getLocalParts(ts, zone) {
-    const offMs = getOffsetForTick(ts, zone);
+  function localParts(ts, zone) {
+    const offMs = offsetAt(ts, zone);
     const d = new Date(ts + offMs);
     return {
-      d,
       offMs,
       year: d.getUTCFullYear(),
       month: d.getUTCMonth(),
@@ -242,213 +351,339 @@ if (typeof document === "undefined") {
     };
   }
 
-  function cityNameFor(city) {
-    return (W.cities && W.cities[city.id]) || labelFromZone(city.tz);
+  const cityName = (city) => W.cities[city.id] || labelFromZone(city.tz);
+  const shownHour = (h) => (CFG.h24 ? h : h % 12 || 12);
+  const half = (h) => (CFG.h24 ? "" : h >= 12 ? "PM" : "AM");
+
+  function cityTime(ts, tz) {
+    const p = localParts(ts, tz);
+    return `${pad(shownHour(p.h24))}:${pad(p.m)}${half(p.h24) && ` ${half(p.h24)}`}`;
   }
 
-  function parseRgb(str) {
-    const m = String(str).match(/\d+(?:\.\d+)?/g);
-    if (!m || m.length < 3) return [255, 255, 255];
-    return [Number(m[0]), Number(m[1]), Number(m[2])];
+  // ---- The face: digits, dial and globe stand on the ground and throw the same shadow ----
+  const sunEl = $("#sun");
+  const boxEl = $("#sun-box");
+  const canvas = $("#sun-canvas");
+  const ctx = canvas.getContext("2d");
+  const globeWrap = $("#globe-wrap");
+  const FULL = Math.PI * 2;
+  const RISE_MS = 620;
+  let view = "clock";
+  let inView = true;
+  let raf = 0;
+  let calmTimer = 0;
+  let lastFrame = 0;
+  let size = { w: 0, h: 0, scale: 1 };
+  let colors = { ground: "#1b0a33", shade: "#8a3fe0", ink: "#ffffff" };
+  let rim = [];
+  let face = null;
+  let faceKey = "";
+  let shown = [];
+  let risen = [];
+
+  function readColors() {
+    const cs = getComputedStyle(sunEl);
+    colors = { ground: cs.backgroundColor, ink: cs.color, shade: getComputedStyle(canvas).color };
   }
 
-  function bandColors(bandEl) {
-    if (!bandEl) return { bg: "#2b0f52", ink: "#ffffff", rgb: [255, 255, 255] };
-    const cs = getComputedStyle(bandEl);
-    const bg = cs.backgroundColor || "#2b0f52";
-    const ink = cs.color || "#ffffff";
-    return { bg, ink, rgb: parseRgb(ink) };
+  // digits.js draws onto a canvas; this stand-in for one keeps the outline instead.
+  const outlines = new Map();
+  function outline(digit, w, h) {
+    const key = `${digit}|${w.toFixed(1)}|${h.toFixed(1)}`;
+    let shape = outlines.get(key);
+    if (shape) return shape;
+    shape = [];
+    let pts = null;
+    const add = (x, y) => pts.push([x, y]);
+    window.Digits.draw({
+      beginPath() {},
+      closePath() {},
+      fill() {},
+      moveTo(x, y) {
+        pts = [];
+        shape.push(pts);
+        add(x, y);
+      },
+      lineTo: add,
+      quadraticCurveTo(cx, cy, x, y) {
+        const [x0, y0] = pts[pts.length - 1];
+        for (let i = 1; i <= 16; i += 1) {
+          const t = i / 16;
+          const u = 1 - t;
+          add(u * u * x0 + 2 * u * t * cx + t * t * x, u * u * y0 + 2 * u * t * cy + t * t * y);
+        }
+      }
+    }, digit, 0, 0, w, h);
+    const right = Math.max(...shape.flat().map((p) => p[0]));
+    for (const p of shape.flat()) p[0] += (w - right) / 2;
+    if (outlines.size > 60) outlines.clear();
+    outlines.set(key, shape);
+    return shape;
   }
 
-  // ---- Stage: 3D digits or the 3D dial in the hall ----
-  const hallEl = $(".hall");
-  const cubesEl = $("#cubes");
-  const dialEl = $("#dial");
-  const msEl = $("#ms");
-  const ampmEl = $("#ampm");
-  const dayBarEl = $("#daybar");
-  const dayShareEl = $("#day-share");
-  const placeBtn = $("#btn-place");
-  const dateEl = $("#clock-date");
-  const driftEl = $("#clock-drift");
-  const btnHands = $("#btn-hands");
-  const srTimeEl = $("#clock-sr-time");
-  const cubes = cubesEl && window.Digits ? new window.Digits.Cubes(cubesEl) : null;
+  const moved = (shape, x, y) => shape.map((pts) => pts.map((p) => [p[0] + x, p[1] + y]));
+  const block = (x, y, w, h) => [[[x, y], [x + w, y], [x + w, y + h], [x, y + h]]];
 
-  // The hands turn on the compositor; only their position is set from the clock.
-  const TURN = { hour: 432e5, minute: 36e5, second: 6e4 };
-  const handAnims = dialEl
-    ? [...dialEl.querySelectorAll("[data-hand]")].map((el) => {
-      const period = TURN[el.dataset.hand];
-      const anim = el.animate([{ transform: "rotate(0deg)" }, { transform: "rotate(360deg)" }], {
-        duration: period,
-        iterations: Infinity,
-        easing: reducedMq.matches && el.dataset.hand === "second" ? "steps(60)" : "linear"
-      });
-      anim.pause();
-      return { anim, period };
-    })
-    : [];
-
-  function setDial() {
-    const p = getLocalParts(getAtomicTime(), CFG.loc && CFG.loc.tz);
-    const ms = ((p.h24 * 60 + p.m) * 60 + p.s) * 1000 + p.ms;
-    for (const { anim, period } of handAnims) anim.currentTime = ms % period;
+  // A bar from r0 to r1 on the ray at angle a, w wide.
+  function bar(cx, cy, a, r0, r1, w) {
+    const s = Math.sin(a);
+    const c = Math.cos(a);
+    return [[[-w / 2, r0], [w / 2, r0], [w / 2, r1], [-w / 2, r1]].map(([u, r]) => [cx + u * c + r * s, cy + u * s - r * c])];
   }
 
-  function syncHandsUi() {
-    const isHands = CFG.mode === "analog";
-    if (btnHands) {
-      $(".dock-label", btnHands).textContent = isHands ? W.btnDigits : W.btnHands;
-      btnHands.setAttribute("aria-pressed", String(isHands));
+  function resize() {
+    const rect = sunEl.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+    if (!w || !h) return;
+    // Very large windows get fewer pixels than the screen has, or the shadow would stutter there.
+    const scale = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(9e6 / (w * h)));
+    if (size.w !== w || size.h !== h || size.scale !== scale) {
+      size = { w, h, scale };
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      outlines.clear();
     }
-    if (cubesEl) cubesEl.hidden = isHands;
-    if (dialEl) dialEl.hidden = !isHands;
-    syncPosterLoop();
+    faceKey = "";
+    draw();
   }
 
-  function formatDecimal(numStr) {
-    return LANG === "de" ? numStr.replace(".", ",") : numStr;
+  // Slots only change with the window, the view or the number of digits.
+  function placeFace(groups) {
+    const key = `${view}|${groups}`;
+    if (key === faceKey) return;
+    faceKey = key;
+    const outer = sunEl.getBoundingClientRect();
+    const box = (view === "globe" ? globeWrap : boxEl).getBoundingClientRect();
+    const x = box.left - outer.left;
+    const y = box.top - outer.top;
+    face = { x, y, w: box.width, h: box.height, cx: x + box.width / 2, cy: y + box.height / 2 };
+    if (groups) face.slots = timeLayout(groups, 2, box.width, box.height);
+    rim = rimPoints(size.w, size.h, face.cx, face.cy);
+    shown = [];
+    risen = [];
   }
+
+  // What the current view shows: digits, and the point in its minute that the shadow points to.
+  function reading() {
+    if (view === "stopwatch" || view === "timer") {
+      const ms = view === "stopwatch" ? swMs() : timerMs();
+      return { ms, digits: msToPairs(ms) };
+    }
+    const p = localParts(now(), CFG.loc.tz);
+    const ms = ((p.h24 * 60 + p.m) * 60 + p.s) * 1000 + p.ms;
+    if (view === "globe" || (view === "clock" && CFG.mode === "analog")) return { ms, digits: null };
+    return { ms, digits: [pad(shownHour(p.h24)), pad(p.m), pad(p.s)], thousandths: view === "clock" && CFG.ms && !calm.matches ? pad(p.ms, 3) : "", half: half(p.h24) };
+  }
+
+  function press(i) {
+    risen[i] = { at: performance.now(), from: shown[i] };
+    wake();
+  }
+
+  function draw() {
+    if (!size.w) return;
+    const r = reading();
+    const groups = r.digits && r.digits.slice(0, -1).map((d) => d.length);
+    placeFace(groups);
+    const { w, h, scale } = size;
+    const t = performance.now();
+    const solids = [];
+
+    if (r.digits) {
+      const text = r.digits.join("");
+      face.slots.slots.forEach((slot, i) => {
+        const digit = text[i];
+        // Hours and minutes sink into the ground and rise as the next digit. The small pair changes on the spot.
+        if (shown[i] !== undefined && shown[i] !== digit && !slot.small && view === "clock" && !calm.matches) risen[i] = { at: t, from: shown[i] };
+        shown[i] = digit;
+        let lift = 1;
+        let seen = digit;
+        if (risen[i]) {
+          const k = (t - risen[i].at) / RISE_MS;
+          if (k >= 1) risen[i] = null;
+          else if (k < 0.35) {
+            lift = 1 - k / 0.35;
+            seen = risen[i].from;
+          } else lift = ((k - 0.35) / 0.65) ** 3;
+        }
+        solids.push({ shape: moved(outline(seen, slot.w, slot.h), face.x + slot.x, face.y + slot.y), lift });
+      });
+      for (const c of face.slots.colons) solids.push({ shape: block(face.x + c.x, face.y + c.y, c.size, c.size), lift: 1 });
+    } else if (view === "clock") {
+      const R = Math.min(face.w, face.h) / 2;
+      for (let i = 0; i < 12; i += 1) {
+        const big = i % 3 === 0;
+        solids.push({ shape: bar(face.cx, face.cy, (i * FULL) / 12, R * (big ? 0.88 : 0.93), R, R * (big ? 0.12 : 0.06)), lift: 1 });
+      }
+      solids.push({ shape: bar(face.cx, face.cy, ((r.ms % 432e5) / 432e5) * FULL, R * -0.09, R * 0.5, R * 0.12), lift: 1 });
+      solids.push({ shape: bar(face.cx, face.cy, ((r.ms % 36e5) / 36e5) * FULL, R * -0.09, R * 0.84, R * 0.06), lift: 1 });
+    } else {
+      const R = globeRadius(face.w, face.h);
+      solids.push({ shape: [Array.from({ length: 72 }, (_, i) => [face.cx + Math.sin((i * FULL) / 72) * R, face.cy - Math.cos((i * FULL) / 72) * R])], lift: 1 });
+    }
+
+    ctx.setTransform(scale, 0, 0, scale, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+
+    const angle = calm.matches ? ((Math.floor(r.ms / 6e4) % 60) * FULL) / 60 : ((r.ms % 6e4) / 6e4) * FULL;
+    const reach = w + h;
+    // fill() closes open outlines by itself. closePath() here costs more than all the rest together.
+    ctx.beginPath();
+    for (const { shape, lift } of solids) {
+      sweep(shape, Math.sin(angle) * reach * lift, -Math.cos(angle) * reach * lift, (x1, y1, x2, y2, x3, y3, x4, y4) => {
+        ctx.moveTo(x1, y1);
+        ctx.lineTo(x2, y2);
+        ctx.lineTo(x3, y3);
+        ctx.lineTo(x4, y4);
+      });
+    }
+    ctx.fillStyle = colors.shade;
+    ctx.fill("nonzero");
+
+    ctx.fillStyle = colors.ink;
+    for (const { shape } of solids) {
+      ctx.beginPath();
+      for (const pts of shape) pts.forEach((p, i) => (i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])));
+      ctx.fill("nonzero");
+    }
+    if (r.thousandths) face.slots.ms.forEach((s, i) => window.Digits.draw(ctx, r.thousandths[i], face.x + s.x, face.y + s.y, s.w, s.h));
+    if (r.half) {
+      const { x, y, size: px } = face.slots.ampm;
+      ctx.font = `800 ${px}px Anybody, system-ui, sans-serif`;
+      ctx.textBaseline = "alphabetic";
+      const lone = !r.thousandths && !face.slots.stacked;
+      ctx.fillText(r.half, face.x + x, face.y + (lone ? face.slots.ms[0].y : y) + px * 0.72);
+    }
+
+    // The edge of the window is the dial: 60 marks, the past ones full, the current one long.
+    const second = Math.floor(r.ms / 1000) % 60;
+    // On a phone the digits stand close to the edge: there the current mark lies flat, or it would read as a minus.
+    const flat = w < 600;
+    rim.forEach((p, i) => {
+      const long = i === second ? (flat ? 5 : 18) : flat ? (i % 5 ? 4 : 7) : i % 5 ? 6 : 11;
+      const thick = i === second ? (flat ? 26 : 8) : 3;
+      ctx.globalAlpha = i <= second ? 1 : 0.4;
+      if (p.edge === "left" || p.edge === "right") ctx.fillRect(p.edge === "left" ? 0 : w - long, p.y - thick / 2, long, thick);
+      else ctx.fillRect(p.x - thick / 2, p.edge === "top" ? 0 : h - long, thick, long);
+    });
+    ctx.globalAlpha = 1;
+  }
+
+  // Does the picture change by itself right now?
+  function moving() {
+    if (view === "stopwatch") return swRunning;
+    if (view === "timer") return timerRunning;
+    return true;
+  }
+
+  function frame(t) {
+    raf = 0;
+    if (t - lastFrame > 12) {
+      lastFrame = t;
+      draw();
+      if (view === "globe") drawGlobe();
+    }
+    if (moving() || risen.some(Boolean)) raf = requestAnimationFrame(frame);
+  }
+
+  function wake() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    clearTimeout(calmTimer);
+    if (document.hidden || !inView) return;
+    draw();
+    if (view === "globe") drawGlobe();
+    if (!moving() && !risen.some(Boolean)) return;
+    if (calm.matches && view !== "stopwatch" && view !== "timer") {
+      calmTimer = setTimeout(wake, 1003 - (now() % 1000));
+    } else {
+      raf = requestAnimationFrame(frame);
+    }
+  }
+
+  boxEl.addEventListener("click", (e) => {
+    if (!face || !face.slots || calm.matches) return;
+    const rect = boxEl.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const i = face.slots.slots.findIndex((s) => x >= s.x && x <= s.x + s.w && y >= s.y && y <= s.y + s.h);
+    if (i >= 0) press(i);
+  });
+
+  // ---- Words around the face, once a second ----
+  const dateEl = $("#clock-date");
+  const nowEl = $("#clock-now");
+  const driftEl = $("#clock-drift");
+  const srTimeEl = $("#clock-sr-time");
+  const hourEls = [...document.querySelectorAll("#day-hours i")];
+  let minuteKey = "";
+  let secondTimer = 0;
+
+  const decimal = (text) => (LANG === "de" ? text.replace(".", ",") : text);
 
   function paintDrift() {
-    if (!driftEl) return;
     if (anchorTs === null) {
-      driftEl.textContent = syncFailed ? W.drift.none : W.drift.waiting;
-      const kindData = $("#kind-data");
-      if (kindData) kindData.textContent = "";
+      setText(driftEl, syncFailed ? W.drift.none : W.drift.waiting);
       return;
     }
-    const ms = Date.now() - getAtomicTime();
+    const ms = Date.now() - now();
     const parts = driftParts(ms, syncBound, LANG);
-    driftEl.textContent = "";
     if (parts.dir === "ok") {
-      driftEl.append(W.drift.ok);
-    } else {
-      const amount = document.createElement("strong");
-      amount.textContent = parts.unit ? `${parts.n} ${parts.unit}` : parts.n;
-      const [before, after] = (parts.dir === "ahead" ? W.drift.ahead : W.drift.behind).split("{x}");
-      driftEl.append(before, amount, after);
+      setText(driftEl, W.drift.ok);
+      return;
     }
-    if (Math.abs(ms) >= 5000) driftEl.append(" " + W.drift.hint);
-
-    const kindData = $("#kind-data");
-    if (kindData) {
-      kindData.textContent = `${W.data.plusMinus}${syncBound} ms`;
-    }
+    const amount = document.createElement("strong");
+    amount.textContent = parts.unit ? `${parts.n} ${parts.unit}` : parts.n;
+    const [before, after] = W.drift[parts.dir].split("{x}");
+    driftEl.replaceChildren(before, amount, after);
+    if (Math.abs(ms) >= 5000) driftEl.append(` ${W.drift.hint}`);
   }
 
-  let lastMinuteKey = "";
-  let posterInView = true;
-  let msRaf = 0;
-  let secTimer = 0;
+  function paintWords(force = false) {
+    const loc = CFG.loc;
+    const p = localParts(now(), loc.tz);
+    if (view === "clock") paintDrift();
 
-  function updateFootText(force = false, animate = false) {
-    const ts = getAtomicTime();
-    const loc = CFG.loc || {};
-    const p = getLocalParts(ts, loc.tz);
-    const dispH = CFG.h24 ? p.h24 : (p.h24 % 12 || 12);
-    if (cubes) cubes.set(pad(dispH) + pad(p.m) + pad(p.s), animate);
-    if (anchorTs !== null) paintDrift();
+    const hours = p.h24 + (p.m * 60 + p.s) / 3600;
+    hourEls.forEach((el, i) => el.style.setProperty("--f", Math.max(0, Math.min(1, hours - i)).toFixed(3)));
+    setText($("#day-share"), W.dayShare.replace("{x}", decimal((hours / 0.24).toFixed(1))));
 
-    const share = ((p.h24 * 60 + p.m) * 60 + p.s) / 864;
-    if (dayBarEl) dayBarEl.style.setProperty("--day", `${share.toFixed(2)}%`);
-    if (dayShareEl) dayShareEl.textContent = W.dayShare.replace("{x}", formatDecimal(share.toFixed(1)));
-
-    const mKey = `${p.year}-${p.month}-${p.day}-${p.h24}-${p.m}-${CFG.h24}-${loc.label || ""}-${p.offMs}`;
-    if (!force && mKey === lastMinuteKey) return;
-    lastMinuteKey = mKey;
-    const dayName = W.days ? W.days[p.dow] : "";
-    const monthName = W.months ? W.months[p.month] : "";
-    if (dateEl) {
-      dateEl.textContent = LANG === "de"
-        ? `${dayName}, ${p.day}. ${monthName} ${p.year}`
-        : `${dayName}, ${p.day} ${monthName} ${p.year}`;
-    }
+    const key = `${p.year}-${p.month}-${p.day}-${p.h24}-${p.m}-${CFG.h24}-${loc.label || ""}-${p.offMs}-${view}`;
+    if (!force && key === minuteKey) return;
+    minuteKey = key;
+    dateEl.textContent = `${W.days[p.dow]}, ${p.day}${LANG === "de" ? "." : ""} ${W.months[p.month]} ${p.year}`;
     const city = cityOnlyLabel(loc.label);
     if (city) {
       $("#place-city").textContent = city;
       $("#place-zone").textContent = formatOffset(p.offMs);
     }
-
-    const ampm = CFG.h24 ? "" : p.h24 >= 12 ? "PM" : "AM";
-    if (ampmEl) ampmEl.textContent = ampm;
-    const hhmm = `${pad(dispH)}:${pad(p.m)}${ampm && " " + ampm}`;
-    if (srTimeEl) {
-      srTimeEl.setAttribute("datetime", `${pad(p.h24)}:${pad(p.m)}`);
-      srTimeEl.textContent = hhmm;
-    }
+    const hhmm = cityTime(now(), loc.tz);
+    nowEl.textContent = view === "world" || (view === "clock" && CFG.mode === "digital") ? "" : hhmm;
+    srTimeEl.setAttribute("datetime", `${pad(p.h24)}:${pad(p.m)}`);
+    srTimeEl.textContent = hhmm;
     document.title = `${hhmm} - ${W.titleBase}`;
+    if (view === "world") renderWorld();
   }
 
-  const msDigits = msEl ? [...msEl.querySelectorAll("b")] : [];
-
-  function msLoop() {
-    msRaf = 0;
-    const text = pad(Math.floor(((getAtomicTime() % 1000) + 1000) % 1000), 3);
-    msDigits.forEach((el, i) => {
-      if (el.textContent !== text[i]) el.textContent = text[i];
-    });
-    msRaf = requestAnimationFrame(msLoop);
-  }
-
-  function onSecond() {
-    updateFootText(false, true);
-    secTimer = setTimeout(onSecond, 1003 - (((getAtomicTime() % 1000) + 1000) % 1000));
-  }
-
-  function syncPosterLoop() {
-    cancelAnimationFrame(msRaf);
-    clearTimeout(secTimer);
-    const analog = CFG.mode === "analog";
-    const live = posterInView && !document.hidden;
-    if (msEl) msEl.hidden = !CFG.ms || reducedMq.matches;
-    if (!live && cubes) cubes.stop();
-    for (const { anim } of handAnims) {
-      if (live && analog) anim.play();
-      else anim.pause();
+  function everySecond() {
+    clearTimeout(secondTimer);
+    // In a background tab only the title is in sight, and it changes once a minute.
+    if (document.hidden) {
+      paintWords();
+      secondTimer = setTimeout(everySecond, 60003 - (now() % 60000));
+      return;
     }
-    if (hallVideo) {
-      if (live && !reducedMq.matches) hallVideo.play().catch(() => {});
-      else hallVideo.pause();
-    }
-    if (!live) return;
-    if (analog) setDial();
-    updateFootText(true);
-    secTimer = setTimeout(onSecond, 1003 - (((getAtomicTime() % 1000) + 1000) % 1000));
-    if (!analog && CFG.ms && !reducedMq.matches) msRaf = requestAnimationFrame(msLoop);
+    paintWords();
+    paintData();
+    paintLive();
+    secondTimer = setTimeout(everySecond, 1003 - (((now() % 1000) + 1000) % 1000));
   }
 
-  // The hall starts as a picture. The film of the same view follows once the page is done, and only where it may.
-  let hallVideo = null;
-  function startHallVideo() {
-    if (!hallEl || hallVideo || reducedMq.matches || (navigator.connection && navigator.connection.saveData)) return;
-    const wide = window.matchMedia("(min-aspect-ratio: 1/1)");
-    const video = document.createElement("video");
-    video.className = "hall-video";
-    video.muted = true;
-    video.loop = true;
-    video.playsInline = true;
-    video.setAttribute("aria-hidden", "true");
-    const load = () => {
-      video.classList.remove("is-on");
-      video.src = wide.matches ? hallEl.dataset.wide : hallEl.dataset.tall;
-      if (posterInView && !document.hidden) video.play().catch(() => {});
-    };
-    video.addEventListener("playing", () => video.classList.add("is-on"));
-    wide.addEventListener("change", load);
-    $(".hall-bg").after(video);
-    hallVideo = video;
-    load();
-  }
-  if (document.readyState === "complete") startHallVideo();
-  else window.addEventListener("load", startHallVideo);
-
-  // ---- Time server sync ----
+  // ---- Time servers ----
   async function sampleTime(url) {
-    const sep = url.includes("?") ? "&" : "?";
     const p0 = performance.now();
-    const res = await fetch(url + sep + "_=" + Math.random(), {
+    const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}_=${Math.random()}`, {
       cache: "no-store",
       signal: AbortSignal.timeout(4000)
     });
@@ -464,14 +699,12 @@ if (typeof document === "undefined") {
     syncBound = Math.max(1, Math.round(s.rtt / 2));
     syncHost = new URL(s.url).hostname;
     syncFailed = false;
-    lastNtpSync = Date.now();
-    paintDrift();
-    if (CFG.mode === "analog") setDial();
-    updateFootText();
-    updateDataBand();
+    lastSync = Date.now();
+    everySecond();
+    wake();
   }
 
-  async function syncNTP() {
+  async function syncTime() {
     const urls = [
       "https://timeapi.io/api/Time/current/zone?timeZone=UTC",
       "https://gettimeapi.dev/v1/time?timezone=UTC",
@@ -492,1221 +725,587 @@ if (typeof document === "undefined") {
     if (!best && anchorTs === null) {
       syncFailed = true;
       paintDrift();
-      updateDataBand();
+      paintData();
     }
   }
 
-  // ---- Location resolution ----
+  // ---- Place ----
+  const deniedEl = $("#loc-denied");
+  const manualEl = $("#loc-manual");
+  const gpsBtn = $("#btn-loc-gps");
+  const placeDialog = $("#p-place");
+
   function fetchJSON(url, ms) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), ms);
-    return fetch(url, { cache: "no-store", signal: ctrl.signal })
+    return fetch(url, { cache: "no-store", signal: AbortSignal.timeout(ms) })
       .then((r) => r.json())
-      .catch(() => null)
-      .finally(() => clearTimeout(timer));
+      .catch(() => null);
   }
 
-  function getPositionAsync(opts) {
+  function getPosition(opts) {
     return new Promise((resolve, reject) => {
-      if (!navigator.geolocation) {
-        reject(new Error("no-geo"));
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(resolve, reject, opts);
+      if (!navigator.geolocation) reject(new Error("no-geo"));
+      else navigator.geolocation.getCurrentPosition(resolve, reject, opts);
     });
   }
 
-  async function gpsPermissionGranted() {
+  async function gpsAllowed() {
     try {
-      if (!navigator.permissions || !navigator.permissions.query) return false;
-      const status = await navigator.permissions.query({ name: "geolocation" });
-      return status.state === "granted";
+      return (await navigator.permissions.query({ name: "geolocation" })).state === "granted";
     } catch (_) {
       return false;
     }
   }
 
-  async function resolveLocation(opts = {}) {
-    const explicit = Boolean(opts.allowPrompt);
+  async function resolveLocation({ allowPrompt = false } = {}) {
     if (CFG.loc.mode === "manual" || CFG.loc.mode === "device") {
       applyLocation();
       return;
     }
+    deniedEl.hidden = true;
 
-    const deniedEl = $("#loc-denied");
-    if (deniedEl) deniedEl.hidden = true;
-
-    let resolved = null;
-    if (explicit || (await gpsPermissionGranted())) {
+    let found = null;
+    if (allowPrompt || (await gpsAllowed())) {
       try {
-        const pos = await getPositionAsync({
-          enableHighAccuracy: false,
-          timeout: 8000,
-          maximumAge: 600000
-        });
+        const pos = await getPosition({ enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
         const lat = +pos.coords.latitude.toFixed(2);
         const lon = +pos.coords.longitude.toFixed(2);
-        const tzData = await fetchJSON(
-          "https://timeapi.io/api/TimeZone/coordinate?latitude=" + lat + "&longitude=" + lon,
-          4000
-        );
-        if (tzData && tzData.timeZone && isValidZone(tzData.timeZone)) {
-          resolved = {
-            mode: "auto",
-            tz: tzData.timeZone,
-            label: labelFromZone(tzData.timeZone),
-            src: "gps",
-            acc: Math.round(pos.coords.accuracy || 0),
-            lat,
-            lon,
-            at: Date.now()
-          };
+        const data = await fetchJSON(`https://timeapi.io/api/TimeZone/coordinate?latitude=${lat}&longitude=${lon}`, 4000);
+        if (data && isValidZone(data.timeZone)) {
+          found = { mode: "auto", tz: data.timeZone, label: labelFromZone(data.timeZone), src: "gps", acc: Math.round(pos.coords.accuracy || 0), lat, lon, at: Date.now() };
         }
       } catch (e) {
-        if (e && e.code === 1 && deniedEl) {
-          deniedEl.hidden = false;
-        }
+        if (e && e.code === 1) deniedEl.hidden = false;
       }
     }
-
-    if (!resolved) {
+    if (!found) {
       const ip = await fetchJSON(`https://ipwho.is/?lang=${LANG}`, 3500);
-      if (ip && ip.success && ip.timezone && ip.timezone.id && isValidZone(ip.timezone.id)) {
-        const label = ip.city ? String(ip.city) : labelFromZone(ip.timezone.id);
-        resolved = {
-          mode: "auto",
-          tz: ip.timezone.id,
-          label,
-          src: "ip",
-          lat: ip.latitude,
-          lon: ip.longitude,
-          at: Date.now()
-        };
+      if (ip && ip.success && ip.timezone && isValidZone(ip.timezone.id)) {
+        found = { mode: "auto", tz: ip.timezone.id, label: ip.city ? String(ip.city) : labelFromZone(ip.timezone.id), src: "ip", lat: ip.latitude, lon: ip.longitude, at: Date.now() };
       }
     }
-
-    if (!resolved) {
+    if (!found) {
       const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      resolved = {
-        mode: "auto",
-        tz,
-        label: labelFromZone(tz),
-        src: "device",
-        at: Date.now()
-      };
+      found = { mode: "auto", tz, label: labelFromZone(tz), src: "device", at: Date.now() };
     }
-
-    CFG.loc = resolved;
+    CFG.loc = found;
     saveConfig();
     applyLocation();
   }
 
+  const placeSource = () => (CFG.loc.mode === "manual" || CFG.loc.mode === "device" ? CFG.loc.mode : CFG.loc.src);
+
   function applyLocation() {
-    const loc = CFG.loc || {};
-    const tz = loc.tz;
-    const label = cityOnlyLabel(loc.label) || labelFromZone(tz);
-    const src = loc.mode === "manual" ? "manual" : loc.mode === "device" ? "device" : loc.src || null;
-
-    const placeText = label || W.place.locating;
-
-    const locPlaceEl = $("#loc-place");
-    if (locPlaceEl) locPlaceEl.textContent = placeText;
-
-    const locZoneEl = $("#loc-zone");
-    if (locZoneEl) {
-      if (tz && isValidZone(tz)) {
-        const off = getOffsetForTick(getAtomicTime(), tz);
-        locZoneEl.textContent = `${tz}, ${formatOffset(off)}`;
-      } else {
-        locZoneEl.textContent = "";
-      }
-    }
-
-    const locSrcEl = $("#loc-src");
-    if (locSrcEl) {
-      let srcLine = W.place.locating;
-      if (src === "gps") {
-        srcLine = loc.acc
-          ? W.place.srcGpsAcc.replace("{acc}", String(loc.acc))
-          : W.place.srcGps;
-      } else if (src === "ip") {
-        srcLine = W.place.srcIp;
-      } else if (src === "device") {
-        srcLine = W.place.srcDevice;
-      } else if (src === "manual") {
-        srcLine = W.place.srcManual;
-      }
-      locSrcEl.textContent = srcLine;
-    }
-
-    const btnGps = $("#btn-loc-gps");
-    if (btnGps) btnGps.hidden = src === "gps";
-
-    const sel = $("#loc-manual");
-    if (sel) {
-      if (loc.mode === "manual") sel.value = tz;
-      else if (loc.mode === "device") sel.value = "device";
-      else sel.value = "auto";
-    }
-
-    updateFootText(true);
-    if (CFG.mode === "analog") setDial();
-    updateDataBand();
-    renderWorldList();
-    if (globeCtrl && typeof loc.lat === "number" && typeof loc.lon === "number") {
-      globeCtrl.setView(loc.lat, loc.lon);
-    }
+    const loc = CFG.loc;
+    const src = placeSource();
+    const label = cityOnlyLabel(loc.label) || labelFromZone(loc.tz);
+    $("#loc-place").textContent = label || W.place.locating;
+    $("#loc-zone").textContent = isValidZone(loc.tz) ? `${loc.tz}, ${formatOffset(offsetAt(now(), loc.tz))}` : "";
+    $("#loc-src").textContent = {
+      gps: loc.acc ? W.place.srcGpsAcc.replace("{acc}", String(loc.acc)) : W.place.srcGps,
+      ip: W.place.srcIp,
+      device: W.place.srcDevice,
+      manual: W.place.srcManual
+    }[src] || W.place.locating;
+    gpsBtn.hidden = src === "gps";
+    manualEl.value = loc.mode === "manual" ? loc.tz : loc.mode === "device" ? "device" : "auto";
+    if (typeof loc.lat === "number" && typeof loc.lon === "number") turnGlobe(loc.lat, loc.lon);
+    paintWords(true);
+    paintData();
+    wake();
   }
 
-  // ---- Multi-pair canvas helper (Stopwatch & Timer) ----
-  function drawPairsCanvas(canvas, bandEl, pairs) {
-    if (!canvas || !window.Digits) return;
-    const rect = canvas.getBoundingClientRect();
-    const w = Math.round(rect.width);
-    const h = Math.round(rect.height);
-    if (w <= 0 || h <= 0) return;
+  for (const c of CITIES) $("#loc-manual-cities").append(new Option(cityName(c), c.tz));
+  $("#loc-manual-device").textContent = `${W.place.deviceOpt} (${Intl.DateTimeFormat().resolvedOptions().timeZone})`;
 
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const bw = Math.round(w * dpr);
-    const bh = Math.round(h * dpr);
-    if (canvas.width !== bw || canvas.height !== bh) {
-      canvas.width = bw;
-      canvas.height = bh;
+  gpsBtn.addEventListener("click", () => {
+    CFG.loc.mode = "auto";
+    resolveLocation({ allowPrompt: true });
+  });
+  $("#btn-loc-refresh").addEventListener("click", () => resolveLocation());
+  manualEl.addEventListener("change", () => {
+    const v = manualEl.value;
+    if (v === "auto") {
+      CFG.loc = { mode: "auto" };
+      saveConfig();
+      resolveLocation();
+      return;
     }
-    const ctx = canvas.getContext("2d");
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
+    if (v === "device") {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      CFG.loc = { mode: "device", tz, label: labelFromZone(tz), src: "device", at: Date.now() };
+    } else {
+      const city = CITIES.find((c) => c.tz === v);
+      CFG.loc = { mode: "manual", tz: v, label: cityName(city), src: "manual", lat: city.lat, lon: city.lon, at: Date.now() };
+    }
+    saveConfig();
+    applyLocation();
+  });
 
-    const { ink } = bandColors(bandEl);
-    const n = pairs.length;
-    const gap = Math.max(18, Math.round(w * 0.055));
-    const pairW = Math.max(10, (w - gap * (n - 1)) / n);
-    for (let i = 0; i < n; i += 1) {
-      window.Digits.draw(ctx, pairs[i], i * (pairW + gap), 0, pairW, h, ink);
-    }
+  function togglePlace() {
+    if (placeDialog.open) placeDialog.close();
+    else placeDialog.showModal();
+  }
+  $("#btn-place").addEventListener("click", togglePlace);
+  $("#btn-place-close").addEventListener("click", togglePlace);
+  placeDialog.addEventListener("click", (e) => {
+    if (e.target !== placeDialog) return;
+    const r = placeDialog.getBoundingClientRect();
+    if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) placeDialog.close();
+  });
+
+  // ---- Durations ----
+  function splitMs(ms) {
+    const cs = Math.max(0, Math.floor(ms / 10));
+    const s = Math.floor(cs / 100);
+    return { h: Math.floor(s / 3600), m: Math.floor(s / 60) % 60, s: s % 60, cs: cs % 100 };
   }
 
   function msToPairs(ms) {
-    const totalCs = Math.max(0, Math.floor(ms / 10));
-    const cs = totalCs % 100;
-    const totalSec = Math.floor(totalCs / 100);
-    const s = totalSec % 60;
-    const totalMin = Math.floor(totalSec / 60);
-    const m = totalMin % 60;
-    const h = Math.floor(totalMin / 60);
-    if (h > 0) return [pad(h), pad(m), pad(s), pad(cs)];
-    return [pad(m), pad(s), pad(cs)];
+    const { h, m, s, cs } = splitMs(ms);
+    return [...(h ? [pad(h)] : []), pad(m), pad(s), pad(cs)];
   }
 
-  function msToKindText(ms) {
-    const totalCs = Math.max(0, Math.floor(ms / 10));
-    const cs = totalCs % 100;
-    const totalSec = Math.floor(totalCs / 100);
-    const s = totalSec % 60;
-    const totalMin = Math.floor(totalSec / 60);
-    const m = totalMin % 60;
-    const h = Math.floor(totalMin / 60);
-    const dec = LANG === "de" ? "," : ".";
-    if (h > 0) return `${pad(h)}:${pad(m)}:${pad(s)}${dec}${pad(cs)}`;
-    return `${pad(m)}:${pad(s)}${dec}${pad(cs)}`;
-  }
-
-  function msToCountdownText(ms) {
-    const totalSec = Math.max(0, Math.ceil(ms / 1000));
-    const s = totalSec % 60;
-    const totalMin = Math.floor(totalSec / 60);
-    const m = totalMin % 60;
-    const h = Math.floor(totalMin / 60);
-    if (h > 0) return `${pad(h)}:${pad(m)}:${pad(s)}`;
-    return `${pad(m)}:${pad(s)}`;
+  function msToText(ms, fine) {
+    const { h, m, s, cs } = splitMs(ms);
+    return `${h ? `${pad(h)}:` : ""}${pad(m)}:${pad(s)}${fine ? decimal(`.${pad(cs)}`) : ""}`;
   }
 
   // ---- Stopwatch ----
-  const swBand = $("#p-stopwatch");
-  const swCanvas = $("#sw-canvas");
-  const kindSw = $("#kind-stopwatch");
-  const btnSwStart = $("#btn-sw-start");
-  const btnSwLap = $("#btn-sw-lap");
-  const btnSwReset = $("#btn-sw-reset");
+  const swStartBtn = $("#btn-sw-start");
   const swLapsEl = $("#sw-laps");
-
   let swRunning = false;
-  let swStartTs = 0;
+  let swStart = 0;
   let swElapsed = 0;
   let swLaps = [];
-  let swRaf = 0;
-  let swKindTimer = 0;
 
-  function swCurrentMs() {
-    return swRunning ? swElapsed + (Date.now() - swStartTs) : swElapsed;
-  }
+  const swMs = () => (swRunning ? swElapsed + (Date.now() - swStart) : swElapsed);
 
-  function drawSw() {
-    const cur = swCurrentMs();
-    if (swBand && swBand.open) {
-      drawPairsCanvas(swCanvas, swBand, msToPairs(cur));
-    }
-    if (kindSw) {
-      kindSw.textContent = cur > 0 || swRunning ? msToKindText(cur) : "";
-    }
-  }
-
-  function swLoop() {
-    swRaf = 0;
-    if (!swRunning || !swBand || !swBand.open || document.hidden) return;
-    drawSw();
-    swRaf = requestAnimationFrame(swLoop);
-  }
-
-  function syncSwLoops() {
-    if (swRaf) {
-      cancelAnimationFrame(swRaf);
-      swRaf = 0;
-    }
-    if (swKindTimer) {
-      clearInterval(swKindTimer);
-      swKindTimer = 0;
-    }
-    drawSw();
-    if (!swRunning || document.hidden) return;
-    if (swBand && swBand.open) {
-      swRaf = requestAnimationFrame(swLoop);
-    } else {
-      swKindTimer = setInterval(drawSw, 250);
-    }
-  }
-
-  function renderSwLaps() {
-    if (!swLapsEl) return;
-    swLapsEl.textContent = "";
-    if (swLaps.length === 0) return;
-    const diffs = swLaps.map((t, i) => (i > 0 ? t - swLaps[i - 1] : t));
-    for (let i = swLaps.length - 1; i >= 0; i -= 1) {
+  function renderLaps() {
+    swLapsEl.replaceChildren(...swLaps.map((t, i) => {
       const row = document.createElement("div");
-      row.className = "cw-lap-row";
-      const lbl = document.createElement("span");
-      lbl.textContent = `${W.stopwatch.lapLabel} ${i + 1}`;
-      const val = document.createElement("span");
-      val.className = "cw-lap-val";
-      val.textContent = msToKindText(diffs[i]);
-      row.append(lbl, val);
-      swLapsEl.appendChild(row);
-    }
+      row.className = "sun-lap";
+      const time = document.createElement("b");
+      time.textContent = msToText(i ? t - swLaps[i - 1] : t, true);
+      row.append(`${W.stopwatch.lapLabel} ${i + 1}`, time);
+      return row;
+    }).reverse());
+    swLapsEl.scrollTop = 0;
+    if (swLaps.length) swLapsEl.tabIndex = 0;
+    else swLapsEl.removeAttribute("tabindex");
   }
 
-  if (btnSwStart) {
-    btnSwStart.addEventListener("click", () => {
-      if (!swRunning) {
-        swRunning = true;
-        swStartTs = Date.now();
-        btnSwStart.textContent = W.stopwatch.pause;
-      } else {
-        swElapsed += Date.now() - swStartTs;
-        swRunning = false;
-        btnSwStart.textContent = W.stopwatch.start;
-      }
-      syncSwLoops();
-    });
-  }
+  swStartBtn.addEventListener("click", () => {
+    if (swRunning) swElapsed += Date.now() - swStart;
+    else swStart = Date.now();
+    swRunning = !swRunning;
+    swStartBtn.textContent = swRunning ? W.stopwatch.pause : W.stopwatch.start;
+    paintLive();
+    wake();
+  });
 
-  if (btnSwLap) {
-    btnSwLap.addEventListener("click", () => {
-      if (!swRunning) return;
-      swLaps.push(swCurrentMs());
-      renderSwLaps();
-    });
-  }
+  $("#btn-sw-lap").addEventListener("click", () => {
+    if (!swRunning) return;
+    swLaps.push(swMs());
+    renderLaps();
+  });
 
-  if (btnSwReset) {
-    btnSwReset.addEventListener("click", () => {
-      swRunning = false;
-      swElapsed = 0;
-      swLaps = [];
-      if (btnSwStart) btnSwStart.textContent = W.stopwatch.start;
-      renderSwLaps();
-      syncSwLoops();
-    });
-  }
+  $("#btn-sw-reset").addEventListener("click", () => {
+    swRunning = false;
+    swElapsed = 0;
+    swLaps = [];
+    swStartBtn.textContent = W.stopwatch.start;
+    renderLaps();
+    paintLive();
+    wake();
+  });
 
-  // ---- Countdown Timer ----
-  const timerBand = $("#p-timer");
-  const timerInputs = $("#timer-inputs");
-  const timerPresets = $("#timer-presets");
-  const timerCanvasWrap = $("#timer-canvas-wrap");
-  const timerCanvas = $("#timer-canvas");
+  // ---- Timer ----
+  const timerStartBtn = $("#btn-timer-start");
   const timerDoneEl = $("#timer-done");
-  const kindTimer = $("#kind-timer");
-  const tiH = $("#ti-h");
-  const tiM = $("#ti-m");
-  const tiS = $("#ti-s");
-  const btnTimerStart = $("#btn-timer-start");
-  const btnTimerReset = $("#btn-timer-reset");
-
+  const timerSetup = $("#timer-setup");
+  const timerInputs = ["#ti-h", "#ti-m", "#ti-s"].map((id) => $(id));
   let timerRunning = false;
   let timerFinished = false;
-  let timerEndTs = 0;
-  let timerRemMs = 0;
-  let timerRaf = 0;
-  let timerKindTimer = 0;
+  let timerEnd = 0;
+  let timerLeft = 0;
+  let timerAlarm = 0;
+  let audio = null;
 
-  function getTimerInputMs() {
-    const h = Math.max(0, Number(tiH && tiH.value) || 0);
-    const m = Math.max(0, Number(tiM && tiM.value) || 0);
-    const s = Math.max(0, Number(tiS && tiS.value) || 0);
-    return (h * 3600 + m * 60 + s) * 1000;
+  function timerInputMs() {
+    const [h, m, s] = timerInputs.map((el) => Math.max(0, Math.min(Number(el.max), Math.floor(Number(el.value)) || 0)));
+    return ((h * 60 + m) * 60 + s) * 1000;
   }
 
-  function playTimerTone() {
+  function timerMs() {
+    if (timerRunning) return Math.max(0, timerEnd - Date.now());
+    if (timerFinished) return 0;
+    return timerLeft || timerInputMs();
+  }
+
+  function playTone() {
+    if (!audio) return;
     try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      const actx = new AC();
-      const osc = actx.createOscillator();
-      const gain = actx.createGain();
+      const osc = audio.createOscillator();
+      const gain = audio.createGain();
       osc.type = "sine";
-      osc.frequency.setValueAtTime(880, actx.currentTime);
-      gain.gain.setValueAtTime(0.25, actx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + 0.8);
+      osc.frequency.setValueAtTime(880, audio.currentTime);
+      gain.gain.setValueAtTime(0.25, audio.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audio.currentTime + 0.8);
       osc.connect(gain);
-      gain.connect(actx.destination);
+      gain.connect(audio.destination);
       osc.start();
-      osc.stop(actx.currentTime + 0.8);
+      osc.stop(audio.currentTime + 0.8);
     } catch (_) {}
   }
 
-  function timerRemainingMs() {
-    if (timerRunning) return Math.max(0, timerEndTs - Date.now());
-    if (timerFinished) return 0;
-    if (timerRemMs > 0) return timerRemMs;
-    return getTimerInputMs();
+  function setTimer(state) {
+    clearTimeout(timerAlarm);
+    timerRunning = state === "running";
+    timerFinished = state === "done";
+    timerDoneEl.textContent = timerFinished ? W.timer.done : "";
+    timerSetup.hidden = state !== "idle";
+    timerStartBtn.textContent = timerRunning ? W.timer.pause : state === "paused" ? W.timer.resume : W.timer.start;
+    // The alarm has its own timeout, so that it also rings while the page is in the background.
+    if (timerRunning) timerAlarm = setTimeout(checkTimer, Math.max(0, timerEnd - Date.now()));
+    showView(view);
+    paintLive();
   }
 
-  function finishTimer() {
-    timerRunning = false;
-    timerFinished = true;
-    timerRemMs = 0;
-    if (btnTimerStart) btnTimerStart.textContent = W.timer.start;
-    if (timerDoneEl) timerDoneEl.hidden = false;
-    if (kindTimer) kindTimer.textContent = W.timer.done;
-    if (timerBand && timerBand.open) {
-      drawPairsCanvas(timerCanvas, timerBand, ["00", "00", "00"]);
-    }
-    playTimerTone();
-  }
-
-  function drawTimer() {
-    if (timerRunning && Date.now() >= timerEndTs) {
-      finishTimer();
-      syncTimerLoops();
+  function checkTimer() {
+    if (!timerRunning) return;
+    if (Date.now() < timerEnd) {
+      timerAlarm = setTimeout(checkTimer, timerEnd - Date.now());
       return;
     }
-    const rem = timerRemainingMs();
-    if (timerBand && timerBand.open) {
-      drawPairsCanvas(timerCanvas, timerBand, msToPairs(rem));
+    timerLeft = 0;
+    setTimer("done");
+    playTone();
+  }
+
+  timerStartBtn.addEventListener("click", () => {
+    if (timerRunning) {
+      timerLeft = timerMs();
+      setTimer("paused");
+      return;
     }
-    if (kindTimer) {
-      if (timerFinished) kindTimer.textContent = W.timer.done;
-      else if (timerRunning || timerRemMs > 0) kindTimer.textContent = msToCountdownText(rem);
-      else kindTimer.textContent = "";
-    }
+    const ms = timerLeft || timerInputMs();
+    if (ms <= 0) return;
+    // Browsers only allow sound that a press has started.
+    try {
+      audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+    } catch (_) {}
+    timerEnd = Date.now() + ms;
+    setTimer("running");
+  });
+
+  $("#btn-timer-reset").addEventListener("click", () => {
+    timerLeft = 0;
+    setTimer("idle");
+  });
+
+  $("#timer-presets").addEventListener("click", (e) => {
+    const btn = e.target.closest("button[data-mins]");
+    if (!btn) return;
+    ["0", btn.dataset.mins, "0"].forEach((v, i) => { timerInputs[i].value = v; });
+    wake();
+  });
+  for (const el of timerInputs) el.addEventListener("input", wake);
+
+  // A running stopwatch or timer shows its time on its own button while another view is open.
+  function paintLive() {
+    const sw = swMs();
+    const timer = timerMs();
+    const timerOn = timerRunning || timerLeft > 0;
+    setText($("#live-stopwatch"), view !== "stopwatch" && sw > 0 ? msToText(sw) : "");
+    setText($("#live-timer"), view === "timer" ? "" : timerFinished ? W.timer.done : timerOn ? msToText(Math.ceil(timer / 1000) * 1000) : "");
+    setText($("#sw-sr"), msToText(sw));
+    setText($("#timer-sr"), msToText(Math.ceil(timer / 1000) * 1000));
   }
 
-  function timerLoop() {
-    timerRaf = 0;
-    if (!timerRunning || !timerBand || !timerBand.open || document.hidden) return;
-    drawTimer();
-    if (timerRunning) timerRaf = requestAnimationFrame(timerLoop);
+  // ---- World time ----
+  const worldEl = $("#world-list");
+
+  function dayWord(ts, here, there) {
+    const a = localParts(ts, here);
+    const b = localParts(ts, there);
+    const diff = Math.round((Date.UTC(b.year, b.month, b.day) - Date.UTC(a.year, a.month, a.day)) / 864e5);
+    return diff === -1 ? W.world.yesterday : diff === 1 ? W.world.tomorrow : "";
   }
 
-  function syncTimerLoops() {
-    if (timerRaf) {
-      cancelAnimationFrame(timerRaf);
-      timerRaf = 0;
-    }
-    if (timerKindTimer) {
-      clearInterval(timerKindTimer);
-      timerKindTimer = 0;
-    }
-    drawTimer();
-    if (!timerRunning || document.hidden) return;
-    if (timerBand && timerBand.open) {
-      timerRaf = requestAnimationFrame(timerLoop);
-    } else {
-      timerKindTimer = setInterval(drawTimer, 250);
-    }
-  }
-
-  if (timerPresets) {
-    timerPresets.addEventListener("click", (e) => {
-      const btn = e.target.closest("button[data-mins]");
-      if (!btn || timerRunning) return;
-      const mins = Number(btn.dataset.mins) || 0;
-      if (tiH) tiH.value = "0";
-      if (tiM) tiM.value = String(mins);
-      if (tiS) tiS.value = "0";
-      timerRemMs = 0;
-      timerFinished = false;
-      if (timerDoneEl) timerDoneEl.hidden = true;
-      drawTimer();
-    });
-  }
-
-  for (const inp of [tiH, tiM, tiS]) {
-    if (inp) {
-      inp.addEventListener("input", () => {
-        if (timerRunning) return;
-        timerRemMs = 0;
-        timerFinished = false;
-        if (timerDoneEl) timerDoneEl.hidden = true;
-        drawTimer();
-      });
-    }
-  }
-
-  if (btnTimerStart) {
-    btnTimerStart.addEventListener("click", () => {
-      if (!timerRunning) {
-        const ms = timerRemMs > 0 ? timerRemMs : getTimerInputMs();
-        if (ms <= 0) return;
-        timerFinished = false;
-        if (timerDoneEl) timerDoneEl.hidden = true;
-        if (timerInputs) timerInputs.hidden = true;
-        if (timerPresets) timerPresets.hidden = true;
-        timerEndTs = Date.now() + ms;
-        timerRunning = true;
-        btnTimerStart.textContent = W.timer.pause;
-      } else {
-        timerRemMs = Math.max(0, timerEndTs - Date.now());
-        timerRunning = false;
-        btnTimerStart.textContent = W.timer.resume;
-      }
-      syncTimerLoops();
-    });
-  }
-
-  if (btnTimerReset) {
-    btnTimerReset.addEventListener("click", () => {
-      timerRunning = false;
-      timerFinished = false;
-      timerRemMs = 0;
-      if (timerDoneEl) timerDoneEl.hidden = true;
-      if (timerInputs) timerInputs.hidden = false;
-      if (timerPresets) timerPresets.hidden = false;
-      if (btnTimerStart) btnTimerStart.textContent = W.timer.start;
-      syncTimerLoops();
-    });
-  }
-
-  // ---- World list ----
-  const worldBand = $("#p-world");
-  const worldListEl = $("#world-list");
-
-  function formatCityTime(ts, tz) {
-    const p = getLocalParts(ts, tz);
-    if (CFG.h24) return `${pad(p.h24)}:${pad(p.m)}`;
-    const h12 = p.h24 % 12 || 12;
-    return `${pad(h12)}:${pad(p.m)} ${p.h24 >= 12 ? "PM" : "AM"}`;
-  }
-
-  function dayDiffLabel(ts, hereTz, targetTz) {
-    const h = getLocalParts(ts, hereTz);
-    const t = getLocalParts(ts, targetTz);
-    const diff = Math.round((Date.UTC(t.year, t.month, t.day) - Date.UTC(h.year, h.month, h.day)) / 86400000);
-    if (diff === -1) return W.world.yesterday;
-    if (diff === 1) return W.world.tomorrow;
-    return "";
-  }
-
-  function makeWorldRow(name, timeStr, dayDiff, isHere) {
+  function worldRow(name, time, day, here) {
     const row = document.createElement("div");
-    row.className = isHere ? "cw-world-row cw-world-row--here" : "cw-world-row";
-
-    const left = document.createElement("div");
-    left.className = "cw-world-city";
-    left.textContent = name;
-
-    const right = document.createElement("div");
-    right.className = "cw-world-right";
-    if (dayDiff) {
-      const diffEl = document.createElement("span");
-      diffEl.className = "cw-world-day";
-      diffEl.textContent = dayDiff;
-      right.appendChild(diffEl);
+    row.className = here ? "sun-city sun-city--here" : "sun-city";
+    const label = document.createElement("span");
+    label.textContent = name;
+    const clock = document.createElement("b");
+    clock.textContent = time;
+    row.append(label);
+    if (day) {
+      const word = document.createElement("small");
+      word.textContent = day;
+      row.append(word);
     }
-    const timeEl = document.createElement("span");
-    timeEl.className = "cw-world-time";
-    timeEl.textContent = timeStr;
-    right.appendChild(timeEl);
-
-    row.append(left, right);
+    row.append(clock);
     return row;
   }
 
-  function renderWorldList() {
-    if (!worldListEl) return;
-    const ts = getAtomicTime();
-    const loc = CFG.loc || {};
-    const hereTz = loc.tz && isValidZone(loc.tz) ? loc.tz : null;
-    worldListEl.textContent = "";
-
-    if (hereTz) {
-      const hereName = cityOnlyLabel(loc.label) || labelFromZone(hereTz);
-      worldListEl.appendChild(makeWorldRow(hereName, formatCityTime(ts, hereTz), "", true));
-    }
-
+  function renderWorld() {
+    const ts = now();
+    const loc = CFG.loc;
+    const here = isValidZone(loc.tz) ? loc.tz : null;
+    const rows = here ? [worldRow(cityOnlyLabel(loc.label) || labelFromZone(here), cityTime(ts, here), "", true)] : [];
     for (const c of CITIES) {
-      if (hereTz && c.tz === hereTz) continue;
-      const diff = hereTz ? dayDiffLabel(ts, hereTz, c.tz) : "";
-      worldListEl.appendChild(makeWorldRow(cityNameFor(c), formatCityTime(ts, c.tz), diff, false));
+      if (c.tz !== here) rows.push(worldRow(cityName(c), cityTime(ts, c.tz), here ? dayWord(ts, here, c.tz) : "", false));
     }
+    worldEl.replaceChildren(...rows);
   }
 
-  let worldTimer = 0;
-  function syncWorldLoop() {
-    if (worldTimer) {
-      clearInterval(worldTimer);
-      worldTimer = 0;
-    }
-    if (worldBand && worldBand.open && !document.hidden) {
-      renderWorldList();
-      worldTimer = setInterval(renderWorldList, 1000);
-    }
-  }
-
-  // ---- 3D Canvas Globe ----
-  const globeBand = $("#p-globe");
-  const globeWrap = $("#globe-wrap");
+  // ---- Globe ----
   const globeCanvas = $("#globe-canvas");
+  const g = globeCanvas.getContext("2d");
+  let rotY = 0.32;
+  let rotX = 0.18;
+  let spin = 0;
+  let drag = null;
 
-  let globeCtrl = null;
-  if (globeCanvas && globeWrap && globeBand) {
-    const gCtx = globeCanvas.getContext("2d");
-    let rotY = 0.32;
-    let rotX = 0.18;
-    let velX = 0;
-    let drag = false;
-    let lx = 0;
-    let ly = 0;
-    let globeInView = true;
-    let globeRaf = 0;
+  const globeRadius = (w, h) => Math.max(1, Math.min(w, h) / 2 - 4);
+  const clampTilt = (x) => Math.max(-1.05, Math.min(1.05, x));
 
-    function resizeGlobe() {
-      const rect = globeWrap.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      globeCanvas.width = Math.round(rect.width * dpr);
-      globeCanvas.height = Math.round(rect.height * dpr);
-      gCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      if (globeBand.open) drawGlobeOnce();
-    }
-
-    function ll2v(lat, lon) {
-      const p = ((90 - lat) * Math.PI) / 180;
-      const l = (lon * Math.PI) / 180;
-      return [Math.sin(p) * Math.sin(l), Math.cos(p), Math.sin(p) * Math.cos(l)];
-    }
-
-    function rv([x, y, z]) {
-      const cy = Math.cos(rotY), sy = Math.sin(rotY);
-      const x2 = x * cy + z * sy;
-      const z2 = -x * sy + z * cy;
-      const cx = Math.cos(rotX), sx = Math.sin(rotX);
-      return [x2, y * cx - z2 * sx, y * sx + z2 * cx];
-    }
-
-    const grat = [];
-    for (let lon = -180; lon < 180; lon += 30) {
-      const l = [];
-      for (let lat = -90; lat <= 90; lat += 4) l.push(ll2v(lat, lon));
-      grat.push(l);
-    }
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const l = [];
-      for (let lon = -180; lon <= 180; lon += 4) l.push(ll2v(lat, lon));
-      grat.push(l);
-    }
-
-    const landPts = decodeLand(LAND_BITS, LAND_STEP).map(([lat, lon]) => ll2v(lat, lon));
-    const pinTimes = new Map();
-    let pinKey = "";
-    function pinTime(tz, ts) {
-      const key = Math.floor(ts / 60000) + "|" + CFG.h24;
-      if (key !== pinKey) {
-        pinKey = key;
-        pinTimes.clear();
-      }
-      if (!pinTimes.has(tz)) {
-        pinTimes.set(tz, formatCityTime(ts, tz));
-      }
-      return pinTimes.get(tz);
-    }
-
-    function drawGlobeOnce() {
-      const Wpx = globeCanvas.offsetWidth;
-      const Hpx = globeCanvas.offsetHeight;
-      if (!Wpx || !Hpx) return;
-      const cx = Wpx / 2;
-      const cy = Hpx / 2;
-      const GR = Math.min(Wpx, Hpx) * 0.46;
-      const pal = bandColors(globeBand);
-      const [ir, ig, ib] = pal.rgb;
-      const reduced = reducedMq.matches;
-      const pulseColor = "#cdb4f5";
-
-      gCtx.clearRect(0, 0, Wpx, Hpx);
-
-      gCtx.save();
-      gCtx.beginPath();
-      gCtx.arc(cx, cy, GR, 0, Math.PI * 2);
-      gCtx.fillStyle = pal.bg;
-      gCtx.fill();
-      gCtx.clip();
-
-      gCtx.strokeStyle = `rgba(${ir}, ${ig}, ${ib}, 0.16)`;
-      gCtx.lineWidth = 0.8;
-      for (const pts of grat) {
-        gCtx.beginPath();
-        let pv = false;
-        for (const pt of pts) {
-          const [rx, ry, rz] = rv(pt);
-          if (rz > 0) {
-            if (!pv) gCtx.moveTo(cx + rx * GR, cy - ry * GR);
-            else gCtx.lineTo(cx + rx * GR, cy - ry * GR);
-          }
-          pv = rz > 0;
-        }
-        gCtx.stroke();
-      }
-      gCtx.restore();
-
-      const r = GR * 0.0072;
-      const near = new Path2D();
-      const rim = new Path2D();
-      for (const pt of landPts) {
-        const [rx, ry, rz] = rv(pt);
-        if (rz > 0.04) {
-          const sx = cx + rx * GR;
-          const sy = cy - ry * GR;
-          const pth = rz > 0.35 ? near : rim;
-          pth.moveTo(sx + r, sy);
-          pth.arc(sx, sy, r, 0, Math.PI * 2);
-        }
-      }
-      gCtx.fillStyle = `rgba(${ir}, ${ig}, ${ib}, 0.7)`;
-      gCtx.fill(near);
-      gCtx.fillStyle = `rgba(${ir}, ${ig}, ${ib}, 0.32)`;
-      gCtx.fill(rim);
-
-      gCtx.beginPath();
-      gCtx.arc(cx, cy, GR, 0, Math.PI * 2);
-      gCtx.strokeStyle = `rgba(${ir}, ${ig}, ${ib}, 0.45)`;
-      gCtx.lineWidth = 1.5;
-      gCtx.stroke();
-
-      gCtx.fillStyle = pal.ink;
-      for (const city of CITIES) {
-        const [rx, ry, rz] = rv(ll2v(city.lat, city.lon));
-        if (rz < 0.08) continue;
-        gCtx.globalAlpha = Math.min(1, (rz - 0.08) * 6);
-        gCtx.beginPath();
-        gCtx.arc(cx + rx * GR, cy - ry * GR, 2.5, 0, Math.PI * 2);
-        gCtx.fill();
-      }
-      gCtx.globalAlpha = 1;
-
-      const loc = CFG.loc || {};
-      const hasYou = typeof loc.lat === "number" && typeof loc.lon === "number";
-      let youV = null;
-      if (hasYou) {
-        const [rx, ry, rz] = rv(ll2v(loc.lat, loc.lon));
-        youV = { rx, ry, rz, sx: cx + rx * GR, sy: cy - ry * GR };
-        if (rz > 0.02) {
-          const alpha = Math.min(1, (rz - 0.02) * 6);
-          if (reduced) {
-            gCtx.beginPath();
-            gCtx.arc(youV.sx, youV.sy, 9, 0, Math.PI * 2);
-            gCtx.strokeStyle = pal.ink;
-            gCtx.globalAlpha = 0.4;
-            gCtx.lineWidth = 1.5;
-            gCtx.stroke();
-          } else {
-            const cyc = (performance.now() % 1800) / 1800;
-            gCtx.beginPath();
-            gCtx.arc(youV.sx, youV.sy, 4 + cyc * 8, 0, Math.PI * 2);
-            gCtx.strokeStyle = pal.ink;
-            gCtx.globalAlpha = 0.55 * (1 - cyc);
-            gCtx.lineWidth = 1.5;
-            gCtx.stroke();
-          }
-          gCtx.globalAlpha = 0.95 * alpha;
-          gCtx.beginPath();
-          gCtx.arc(youV.sx, youV.sy, 4, 0, Math.PI * 2);
-          gCtx.fillStyle = pulseColor;
-          gCtx.fill();
-          gCtx.globalAlpha = 1;
-        }
-      }
-
-      gCtx.font = "600 12px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
-      const nowTs = getAtomicTime();
-      const candidates = [];
-      if (hasYou && youV && youV.rz > 0.25) {
-        candidates.push({
-          isYou: true,
-          name: cityOnlyLabel(loc.label) || labelFromZone(loc.tz),
-          tz: loc.tz,
-          sx: youV.sx,
-          sy: youV.sy,
-          rz: youV.rz
-        });
-      }
-      const cityCands = [];
-      for (const city of CITIES) {
-        if (hasYou && Math.abs(city.lat - loc.lat) <= 0.5 && Math.abs(city.lon - loc.lon) <= 0.5) continue;
-        const [rx, ry, rz] = rv(ll2v(city.lat, city.lon));
-        if (rz > 0.25) {
-          cityCands.push({
-            isYou: false,
-            name: cityNameFor(city),
-            tz: city.tz,
-            sx: cx + rx * GR,
-            sy: cy - ry * GR,
-            rz
-          });
-        }
-      }
-      cityCands.sort((a, b) => b.rz - a.rz);
-      candidates.push(...cityCands);
-
-      const placed = [];
-      for (const cand of candidates) {
-        const text = `${cand.name}  ${pinTime(cand.tz, nowTs)}`;
-        const w = gCtx.measureText(text).width + 14;
-        const h = 22;
-        const x = Math.max(2, Math.min(Wpx - 2 - w, cand.sx - w / 2));
-        if (x < 2 || x + w > Wpx - 2) continue;
-
-        const yOptions = [cand.sy - 8 - h, cand.sy + 8];
-        let chosenY = null;
-        for (const y of yOptions) {
-          if (y < 2 || y + h > Hpx - 2) continue;
-          const hit = placed.some(
-            (b) => !(x + w + 3 <= b.x || b.x + b.w + 3 <= x || y + h + 3 <= b.y || b.y + b.h + 3 <= y)
-          );
-          if (!hit) {
-            chosenY = y;
-            break;
-          }
-        }
-        if (chosenY === null) continue;
-        placed.push({ x, y: chosenY, w, h });
-
-        gCtx.fillStyle = pal.bg;
-        gCtx.fillRect(x, chosenY, w, h);
-        gCtx.strokeStyle = pal.ink;
-        gCtx.lineWidth = cand.isYou ? 2 : 1;
-        gCtx.strokeRect(x, chosenY, w, h);
-
-        gCtx.fillStyle = pal.ink;
-        gCtx.textBaseline = "middle";
-        gCtx.textAlign = "left";
-        gCtx.fillText(text, x + 7, chosenY + h / 2);
-      }
-    }
-
-    function globeFrame() {
-      globeRaf = 0;
-      if (!globeBand.open || !globeInView || document.hidden) return;
-      if (!drag && !reducedMq.matches) rotY += velX * 0.88;
-      velX *= 0.88;
-      drawGlobeOnce();
-      if (!reducedMq.matches) {
-        globeRaf = requestAnimationFrame(globeFrame);
-      }
-    }
-
-    function syncGlobeLoop() {
-      if (globeRaf) {
-        cancelAnimationFrame(globeRaf);
-        globeRaf = 0;
-      }
-      if (!globeBand.open || !globeInView || document.hidden) return;
-      resizeGlobe();
-      drawGlobeOnce();
-      if (!reducedMq.matches) {
-        globeRaf = requestAnimationFrame(globeFrame);
-      }
-    }
-
-    globeCanvas.addEventListener("mousedown", (e) => {
-      drag = true;
-      lx = e.clientX;
-      ly = e.clientY;
-      velX = 0;
-    });
-    window.addEventListener("mousemove", (e) => {
-      if (!drag) return;
-      const dx = e.clientX - lx;
-      rotY += dx * 0.005;
-      rotX = Math.max(-1.05, Math.min(1.05, rotX + (e.clientY - ly) * 0.003));
-      velX = dx * 0.005;
-      lx = e.clientX;
-      ly = e.clientY;
-      if (reducedMq.matches) drawGlobeOnce();
-    });
-    window.addEventListener("mouseup", () => {
-      drag = false;
-    });
-
-    globeCanvas.addEventListener(
-      "touchstart",
-      (e) => {
-        drag = true;
-        lx = e.touches[0].clientX;
-        ly = e.touches[0].clientY;
-        velX = 0;
-      },
-      { passive: true }
-    );
-    globeCanvas.addEventListener(
-      "touchmove",
-      (e) => {
-        if (!drag) return;
-        const dx = e.touches[0].clientX - lx;
-        rotY += dx * 0.005;
-        rotX = Math.max(-1.05, Math.min(1.05, rotX + (e.touches[0].clientY - ly) * 0.003));
-        velX = dx * 0.005;
-        lx = e.touches[0].clientX;
-        ly = e.touches[0].clientY;
-        if (reducedMq.matches) drawGlobeOnce();
-      },
-      { passive: true }
-    );
-    globeCanvas.addEventListener("touchend", () => {
-      drag = false;
-    });
-
-    if (typeof ResizeObserver === "function") {
-      new ResizeObserver(resizeGlobe).observe(globeWrap);
-    } else {
-      window.addEventListener("resize", resizeGlobe);
-    }
-
-    if (typeof IntersectionObserver === "function") {
-      new IntersectionObserver(
-        (entries) => {
-          for (const entry of entries) globeInView = entry.isIntersecting;
-          syncGlobeLoop();
-        },
-        { threshold: 0.01 }
-      ).observe(globeWrap);
-    }
-
-    globeCtrl = {
-      sync: syncGlobeLoop,
-      redraw: drawGlobeOnce,
-      setView(lat, lon) {
-        rotY = (-lon * Math.PI) / 180;
-        rotX = Math.max(-1.05, Math.min(1.05, ((lat * Math.PI) / 180) * 0.6));
-        velX = 0;
-        if (globeBand.open) drawGlobeOnce();
-      }
-    };
+  function onSphere(lat, lon) {
+    const p = ((90 - lat) * Math.PI) / 180;
+    const l = (lon * Math.PI) / 180;
+    return [Math.sin(p) * Math.sin(l), Math.cos(p), Math.sin(p) * Math.cos(l)];
   }
 
-  // ---- Data band ----
-  const dataUtc = $("#data-utc");
-  const dataEpoch = $("#data-epoch");
-  const dataEpochBtn = $("#data-epoch-btn");
-  const dataServer = $("#data-server");
-  const dataAcc = $("#data-acc");
-  const dataZone = $("#data-zone");
-  const dataSource = $("#data-source");
-  let dataTimer = 0;
+  function turned([x, y, z]) {
+    const cy = Math.cos(rotY);
+    const sy = Math.sin(rotY);
+    const x2 = x * cy + z * sy;
+    const z2 = -x * sy + z * cy;
+    const cx = Math.cos(rotX);
+    const sx = Math.sin(rotX);
+    return [x2, y * cx - z2 * sx, y * sx + z2 * cx];
+  }
+
+  function turnGlobe(lat, lon) {
+    rotY = (-lon * Math.PI) / 180;
+    rotX = clampTilt(((lat * Math.PI) / 180) * 0.6);
+    spin = 0;
+  }
+
+  const landPts = decodeLand().map(([lat, lon]) => onSphere(lat, lon));
+
+  function drawGlobe() {
+    const w = globeCanvas.clientWidth;
+    const h = globeCanvas.clientHeight;
+    if (!w || !h) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    if (globeCanvas.width !== Math.round(w * dpr) || globeCanvas.height !== Math.round(h * dpr)) {
+      globeCanvas.width = Math.round(w * dpr);
+      globeCanvas.height = Math.round(h * dpr);
+    }
+    if (!drag && !calm.matches) rotY += spin;
+    spin *= 0.92;
+
+    const cx = w / 2;
+    const cy = h / 2;
+    const R = globeRadius(w, h);
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+
+    // The ball itself is drawn like the digits; here only land, places and labels.
+    const dot = R * 0.0085;
+    const near = new Path2D();
+    const far = new Path2D();
+    for (const pt of landPts) {
+      const [x, y, z] = turned(pt);
+      if (z <= 0.04) continue;
+      (z > 0.35 ? near : far).rect(cx + x * R - dot, cy - y * R - dot, dot * 2, dot * 2);
+    }
+    g.fillStyle = colors.ground;
+    g.globalAlpha = 0.45;
+    g.fill(far);
+    g.globalAlpha = 0.85;
+    g.fill(near);
+    g.globalAlpha = 1;
+
+    const loc = CFG.loc;
+    const ts = now();
+    const marks = [];
+    const hasYou = typeof loc.lat === "number" && typeof loc.lon === "number";
+    if (hasYou) marks.push({ you: true, name: cityOnlyLabel(loc.label) || labelFromZone(loc.tz), tz: loc.tz, at: turned(onSphere(loc.lat, loc.lon)) });
+    const others = CITIES
+      .filter((c) => !hasYou || Math.abs(c.lat - loc.lat) > 0.5 || Math.abs(c.lon - loc.lon) > 0.5)
+      .map((c) => ({ you: false, name: cityName(c), tz: c.tz, at: turned(onSphere(c.lat, c.lon)) }))
+      .sort((a, b) => b.at[2] - a.at[2]);
+    marks.push(...others);
+
+    // The own place comes last, on top of its neighbours.
+    for (const m of [...others, ...marks.filter((x) => x.you)]) {
+      if (m.at[2] < 0.05) continue;
+      const s = m.you ? 7 : 4;
+      const x = cx + m.at[0] * R;
+      const y = cy - m.at[1] * R;
+      g.fillStyle = colors.ink;
+      g.fillRect(x - s - 2, y - s - 2, s * 2 + 4, s * 2 + 4);
+      g.fillStyle = m.you ? colors.shade : colors.ground;
+      g.fillRect(x - s, y - s, s * 2, s * 2);
+    }
+
+    g.font = "600 15px 'Atkinson Hyperlegible Next', system-ui, sans-serif";
+    g.textBaseline = "middle";
+    const placed = [];
+    for (const m of marks) {
+      if (m.at[2] < 0.25) continue;
+      const text = `${m.name}  ${cityTime(ts, m.tz)}`;
+      const bw = g.measureText(text).width + 16;
+      const bh = 26;
+      const x = Math.max(0, Math.min(w - bw, cx + m.at[0] * R - bw / 2));
+      const py = cy - m.at[1] * R;
+      const y = [py - 12 - bh, py + 12].find((top) => top >= 0 && top + bh <= h
+        && !placed.some((b) => x < b.x + b.w + 3 && b.x < x + bw + 3 && top < b.y + bh + 3 && b.y < top + bh + 3));
+      if (y === undefined) continue;
+      placed.push({ x, y, w: bw });
+      g.fillStyle = colors.ground;
+      g.fillRect(x, y, bw, bh);
+      g.fillStyle = colors.ink;
+      g.fillText(text, x + 8, y + bh / 2 + 1);
+    }
+  }
+
+  globeCanvas.addEventListener("pointerdown", (e) => {
+    drag = { x: e.clientX, y: e.clientY };
+    spin = 0;
+    globeCanvas.setPointerCapture(e.pointerId);
+  });
+  globeCanvas.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    spin = (e.clientX - drag.x) * 0.005;
+    rotY += spin;
+    rotX = clampTilt(rotX + (e.clientY - drag.y) * 0.003);
+    drag = { x: e.clientX, y: e.clientY };
+    if (calm.matches) drawGlobe();
+  });
+  for (const type of ["pointerup", "pointercancel"]) globeCanvas.addEventListener(type, () => { drag = null; });
+
+  // ---- Live facts ----
+  const epochBtn = $("#data-epoch-btn");
   let copiedUntil = 0;
 
-  function updateDataBand() {
-    const ts = getAtomicTime();
-    const utc = new Date(ts);
-    if (dataUtc) {
-      dataUtc.textContent = `${pad(utc.getUTCHours())}:${pad(utc.getUTCMinutes())}:${pad(utc.getUTCSeconds())} UTC`;
-    }
-    const epoch = Math.floor(ts / 1000);
-    if (dataEpoch) {
-      dataEpoch.textContent = Date.now() < copiedUntil ? W.data.copied : String(epoch);
-    }
-    if (dataEpochBtn) {
-      dataEpochBtn.dataset.epoch = String(epoch);
-    }
-    if (dataServer) {
-      dataServer.textContent = syncHost || (syncFailed ? W.data.none : W.data.waiting);
-    }
-    if (dataAcc) {
-      dataAcc.textContent = anchorTs !== null
-        ? `${W.data.plusMinus}${syncBound} ms`
-        : (syncFailed ? W.data.unsynced : W.data.waiting);
-    }
-    const loc = CFG.loc || {};
-    if (dataZone && loc.tz && isValidZone(loc.tz)) dataZone.textContent = `${loc.tz.replace(/_/g, " ")}, ${formatOffset(getOffsetForTick(ts, loc.tz))}`;
-    if (dataSource) dataSource.textContent = W.data.sources[loc.mode === "manual" || loc.mode === "device" ? loc.mode : loc.src] || W.data.waiting;
+  function paintData() {
+    const ts = now();
+    const loc = CFG.loc;
+    setText($("#data-utc"), `${new Date(ts).toISOString().slice(11, 19)} UTC`);
+    setText($("#data-epoch"), Date.now() < copiedUntil ? W.data.copied : String(Math.floor(ts / 1000)));
+    setText($("#data-server"), syncHost || (syncFailed ? W.data.none : W.data.waiting));
+    setText($("#data-acc"), anchorTs !== null ? `${W.data.plusMinus}${syncBound} ms` : syncFailed ? W.data.unsynced : W.data.waiting);
+    if (isValidZone(loc.tz)) setText($("#data-zone"), `${loc.tz.replace(/_/g, " ")}, ${formatOffset(offsetAt(ts, loc.tz))}`);
+    setText($("#data-source"), W.data.sources[placeSource()] || W.data.waiting);
   }
 
-  function syncDataLoop() {
-    if (dataTimer) {
-      clearInterval(dataTimer);
-      dataTimer = 0;
-    }
-    if (!document.hidden) {
-      updateDataBand();
-      dataTimer = setInterval(updateDataBand, 500);
-    }
+  epochBtn.addEventListener("click", () => {
+    if (navigator.clipboard) navigator.clipboard.writeText(String(Math.floor(now() / 1000))).catch(() => {});
+    copiedUntil = Date.now() + 1500;
+    paintData();
+    setTimeout(paintData, 1550);
+  });
+
+  // ---- Views and switches ----
+  const modeBtns = [...document.querySelectorAll(".sun-mode")];
+  const optionBtns = { h24: $("#btn-24h"), ms: $("#btn-ms"), hands: $("#btn-hands"), full: $("#btn-fullscreen") };
+
+  function showView(next) {
+    view = next;
+    sunEl.dataset.mode = view;
+    paintOptions();
+    for (const b of modeBtns) b.setAttribute("aria-pressed", String(b.dataset.mode === view));
+    sunEl.toggleAttribute("data-done", view === "timer" && timerFinished);
+    readColors();
+    faceKey = "";
+    paintWords(true);
+    paintLive();
+    wake();
   }
 
-  if (dataEpochBtn) {
-    dataEpochBtn.addEventListener("click", () => {
-      const val = dataEpochBtn.dataset.epoch || String(Math.floor(getAtomicTime() / 1000));
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(val).catch(() => {});
-      }
-      copiedUntil = Date.now() + 1500;
-      if (dataEpoch) dataEpoch.textContent = W.data.copied;
-      setTimeout(() => {
-        if (Date.now() >= copiedUntil) updateDataBand();
-      }, 1550);
-    });
+  function paintOptions() {
+    optionBtns.h24.setAttribute("aria-pressed", String(CFG.h24));
+    optionBtns.ms.setAttribute("aria-pressed", String(CFG.ms));
+    optionBtns.hands.setAttribute("aria-pressed", String(CFG.mode === "analog"));
+    // Only offer what does something in the current view.
+    const digits = view === "clock" && CFG.mode === "digital";
+    optionBtns.h24.hidden = view === "stopwatch" || view === "timer";
+    optionBtns.ms.hidden = !digits || calm.matches;
+    optionBtns.hands.hidden = view !== "clock";
+    optionBtns.full.setAttribute("aria-pressed", String(Boolean(document.fullscreenElement)));
   }
 
-  // ---- Place & Display controls ----
-  const locCitiesGrp = $("#loc-manual-cities");
-  if (locCitiesGrp) {
-    locCitiesGrp.textContent = "";
-    for (const c of CITIES) {
-      const opt = document.createElement("option");
-      opt.value = c.tz;
-      opt.textContent = cityNameFor(c);
-      locCitiesGrp.appendChild(opt);
-    }
-  }
-  const locDeviceOpt = $("#loc-manual-device");
-  if (locDeviceOpt) {
-    try {
-      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-      locDeviceOpt.textContent = `${W.place.deviceOpt} (${tz})`;
-    } catch (_) {}
-  }
-
-  const btnLocGps = $("#btn-loc-gps");
-  if (btnLocGps) {
-    btnLocGps.addEventListener("click", () => {
-      CFG.loc.mode = "auto";
-      resolveLocation({ allowPrompt: true });
-    });
-  }
-  const btnLocRefresh = $("#btn-loc-refresh");
-  if (btnLocRefresh) {
-    btnLocRefresh.addEventListener("click", () => {
-      resolveLocation({ allowPrompt: false });
-    });
-  }
-  const locManual = $("#loc-manual");
-  if (locManual) {
-    locManual.addEventListener("change", (e) => {
-      const v = e.target.value;
-      if (v === "auto") {
-        CFG.loc = { mode: "auto" };
-        saveConfig();
-        resolveLocation({ allowPrompt: false });
-      } else if (v === "device") {
-        const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
-        CFG.loc = {
-          mode: "device",
-          tz,
-          label: labelFromZone(tz),
-          src: "device",
-          at: Date.now()
-        };
-        saveConfig();
-        applyLocation();
-      } else {
-        const city = CITIES.find((c) => c.tz === v);
-        CFG.loc = {
-          mode: "manual",
-          tz: v,
-          label: city ? cityNameFor(city) : labelFromZone(v),
-          src: "manual",
-          lat: city ? city.lat : undefined,
-          lon: city ? city.lon : undefined,
-          at: Date.now()
-        };
-        saveConfig();
-        applyLocation();
-      }
-    });
-  }
-
-  const cfg24h = $("#cfg-24h");
-  const cfgMs = $("#cfg-ms");
-  const btnFullscreen = $("#btn-fullscreen");
-
-  if (cfg24h) {
-    cfg24h.checked = CFG.h24;
-    cfg24h.addEventListener("change", (e) => {
-      CFG.h24 = e.target.checked;
-      saveConfig();
-      updateFootText(true);
-      renderWorldList();
-      if (globeCtrl) globeCtrl.redraw();
-    });
-  }
-
-  if (cfgMs) {
-    cfgMs.checked = CFG.ms;
-    cfgMs.addEventListener("change", (e) => {
-      CFG.ms = e.target.checked;
-      saveConfig();
-      syncPosterLoop();
-    });
-  }
-
-  function setHandsMode(handsOn) {
-    CFG.mode = handsOn ? "analog" : "digital";
+  function setOption(change) {
+    Object.assign(CFG, change);
     saveConfig();
-    syncHandsUi();
-  }
-
-  if (btnHands) {
-    btnHands.addEventListener("click", () => {
-      setHandsMode(CFG.mode !== "analog");
-    });
+    paintOptions();
+    faceKey = "";
+    paintWords(true);
+    wake();
   }
 
   function toggleFullscreen() {
     if (!document.documentElement.requestFullscreen) return;
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
-    } else if (document.exitFullscreen) {
-      document.exitFullscreen().catch(() => {});
-    }
+    (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => {});
   }
 
-  if (btnFullscreen) {
-    if (!document.documentElement.requestFullscreen) {
-      btnFullscreen.hidden = true;
-    } else {
-      btnFullscreen.addEventListener("click", toggleFullscreen);
-    }
-  }
+  for (const b of modeBtns) b.addEventListener("click", () => showView(b.dataset.mode));
+  optionBtns.h24.addEventListener("click", () => setOption({ h24: !CFG.h24 }));
+  optionBtns.ms.addEventListener("click", () => setOption({ ms: !CFG.ms }));
+  optionBtns.hands.addEventListener("click", () => setOption({ mode: CFG.mode === "analog" ? "digital" : "analog" }));
+  optionBtns.full.addEventListener("click", toggleFullscreen);
+  optionBtns.full.hidden = !document.documentElement.requestFullscreen;
+  document.addEventListener("fullscreenchange", paintOptions);
 
-  // ---- Band toggle & ResizeObservers ----
-  if (swBand) {
-    swBand.addEventListener("toggle", syncSwLoops);
-    if (typeof ResizeObserver === "function" && swCanvas) {
-      new ResizeObserver(() => {
-        if (swBand.open) drawSw();
-      }).observe(swCanvas);
-    }
-  }
-  if (timerBand) {
-    timerBand.addEventListener("toggle", syncTimerLoops);
-    if (typeof ResizeObserver === "function" && timerCanvas) {
-      new ResizeObserver(() => {
-        if (timerBand.open) drawTimer();
-      }).observe(timerCanvas);
-    }
-  }
-  if (worldBand) worldBand.addEventListener("toggle", syncWorldLoop);
-  if (globeBand && globeCtrl) globeBand.addEventListener("toggle", globeCtrl.sync);
-
-  // ---- Panels above the dock ----
-  const tools = [...document.querySelectorAll("details.tool")];
-  const closeTools = () => tools.forEach((t) => { t.open = false; });
-
-  function openBandById(id) {
-    const el = document.getElementById(id);
-    if (el) el.open = !el.open;
-  }
-
-  document.addEventListener("click", (e) => {
-    if (e.target.closest(".tool-close")) {
-      const tool = e.target.closest("details");
-      tool.open = false;
-      $("summary", tool).focus();
-    } else if (placeBtn && placeBtn.contains(e.target)) {
-      $("#p-place").open = true;
-    } else if (!e.target.closest("#dock")) {
-      closeTools();
-    }
-  });
-  // Older browsers do not know that details with one name exclude each other.
-  for (const t of tools) t.addEventListener("toggle", () => { if (t.open) tools.forEach((o) => { if (o !== t) o.open = false; }); });
-
+  const KEYS = { s: "stopwatch", t: "timer", g: "globe", w: "world" };
   document.addEventListener("keydown", (e) => {
-    const activeEl = document.activeElement;
-    const tag = activeEl ? activeEl.tagName : "";
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+    if (e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
     const k = e.key.toLowerCase();
-    if (k === "f") {
-      e.preventDefault();
-      toggleFullscreen();
-    } else if (k === "s") {
-      openBandById("p-stopwatch");
-    } else if (k === "t") {
-      openBandById("p-timer");
-    } else if (k === "g") {
-      openBandById("p-globe");
-    } else if (k === "w") {
-      openBandById("p-world");
-    } else if (k === "l") {
-      openBandById("p-place");
-    } else if (e.key === "Escape") {
-      closeTools();
-    }
+    if (k === "l") togglePlace();
+    else if (placeDialog.open) return;
+    else if (k === "f") toggleFullscreen();
+    else if (KEYS[k]) showView(view === KEYS[k] ? "clock" : KEYS[k]);
+    else if (k === "escape") showView("clock");
   });
 
-  // ---- Observers & Visibility ----
-  if (hallEl && typeof IntersectionObserver === "function") {
-    new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          posterInView = entry.isIntersecting;
-        }
-        syncPosterLoop();
-      },
-      { threshold: 0.01 }
-    ).observe($("#hall-stage"));
-  }
+  // ---- Start, and what wakes or rests the page ----
+  new IntersectionObserver((entries) => {
+    inView = entries[entries.length - 1].isIntersecting;
+    wake();
+  }).observe(sunEl);
+  const watch = new ResizeObserver(resize);
+  watch.observe(sunEl);
+  watch.observe(boxEl);
+  watch.observe(globeWrap);
 
-  reducedMq.addEventListener("change", () => {
-    syncPosterLoop();
-    if (globeCtrl) globeCtrl.sync();
+  calm.addEventListener("change", () => showView(view));
+  window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => {
+    readColors();
+    wake();
   });
+  if (document.fonts) document.fonts.load("800 20px Anybody").then(wake, () => {});
 
+  const placeIsOld = (ms) => CFG.loc.mode === "auto" && Date.now() - (CFG.loc.at || 0) > ms;
   document.addEventListener("visibilitychange", () => {
-    syncPosterLoop();
-    syncSwLoops();
-    syncTimerLoops();
-    syncWorldLoop();
-    syncDataLoop();
-    if (globeCtrl) globeCtrl.sync();
-
-    if (document.visibilityState === "visible") {
-      if (Date.now() - lastNtpSync > 60000) syncNTP();
-      const locAge = Date.now() - (CFG.loc.at || 0);
-      if (CFG.loc.mode === "auto" && locAge > 30 * 60 * 1000) {
-        resolveLocation({ allowPrompt: false });
-      }
-    }
+    everySecond();
+    wake();
+    if (document.hidden) return;
+    if (Date.now() - lastSync > 60000) syncTime();
+    if (placeIsOld(30 * 60 * 1000)) resolveLocation();
   });
 
-  // ---- Boot ----
-  syncHandsUi();
+  paintOptions();
+  readColors();
   applyLocation();
-  syncDataLoop();
-  syncNTP();
-  setInterval(syncNTP, 180000);
-
-  const locAgeAtBoot = Date.now() - (CFG.loc.at || 0);
-  if (CFG.loc.mode === "auto" && (!CFG.loc.tz || locAgeAtBoot > 12 * 3600 * 1000)) {
-    resolveLocation({ allowPrompt: false });
-  }
+  showView("clock");
+  resize();
+  everySecond();
+  syncTime();
+  setInterval(syncTime, 180000);
+  if (!CFG.loc.tz || placeIsOld(12 * 3600 * 1000)) resolveLocation();
 })();

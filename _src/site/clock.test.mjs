@@ -135,4 +135,37 @@ assert.equal(turn[swap - 1].frame, 12, "swaps edge-on");
 assert.equal(turn[swap].frame, 0, "swaps edge-on");
 assert.ok(turn.every((s, i) => s.digit === (i < swap ? "3" : "4")), "swaps once");
 
+// 6. The face: digits stay inside the box, never overlap, and a slot does not depend on the digit in it.
+const FACES = [[328, 520], [700, 700], [1344, 600], [3300, 1100], [780, 180], [560, 120]];
+for (const groups of [[2, 2], [2, 2, 2], [3, 2, 2]]) {
+  for (const [W, H] of FACES) {
+    const L = ClockCore.timeLayout(groups, 2, W, H);
+    const name = `${groups} in ${W}x${H}`;
+    assert.equal(L.slots.length, groups.reduce((a, b) => a + b, 0) + 2, `slots for ${name}`);
+    for (const s of [...L.slots, ...L.ms]) {
+      assert.ok(s.x >= -1e-6 && s.y >= -1e-6 && s.x + s.w <= W + 1e-6 && s.y + s.h <= H + 1e-6, `slot inside ${name}`);
+    }
+    L.slots.forEach((a, i) => L.slots.slice(i + 1).forEach((b) => {
+      assert.ok(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y, `no overlap in ${name}`);
+    }));
+    assert.ok(L.ampm.y + L.ampm.size <= H + 1e-6, `AM/PM inside ${name}`);
+  }
+}
+assert.equal(ClockCore.timeLayout([2, 2], 2, 328, 520).stacked, true, "upright phone: hours over minutes");
+assert.equal(ClockCore.timeLayout([2, 2], 2, 1344, 600).stacked, false, "desktop: one row");
+
+// 7. The edge of the window as a dial
+const rim = ClockCore.rimPoints(400, 200, 200, 100);
+assert.deepEqual([0, 15, 30, 45].map((i) => rim[i].edge), ["top", "right", "bottom", "left"]);
+assert.deepEqual([Math.round(rim[0].x), Math.round(rim[0].y), Math.round(rim[15].x), Math.round(rim[15].y)], [200, 0, 400, 100]);
+for (const p of rim) assert.ok(p.x > -1e-6 && p.x < 400 + 1e-6 && p.y > -1e-6 && p.y < 200 + 1e-6, "mark on the edge");
+
+// 8. Shadow of a 10 x 10 square pushed 30 to the right: all pieces turn the same way and cover x from 0 to 40.
+const pieces = [];
+ClockCore.sweep([[[0, 0], [10, 0], [10, 10], [0, 10]]], 30, 0, (...q) => pieces.push(q));
+assert.equal(pieces.length, 2, "edges along the light have no shadow of their own");
+const area = (q) => q.reduce((sum, _, i) => (i % 2 ? sum : sum + q[i] * q[(i + 3) % 8] - q[(i + 2) % 8] * q[i + 1]), 0) / 2;
+assert.ok(pieces.every((q) => Math.sign(area(q)) === Math.sign(area(pieces[0]))), "same turn");
+assert.equal(Math.max(...pieces.flatMap((q) => q.filter((_, i) => i % 2 === 0))), 40);
+
 console.log("PASS clock.test.mjs");

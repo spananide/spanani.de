@@ -38,7 +38,7 @@ Worker (see below).
 | `/tools` | Free browser tools for server owners: a Discord timestamp generator, a permissions calculator with invite links, an embed builder that can post through a webhook, and a Minecraft MOTD generator. All client-side. |
 | `/changelog` | What changed on the site, newest first, grouped from the commit history into changes a visitor can see. Linked from every footer. English only. |
 | `/impressum`, `/datenschutz` | The German legal pages a site like this needs. |
-| `/clock` | A network-synced clock: digital and analog dial, a 3D-globe world clock, a stopwatch, a timer, settings that stick via `localStorage`. |
+| `/clock` | A network-synced clock: digits whose shadow is the second hand, a dial, world time with a globe, a stopwatch, a timer, settings that stick via `localStorage`. |
 | `/rust` | A raid calculator for the game Rust: pick walls, doors and deployables, choose which explosives you can use, and get the cheapest raid path (mixed combos included) with sulfur, gunpowder and every raw material. |
 | `/tennis` | An offline-first match tracker built mobile-first. |
 | `/tiktok-wrapped` | Turns a TikTok data export (ZIP or JSON) into a tap-through story with a picture to share. The file is read in the browser and never uploaded. German interface. |

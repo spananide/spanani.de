@@ -120,7 +120,7 @@
 
     const mailLink = document.createElement("a");
     mailLink.className = "rq-link";
-    mailLink.href = `mailto:${links.mail || "webmaster@spanani.de"}?subject=${encodeURIComponent(req.mailSubject)}`;
+    mailLink.href = `mailto:${links.mail || "spanani@tutamail.com"}?subject=${encodeURIComponent(req.mailSubject)}`;
     mailLink.textContent = req.mail;
 
     let sendBtn = null;
@@ -425,7 +425,7 @@
     contactInput.addEventListener("input", syncContactWidth);
 
     mailLink.addEventListener("click", () => {
-      const address = links.mail || "webmaster@spanani.de";
+      const address = links.mail || "spanani@tutamail.com";
       mailLink.href = `mailto:${address}?subject=${encodeURIComponent(req.mailSubject)}&body=${encodeURIComponent(buildSentence())}`;
     });
 

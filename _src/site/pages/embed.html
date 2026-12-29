@@ -1,0 +1,472 @@
+<!--@style-->
+<style>
+  .embed-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 56px);
+    padding: clamp(28px, 5vw, 56px) max(var(--pad-x), env(safe-area-inset-right)) clamp(40px, 6vw, 72px) max(var(--pad-x), env(safe-area-inset-left));
+    align-items: start;
+  }
+
+  .embed-preview-col {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+  }
+
+  /* Phone: preview, then the form, then JSON and webhook */
+  @media (max-width: 979.98px) {
+    .embed-preview-col {
+      display: contents;
+    }
+
+    .embed-preview-col > :first-child {
+      order: -1;
+    }
+  }
+
+  .embed-form-col {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    min-width: 0;
+  }
+
+  @media (min-width: 980px) {
+    .embed-layout {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    }
+
+    .embed-preview-col {
+      position: sticky;
+      top: 16px;
+    }
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px 28px;
+  }
+
+  @media (min-width: 600px) {
+    .form-row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .embed-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .embed-fields:empty {
+    display: none;
+  }
+
+  .embed-field {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 16px;
+    background: var(--tint);
+  }
+
+  .embed-field .actions {
+    justify-content: space-between;
+  }
+
+  .embed-subsec {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  /* The preview imitates Discord's own dark theme, so these colors are Discord's, not the site's. */
+  .dc {
+    --dc-bg: #313338;
+    --dc-embed: #2b2d31;
+    --dc-code: #1e1f22;
+    --dc-text: #dbdee1;
+    --dc-head: #f2f3f5;
+    --dc-muted: #949ba4;
+    --dc-link: #00a8fc;
+    padding: 18px;
+    background: var(--dc-bg);
+    color: var(--dc-text);
+    border-radius: 0;
+    font-size: 15px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+  }
+
+  .dc a {
+    color: var(--dc-link);
+    text-decoration: none;
+  }
+
+  .dc a:hover {
+    text-decoration: underline;
+  }
+
+  .dc code {
+    padding: 0 4px;
+    background: var(--dc-code);
+    font-size: 14px;
+  }
+
+  .dc-content {
+    white-space: pre-wrap;
+    margin-bottom: 6px;
+  }
+
+  .dc-embed {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 16px;
+    max-width: 520px;
+    padding: 10px 16px 16px 12px;
+    background: var(--dc-embed);
+    border-left: 4px solid var(--dc-bar);
+  }
+
+  .dc-main {
+    display: grid;
+    gap: 8px;
+    min-width: 0;
+    padding-top: 4px;
+  }
+
+  .dc-author {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dc-head);
+  }
+
+  .dc-title {
+    font-weight: 700;
+    font-size: 16px;
+    color: var(--dc-head);
+  }
+
+  .dc-desc,
+  .dc-field-value {
+    font-size: 14px;
+    white-space: pre-wrap;
+  }
+
+  .dc-fields {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .dc-field {
+    grid-column: 1 / -1;
+    min-width: 0;
+  }
+
+  .dc-field.is-inline {
+    grid-column: auto;
+  }
+
+  .dc-field-name {
+    margin-bottom: 2px;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--dc-head);
+  }
+
+  .dc-icon {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    object-fit: cover;
+  }
+
+  .dc-icon-sm {
+    width: 20px;
+    height: 20px;
+  }
+
+  .dc-thumb {
+    width: 80px;
+    height: 80px;
+    margin-top: 8px;
+    object-fit: cover;
+  }
+
+  .dc-image {
+    grid-column: 1 / -1;
+    max-height: 300px;
+    object-fit: contain;
+    justify-self: start;
+  }
+
+  .dc-footer {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: var(--dc-muted);
+  }
+
+  .dc-empty {
+    margin: 0;
+    color: var(--dc-muted);
+  }
+</style>
+
+<!--@main-->
+<div class="embed-layout">
+  <form class="embed-form-col" onsubmit="return false" data-embed-form>
+    <div class="tool-field">
+      <label class="field-label" for="embed-content">Message text</label>
+      <textarea id="embed-content" class="input" name="content" maxlength="2000" rows="2" placeholder="Shown above the embed. Optional."></textarea>
+    </div>
+
+    <div class="form-row">
+      <div class="tool-field">
+        <label class="field-label" for="embed-author">Author</label>
+        <input id="embed-author" class="input" name="author" maxlength="256">
+      </div>
+      <div class="tool-field">
+        <label class="field-label" for="embed-author-icon">Author icon URL</label>
+        <input id="embed-author-icon" class="input num" name="authorIcon" type="url" placeholder="https://">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="tool-field">
+        <label class="field-label" for="embed-title">Title</label>
+        <input id="embed-title" class="input" name="title" maxlength="256" value="Welcome to the server">
+      </div>
+      <div class="tool-field">
+        <label class="field-label" for="embed-url">Title link</label>
+        <input id="embed-url" class="input num" name="url" type="url" placeholder="https://">
+      </div>
+    </div>
+
+    <div class="tool-field">
+      <label class="field-label" for="embed-desc">Description</label>
+      <textarea id="embed-desc" class="input" name="description" maxlength="4096" rows="4">Glad you're here. Read the **rules** first, then pick your roles.</textarea>
+      <p class="field-hint">Supports **bold**, *italic*, __underline__, ~~strikethrough~~, `code` and [links](https://example.com).</p>
+    </div>
+
+    <div class="tool-field">
+      <label class="field-label" for="embed-color">Color</label>
+      <input id="embed-color" type="color" name="color" value="#9955e7">
+    </div>
+
+    <fieldset class="tool-field">
+      <legend class="field-label">Fields</legend>
+      <div class="embed-fields" data-embed-fields></div>
+      <div class="actions"><button class="btn btn-outline" type="button" data-embed-add>Add field</button></div>
+    </fieldset>
+
+    <div class="form-row">
+      <div class="tool-field">
+        <label class="field-label" for="embed-image">Image URL</label>
+        <input id="embed-image" class="input num" name="image" type="url" placeholder="https://">
+      </div>
+      <div class="tool-field">
+        <label class="field-label" for="embed-thumb">Thumbnail URL</label>
+        <input id="embed-thumb" class="input num" name="thumbnail" type="url" placeholder="https://">
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="tool-field">
+        <label class="field-label" for="embed-footer">Footer</label>
+        <input id="embed-footer" class="input" name="footer" maxlength="2048">
+      </div>
+      <div class="tool-field">
+        <label class="field-label" for="embed-footer-icon">Footer icon URL</label>
+        <input id="embed-footer-icon" class="input num" name="footerIcon" type="url" placeholder="https://">
+      </div>
+    </div>
+
+    <label class="check"><input type="checkbox" name="timestamp"><span>Show the time it was sent</span></label>
+  </form>
+
+  <div class="embed-preview-col tool-out">
+    <section class="embed-subsec" aria-labelledby="embed-prev-h">
+      <h2 class="tool-h2" id="embed-prev-h">Preview</h2>
+      <div class="dc" data-embed-preview></div>
+      <p class="form-status" data-embed-count></p>
+    </section>
+
+    <section class="embed-subsec" aria-labelledby="embed-json-h">
+      <h2 class="tool-h3" id="embed-json-h">JSON</h2>
+      <pre class="output" data-embed-json data-copy-target></pre>
+      <div class="actions"><button class="btn btn-outline" type="button" data-embed-copy>Copy JSON</button></div>
+    </section>
+
+    <section class="embed-subsec" aria-labelledby="embed-hook-h">
+      <h2 class="tool-h3" id="embed-hook-h">Send to a webhook</h2>
+      <div class="tool-field">
+        <label class="field-label" for="embed-hook-url">Webhook URL</label>
+        <input id="embed-hook-url" class="input num" type="url" autocomplete="off" spellcheck="false" placeholder="https://discord.com/api/webhooks/…" data-embed-hook>
+        <p class="field-hint">In Discord: server settings, Integrations, Webhooks. The URL goes from your browser straight to Discord and isn't saved anywhere.</p>
+      </div>
+      <div class="actions"><button class="btn btn-solid" type="button" data-embed-send>Send to webhook</button></div>
+      <p class="form-status" role="status" data-embed-status></p>
+    </section>
+  </div>
+</div>
+
+<p class="tool-cta">Want embeds like this posted automatically, with buttons and menus that do something? <a href="/services/#discord-bots">That's a bot I can build</a>.</p>
+
+<!--@script-->
+<script>
+(function () {
+  'use strict';
+  var form = document.querySelector('[data-embed-form]');
+  var list = document.querySelector('[data-embed-fields]');
+  var addBtn = document.querySelector('[data-embed-add]');
+  var preview = document.querySelector('[data-embed-preview]');
+  var count = document.querySelector('[data-embed-count]');
+  var jsonOut = document.querySelector('[data-embed-json]');
+  var copyBtn = document.querySelector('[data-embed-copy]');
+  var hook = document.querySelector('[data-embed-hook]');
+  var sendBtn = document.querySelector('[data-embed-send]');
+  var status = document.querySelector('[data-embed-status]');
+  var HOOK = /^https:\/\/(?:(?:ptb|canary)\.)?discord(?:app)?\.com\/api(?:\/v\d+)?\/webhooks\/\d+\/[\w-]+$/;
+
+  function esc(s) { return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  // Escapes first, then adds the small subset of Discord markdown back. Links only accept http(s).
+  function md(s) {
+    return esc(s)
+      .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/__([^_\n]+)__/g, '<u>$1</u>')
+      .replace(/~~([^~\n]+)~~/g, '<s>$1</s>')
+      .replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>')
+      .replace(/(^|[^\w_])_([^_\n]+)_(?!\w)/g, '$1<em>$2</em>')
+      .replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  }
+  function isUrl(s) { return /^https?:\/\/\S+$/.test(s); }
+  function val(name) { return form.elements[name].value.trim(); }
+  function img(url, cls) { return isUrl(url || '') ? '<img class="' + cls + '" src="' + esc(url) + '" alt="">' : ''; }
+
+  function payload() {
+    var e = {};
+    if (val('author')) {
+      e.author = { name: val('author') };
+      if (isUrl(val('authorIcon'))) e.author.icon_url = val('authorIcon');
+    }
+    if (val('title')) e.title = val('title');
+    if (e.title && isUrl(val('url'))) e.url = val('url');
+    if (val('description')) e.description = val('description');
+    var fields = [];
+    list.querySelectorAll('.embed-field').forEach(function (row) {
+      var name = row.querySelector('[data-f="name"]').value.trim();
+      var value = row.querySelector('[data-f="value"]').value.trim();
+      if (name && value) fields.push({ name: name, value: value, inline: row.querySelector('[data-f="inline"]').checked });
+    });
+    if (fields.length) e.fields = fields;
+    if (isUrl(val('image'))) e.image = { url: val('image') };
+    if (isUrl(val('thumbnail'))) e.thumbnail = { url: val('thumbnail') };
+    if (val('footer')) {
+      e.footer = { text: val('footer') };
+      if (isUrl(val('footerIcon'))) e.footer.icon_url = val('footerIcon');
+    }
+    if (form.elements.timestamp.checked) e.timestamp = new Date().toISOString();
+    var p = {};
+    if (val('content')) p.content = val('content');
+    if (Object.keys(e).length) {
+      e.color = parseInt(form.elements.color.value.slice(1), 16);
+      p.embeds = [e];
+    }
+    return p;
+  }
+
+  function render() {
+    var p = payload();
+    var e = p.embeds && p.embeds[0];
+    var html = p.content ? '<div class="dc-content">' + md(p.content) + '</div>' : '';
+    var total = 0;
+    if (e) {
+      var main = '';
+      if (e.author) main += '<div class="dc-author">' + img(e.author.icon_url, 'dc-icon') + esc(e.author.name) + '</div>';
+      if (e.title) main += '<div class="dc-title">' + (e.url ? '<a href="' + esc(e.url) + '" target="_blank" rel="noopener">' + esc(e.title) + '</a>' : esc(e.title)) + '</div>';
+      if (e.description) main += '<div class="dc-desc">' + md(e.description) + '</div>';
+      if (e.fields) {
+        main += '<div class="dc-fields">' + e.fields.map(function (f) {
+          return '<div class="dc-field' + (f.inline ? ' is-inline' : '') + '"><div class="dc-field-name">' + md(f.name) + '</div><div class="dc-field-value">' + md(f.value) + '</div></div>';
+        }).join('') + '</div>';
+      }
+      var inner = '<div class="dc-main">' + main + '</div>' + (e.thumbnail ? img(e.thumbnail.url, 'dc-thumb') : '') + (e.image ? img(e.image.url, 'dc-image') : '');
+      if (e.footer || e.timestamp) {
+        var when = e.timestamp ? 'Today at ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+        inner += '<div class="dc-footer">' + (e.footer ? img(e.footer.icon_url, 'dc-icon dc-icon-sm') + esc(e.footer.text) : '') + (e.footer && when ? ', ' : '') + when + '</div>';
+      }
+      html += '<div class="dc-embed" style="--dc-bar:' + form.elements.color.value + '">' + inner + '</div>';
+      total = (e.title || '').length + (e.description || '').length + (e.author ? e.author.name.length : 0) + (e.footer ? e.footer.text.length : 0);
+      (e.fields || []).forEach(function (f) { total += f.name.length + f.value.length; });
+    }
+    preview.innerHTML = html || '<p class="dc-empty">Fill in a field to see the preview.</p>';
+    count.textContent = total.toLocaleString('en') + ' of 6,000 characters used in the embed.';
+    count.classList.toggle('is-error', total > 6000);
+    var json = JSON.stringify(p, null, 2);
+    jsonOut.textContent = json;
+    copyBtn.setAttribute('data-copy', json);
+    copyBtn.setAttribute('data-copy-message', 'Copied the JSON');
+    addBtn.disabled = list.children.length >= 25;
+  }
+
+  function addField(name, value, inline) {
+    var row = document.createElement('div');
+    row.className = 'embed-field';
+    row.innerHTML =
+      '<div class="form-row">' +
+        '<label class="tool-field"><span class="field-label">Field name</span><input class="input" maxlength="256" data-f="name"></label>' +
+        '<label class="tool-field"><span class="field-label">Field value</span><textarea class="input" rows="2" maxlength="1024" data-f="value"></textarea></label>' +
+      '</div>' +
+      '<div class="actions"><label class="check"><input type="checkbox" data-f="inline"><span>Inline</span></label><button class="btn btn-ghost" type="button">Remove field</button></div>';
+    row.querySelector('[data-f="name"]').value = name || '';
+    row.querySelector('[data-f="value"]').value = value || '';
+    row.querySelector('[data-f="inline"]').checked = inline !== false;
+    row.querySelector('button').addEventListener('click', function () { row.remove(); render(); });
+    list.appendChild(row);
+    render();
+    return row;
+  }
+
+  function say(message, kind) {
+    status.textContent = message;
+    status.classList.toggle('is-error', kind === 'error');
+    status.classList.toggle('is-ok', kind === 'ok');
+  }
+
+  sendBtn.addEventListener('click', function () {
+    var url = hook.value.trim();
+    var p = payload();
+    if (!HOOK.test(url)) return say('That isn\'t a Discord webhook URL. It starts with https://discord.com/api/webhooks/.', 'error');
+    if (!p.content && !p.embeds) return say('There\'s nothing to send yet.', 'error');
+    sendBtn.disabled = true;
+    say('Sending…');
+    fetch(url + '?wait=true', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(p) })
+      .then(function (r) {
+        if (r.ok) return say('Sent. Check the channel.', 'ok');
+        return r.json().catch(function () { return {}; }).then(function (j) {
+          say('Discord didn\'t accept it: ' + (j.message || 'HTTP ' + r.status) + (r.status === 429 ? '. Wait a moment and try again.' : '.'), 'error');
+        });
+      })
+      .catch(function () { say('Couldn\'t reach Discord. Check your connection and the URL.', 'error'); })
+      .then(function () { sendBtn.disabled = false; });
+  });
+
+  form.addEventListener('input', render);
+  form.addEventListener('change', render);
+  addBtn.addEventListener('click', function () { addField('', '', true).querySelector('input').focus(); });
+  addField('Rules', 'Short version: be kind.', true);
+  addField('Roles', 'Pick yours in the roles channel.', true);
+})();
+</script>

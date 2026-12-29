@@ -1,6 +1,6 @@
 # spanani.de
 
-Static site (plain HTML, CSS, vanilla JS, no build step) on GitHub Pages from `main`. Work directly on `main`, no feature branches. `/pausenklau` has a backend in `workers/pausenklau-api` (Cloudflare Worker + D1 + Workers AI).
+Static site (plain HTML, CSS, vanilla JS, made by a small generator in `_src/`) on GitHub Pages from `main`. Work directly on `main`, no feature branches. `/pausenklau` has a backend in `workers/pausenklau-api` (Cloudflare Worker + D1 + Workers AI).
 
 `/t-7yhbbwj4/` (waste-collection reminders) and `/f-jft9sz2y13/` (family app "Zuhause": shopping list, tasks, calendar, pinboard, waste dates) are private apps with their own look (not the spanani design system), both backed by `workers/tonne-push` (family routes under `/f/`). Never link them from the site or add them to the sitemap; design rules, data model and yearly update steps are in `workers/tonne-push/README.md`.
 
@@ -20,7 +20,7 @@ Static site (plain HTML, CSS, vanilla JS, no build step) on GitHub Pages from `m
 
 Direction: **Plakat** (since 2026-12-26). Poster type that fills the width, flat violet areas, square corners. No cards, shadows, gradients, glow, blur, capitals for labels, monospace labels, middle dots or em dashes.
 
-**These pages are generated. Never edit them here:** `/`, `/projects`, `/services`, `/contact`, their German twins, `/clock`, `/de/uhr`, `/rust`, `/tennis`, `/tiktok-wrapped`, `/pausenklau/index.html`, `/tools/*`, `/changelog`, `/bot/*`, `/impressum`, `/datenschutz`, `404.html`, `/flags`, `assets/site/`, `assets/img/og/`. Source: private repo `spanani-redesign`, branch `web`: words in `site/content.mjs`, app pages in `site/pages/*.html`, clock in `site/clock.mjs` + `site/src/clock.*`, flags in `site/flags/`. Then `node site/build.mjs && node site/check.mjs` and copy `dist/` over this repo. Browser tests are in its `tools/`.
+**These pages are generated. Never edit them here:** `/`, `/projects`, `/services`, `/contact`, their German twins, `/clock`, `/de/uhr`, `/rust`, `/tennis`, `/tiktok-wrapped`, `/pausenklau/index.html`, `/tools/*`, `/changelog`, `/bot/*`, `/impressum`, `/datenschutz`, `404.html`, `assets/site/`, `assets/img/og/`. Source: `_src/` in this repo (GitHub Pages does not serve folders with an underscore): words in `_src/site/content.mjs`, app pages in `_src/site/pages/*.html`, clock in `_src/site/clock.mjs` + `_src/site/src/clock.*`. Then run `node _src/publish.mjs`: it builds, checks and copies everything to its place, and commit source and result together. Tests: `for t in _src/site/*.test.mjs; do node $t; done`, browser tests are in `_src/tools/`.
 
 - Color: violet `#8a3fe0`, lavender `#cdb4f5`, deep `#2b0f52`; dark mode swaps their jobs through `light-dark()`.
 - Type: Anybody (variable width, headlines and big numbers), Atkinson Hyperlegible Next (text). Self-hosted in `assets/site/fonts`, no Google Fonts requests.

@@ -1,0 +1,220 @@
+<!--@style-->
+<style>
+  /* Minecraft's own server list ground and chat colors; monospace is kept exclusively inside this preview. */
+  .mc-band {
+    width: 100%;
+    background: #000000;
+    color: #aaaaaa;
+    padding: clamp(24px, 5vw, 56px) max(var(--pad-x), env(safe-area-inset-right)) clamp(24px, 5vw, 56px) max(var(--pad-x), env(safe-area-inset-left));
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: clamp(20px, 4.5vw, 44px);
+    line-height: 1.4;
+    overflow-x: auto;
+  }
+
+  .mc-name {
+    color: #ffffff;
+  }
+
+  .mc-name,
+  [data-motd-preview] > div {
+    white-space: pre;
+  }
+
+  .motd-body {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(28px, 4.5vw, 48px);
+    padding: clamp(28px, 5vw, 56px) max(var(--pad-x), env(safe-area-inset-right)) clamp(40px, 6vw, 72px) max(var(--pad-x), env(safe-area-inset-left));
+  }
+
+  .motd-controls {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  .swatches {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0;
+  }
+
+  .swatch {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 0;
+    background: var(--sw);
+    cursor: pointer;
+    padding: 0;
+  }
+
+  .swatch:focus-visible {
+    position: relative;
+    z-index: 2;
+  }
+
+  .motd-outputs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(24px, 4vw, 48px);
+  }
+
+  @media (min-width: 820px) {
+    .motd-outputs {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .motd-out-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+</style>
+
+<!--@main-->
+<section class="mc-band" aria-label="Minecraft server list preview">
+  <div class="mc-name">A Minecraft Server</div>
+  <div data-motd-preview></div>
+</section>
+
+<div class="motd-body">
+  <p class="form-status is-error" data-motd-warn hidden>Only the first two lines show in the server list.</p>
+
+  <form class="motd-controls" onsubmit="return false">
+    <div class="tool-field">
+      <label class="field-label" for="motd-input">Message</label>
+      <textarea id="motd-input" class="input num" rows="3" spellcheck="false" data-motd-input>&amp;6&amp;lYour server name
+&amp;7Survival &amp;8| &amp;bbring your friends</textarea>
+      <p class="field-hint">Two lines show in the server list. A color code resets bold, italic and the rest, so put formats after the color.</p>
+    </div>
+
+    <div class="tool-field">
+      <span class="field-label">Colors</span>
+      <div class="swatches" data-motd-colors></div>
+    </div>
+
+    <div class="tool-field">
+      <span class="field-label">Formats</span>
+      <div class="actions" data-motd-formats></div>
+    </div>
+  </form>
+
+  <div class="motd-outputs tool-out">
+    <section class="motd-out-block" aria-labelledby="motd-props-h">
+      <h2 class="tool-h2" id="motd-props-h">For server.properties</h2>
+      <pre class="output" data-motd-props data-copy-target></pre>
+      <div class="actions"><button class="btn btn-solid" type="button" data-motd-copy-props>Copy line</button></div>
+      <p class="field-hint">Replace the <code>motd=</code> line in <code>server.properties</code> and restart the server. Works for vanilla, Paper, Spigot, Fabric and Forge servers.</p>
+    </section>
+
+    <section class="motd-out-block" aria-labelledby="motd-raw-h">
+      <h2 class="tool-h2" id="motd-raw-h">With § codes</h2>
+      <pre class="output" data-motd-raw data-copy-target></pre>
+      <div class="actions"><button class="btn btn-outline" type="button" data-motd-copy-raw>Copy text</button></div>
+    </section>
+  </div>
+</div>
+
+<p class="tool-cta">Want more than a message, like custom items, minigames or an economy? <a href="/services/#minecraft-mods">I build mods and plugins</a>.</p>
+
+<!--@script-->
+<script>
+(function () {
+  'use strict';
+  var COLORS = {
+    '0': ['#000000', 'Black'], '1': ['#0000AA', 'Dark blue'], '2': ['#00AA00', 'Dark green'], '3': ['#00AAAA', 'Dark aqua'],
+    '4': ['#AA0000', 'Dark red'], '5': ['#AA00AA', 'Dark purple'], '6': ['#FFAA00', 'Gold'], '7': ['#AAAAAA', 'Gray'],
+    '8': ['#555555', 'Dark gray'], '9': ['#5555FF', 'Blue'], a: ['#55FF55', 'Green'], b: ['#55FFFF', 'Aqua'],
+    c: ['#FF5555', 'Red'], d: ['#FF55FF', 'Light purple'], e: ['#FFFF55', 'Yellow'], f: ['#FFFFFF', 'White']
+  };
+  var FORMATS = [['l', 'Bold'], ['o', 'Italic'], ['n', 'Underline'], ['m', 'Strikethrough'], ['k', 'Obfuscated'], ['r', 'Reset']];
+  var GLYPHS = 'abcdefghijklmnopqrstuvwxyz0123456789#$%&@';
+  var input = document.querySelector('[data-motd-input]');
+  var preview = document.querySelector('[data-motd-preview]');
+  var props = document.querySelector('[data-motd-props]');
+  var raw = document.querySelector('[data-motd-raw]');
+  var warn = document.querySelector('[data-motd-warn]');
+
+  function insert(code) {
+    input.setRangeText('&' + code, input.selectionStart, input.selectionEnd, 'end');
+    input.focus();
+    render();
+  }
+  Object.keys(COLORS).forEach(function (code) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'swatch';
+    b.style.setProperty('--sw', COLORS[code][0]);
+    b.title = COLORS[code][1] + ' (&' + code + ')';
+    b.setAttribute('aria-label', 'Insert ' + COLORS[code][1].toLowerCase() + ', &' + code);
+    b.addEventListener('click', function () { insert(code); });
+    document.querySelector('[data-motd-colors]').appendChild(b);
+  });
+  FORMATS.forEach(function (f) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'btn btn-outline';
+    b.textContent = '&' + f[0] + ' ' + f[1];
+    b.addEventListener('click', function () { insert(f[0]); });
+    document.querySelector('[data-motd-formats]').appendChild(b);
+  });
+
+  // server.properties is read as ISO-8859-1 with \u escapes, so everything outside printable ASCII gets escaped.
+  function propsEscape(s) {
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      if (s[i] === '\\') out += '\\\\';
+      else if (s[i] === '\n') out += '\\n';
+      else if (c < 32 || c > 126) out += '\\u' + ('000' + c.toString(16).toUpperCase()).slice(-4);
+      else out += s[i];
+    }
+    return out;
+  }
+
+  function line(text) {
+    var div = document.createElement('div');
+    var style = {};
+    for (var i = 0; i < text.length; i++) {
+      if (text[i] === '\u00a7' && i + 1 < text.length) {
+        var code = text[++i].toLowerCase();
+        if (COLORS[code]) style = { color: COLORS[code][0] };
+        else if (code === 'r') style = {};
+        else if ('lonmk'.indexOf(code) !== -1) style[code] = true;
+        continue;
+      }
+      var span = document.createElement('span');
+      span.textContent = style.k && text[i] !== ' ' ? GLYPHS[Math.floor(Math.random() * GLYPHS.length)] : text[i];
+      if (style.color) span.style.color = style.color;
+      if (style.l) span.style.fontWeight = '700';
+      if (style.o) span.style.fontStyle = 'italic';
+      if (style.n || style.m) span.style.textDecoration = (style.n ? 'underline ' : '') + (style.m ? 'line-through' : '');
+      div.appendChild(span);
+    }
+    if (!div.childNodes.length) div.textContent = ' ';
+    return div;
+  }
+
+  function render() {
+    var text = input.value.replace(/\r/g, '').replace(/&([0-9a-fk-or])/gi, '\u00a7$1');
+    var lines = text.split('\n');
+    preview.innerHTML = '';
+    lines.slice(0, 2).forEach(function (l) { preview.appendChild(line(l)); });
+    warn.hidden = lines.length <= 2;
+    var p = 'motd=' + propsEscape(text);
+    props.textContent = p;
+    raw.textContent = text;
+    document.querySelector('[data-motd-copy-props]').setAttribute('data-copy', p);
+    document.querySelector('[data-motd-copy-props]').setAttribute('data-copy-message', 'Copied the server.properties line');
+    document.querySelector('[data-motd-copy-raw]').setAttribute('data-copy', text);
+    document.querySelector('[data-motd-copy-raw]').setAttribute('data-copy-message', 'Copied the text');
+  }
+
+  input.addEventListener('input', render);
+  render();
+})();
+</script>

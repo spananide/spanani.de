@@ -18,8 +18,8 @@ agency layers, no account managers — you talk to the person actually
 writing the code.
 
 This repo is both my portfolio and the site itself: [spanani.de](https://spanani.de)
-is a fully static build — plain HTML, CSS, and vanilla JavaScript, no
-framework, no build step — deployed on GitHub Pages from `main`, with
+is fully static — plain HTML, CSS, and vanilla JavaScript, no
+framework, written by a small generator in [`_src/`](_src) — deployed on GitHub Pages from `main`, with
 `spanani.de` set as the custom domain via `CNAME`. The one exception to
 "no backend" is `/pausenklau`, whose accounts run on a small Cloudflare
 Worker (see below).

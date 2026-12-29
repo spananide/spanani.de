@@ -1,0 +1,229 @@
+<!--@style-->
+<style>
+  .ts-controls {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px 48px;
+    align-items: end;
+  }
+
+  @media (min-width: 820px) {
+    .ts-controls {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+    }
+  }
+
+  .ts-date-input {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(24px, 4.5vw, 44px);
+    min-height: 60px;
+    line-height: 1.1;
+  }
+
+  .ts-rows {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .ts-row {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    width: 100%;
+    min-height: 76px;
+    padding: clamp(18px, 3vw, 28px) max(var(--pad-x), env(safe-area-inset-right)) clamp(18px, 3vw, 28px) max(var(--pad-x), env(safe-area-inset-left));
+    border: 0;
+    border-top: 1px solid var(--line);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .ts-row:last-child {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .ts-row:hover {
+    background: var(--tint);
+  }
+
+  .ts-row.is-copied {
+    background: var(--area-lavender-bg);
+    color: var(--area-lavender-ink);
+  }
+
+  .ts-row-main {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .ts-preview {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(22px, 4vw, 40px);
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+
+  .ts-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 14px;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+
+  .ts-row.is-copied .ts-meta {
+    color: inherit;
+  }
+
+  .ts-copy-hint {
+    flex: 0 0 auto;
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .ts-out-head {
+    padding: 0 max(var(--pad-x), env(safe-area-inset-right)) 16px max(var(--pad-x), env(safe-area-inset-left));
+  }
+
+  .ts-out-foot {
+    padding: 16px max(var(--pad-x), env(safe-area-inset-right)) clamp(28px, 5vw, 48px) max(var(--pad-x), env(safe-area-inset-left));
+  }
+</style>
+
+<!--@main-->
+<section class="tool-sec" aria-label="Pick a date and time">
+  <form class="ts-controls" onsubmit="return false">
+    <div class="tool-field">
+      <label class="field-label" for="ts-date">Date and time</label>
+      <input id="ts-date" class="input ts-date-input num" type="datetime-local" step="1" data-ts-date>
+      <p class="field-hint">In your time zone: <span data-ts-zone></span></p>
+      <div class="actions">
+        <button class="btn btn-outline" type="button" data-ts-now>Use the current time</button>
+      </div>
+    </div>
+
+    <div class="tool-field">
+      <label class="field-label" for="ts-unix">Or paste a Unix timestamp</label>
+      <input id="ts-unix" class="input num" inputmode="numeric" autocomplete="off" spellcheck="false" data-ts-unix>
+      <p class="field-hint">Seconds since 1 January 1970. Milliseconds work too.</p>
+    </div>
+  </form>
+</section>
+
+<section aria-labelledby="ts-codes-heading">
+  <div class="ts-out-head">
+    <h2 class="tool-h2" id="ts-codes-heading">Codes</h2>
+  </div>
+  <div class="ts-rows" data-ts-rows></div>
+  <div class="ts-out-foot">
+    <p class="field-hint">Tap any row to copy. <code>&lt;t:…&gt;</code> without a letter shows the short date and time.</p>
+  </div>
+</section>
+
+<p class="tool-cta">Want reminders, event announcements or countdowns posted for you? <a href="/services/#discord-bots">That's what my Discord bots do</a>.</p>
+
+<!--@script-->
+<script>
+(function () {
+  'use strict';
+  var date = document.querySelector('[data-ts-date]');
+  var unix = document.querySelector('[data-ts-unix]');
+  var rows = document.querySelector('[data-ts-rows]');
+  document.querySelector('[data-ts-zone]').textContent = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+  var FORMATS = [
+    ['t', 'Short time', { hour: 'numeric', minute: '2-digit' }],
+    ['T', 'Long time', { hour: 'numeric', minute: '2-digit', second: '2-digit' }],
+    ['d', 'Short date', { day: '2-digit', month: '2-digit', year: 'numeric' }],
+    ['D', 'Long date', { day: 'numeric', month: 'long', year: 'numeric' }],
+    ['f', 'Short date and time', { day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }],
+    ['F', 'Long date and time', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: 'numeric', minute: '2-digit' }],
+    ['R', 'Relative', null]
+  ];
+  var UNITS = [['year', 31536000], ['month', 2592000], ['day', 86400], ['hour', 3600], ['minute', 60], ['second', 1]];
+  var rel = new Intl.RelativeTimeFormat(void 0, { numeric: 'always' });
+
+  function relative(ts) {
+    var diff = ts - Math.floor(Date.now() / 1000);
+    for (var i = 0; i < UNITS.length; i++) {
+      if (Math.abs(diff) >= UNITS[i][1] || UNITS[i][1] === 1) return rel.format(Math.round(diff / UNITS[i][1]), UNITS[i][0]);
+    }
+  }
+
+  var els = FORMATS.map(function () {
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'ts-row';
+    row.innerHTML =
+      '<span class="ts-row-main">' +
+        '<span class="ts-preview"></span>' +
+        '<span class="ts-meta"><span class="ts-kind"></span> <code data-copy-target></code></span>' +
+      '</span>' +
+      '<span class="ts-copy-hint" data-copy-label>Copy</span>';
+    rows.appendChild(row);
+    return {
+      preview: row.querySelector('.ts-preview'),
+      kind: row.querySelector('.ts-kind'),
+      code: row.querySelector('code'),
+      btn: row
+    };
+  });
+
+  var current = 0;
+  function preview(i) {
+    var f = FORMATS[i];
+    return f[2] ? new Intl.DateTimeFormat(void 0, f[2]).format(new Date(current * 1000)) : relative(current);
+  }
+  function render() {
+    FORMATS.forEach(function (f, i) {
+      var tag = '<t:' + current + ':' + f[0] + '>';
+      els[i].preview.textContent = preview(i);
+      els[i].kind.textContent = f[1];
+      els[i].code.textContent = tag;
+      els[i].btn.setAttribute('data-copy', tag);
+      els[i].btn.setAttribute('aria-label', 'Copy the ' + f[1].toLowerCase() + ' code ' + tag);
+    });
+  }
+
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function toLocalInput(d) {
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+  }
+  function set(ts, from) {
+    current = ts;
+    if (from !== 'date') date.value = toLocalInput(new Date(ts * 1000));
+    if (from !== 'unix') unix.value = String(ts);
+    render();
+  }
+
+  date.addEventListener('input', function () {
+    var t = new Date(date.value).getTime();
+    if (!isNaN(t)) set(Math.floor(t / 1000), 'date');
+  });
+  unix.addEventListener('input', function () {
+    var v = unix.value.trim();
+    if (!/^-?\d{1,16}$/.test(v)) return;
+    var n = Number(v);
+    if (v.replace('-', '').length >= 13) n = Math.floor(n / 1000);
+    set(n, 'unix');
+  });
+  document.querySelector('[data-ts-now]').addEventListener('click', function () { set(Math.floor(Date.now() / 1000)); });
+
+  var start = new Date();
+  start.setHours(start.getHours() + 1, 0, 0, 0);
+  set(Math.floor(start.getTime() / 1000));
+  setInterval(function () { els[6].preview.textContent = preview(6); }, 1000);
+})();
+</script>

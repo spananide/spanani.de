@@ -1,0 +1,4 @@
+// Small static server for the browser tests: python's http.server drops requests when many pages load at once.
+import http from "node:http"; import fs from "node:fs"; import path from "node:path";
+const T = { ".html": "text/html; charset=utf-8", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
+export const serve = root => new Promise(ok => { const s = http.createServer((q, r) => { let f = path.join(root, decodeURIComponent(new URL(q.url, "http://x").pathname)); if (f.endsWith(path.sep)) f += "index.html"; fs.readFile(f, (e, d) => e ? (r.writeHead(404), r.end()) : (r.writeHead(200, { "content-type": T[path.extname(f)] || "application/octet-stream" }), r.end(d))); }).listen(0, "127.0.0.1", () => { s.unref(); ok(`http://127.0.0.1:${s.address().port}/`); }); });

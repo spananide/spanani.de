@@ -1,0 +1,1259 @@
+<!--@style-->
+<style>
+  :root {
+    --you: light-dark(#8a3fe0, #cdb4f5);
+    --on-you: light-dark(#ffffff, #2b0f52);
+    --opp: light-dark(#2b0f52, #ffffff);
+    --on-opp: light-dark(#ffffff, #2b0f52);
+  }
+
+  .tool-tennis {
+    font-variant-numeric: tabular-nums;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tool-tennis main {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  /* Header state driven directly by visible view */
+  .tool-tennis:has(#viewHome.hidden) #poster-fit,
+  .tool-tennis:has(#viewHome.hidden) .page-lead,
+  .tool-tennis:has(#viewHome.hidden) #homeHeadActions {
+    display: none;
+  }
+
+  .tool-tennis:has(#viewHome:not([hidden]):not(.hidden)) #subHead,
+  .tool-tennis:has(#viewHome:not([hidden]):not(.hidden)) #trackerHead {
+    display: none;
+  }
+
+  .tool-tennis:has(#viewTracker:not(.hidden)) #subHead {
+    display: none;
+  }
+
+  .tool-tennis:has(#viewNewMatch:not(.hidden)) #trackerHead,
+  .tool-tennis:has(#viewDetail:not(.hidden)) #trackerHead {
+    display: none;
+  }
+
+  .tool-tennis:has(#viewHome.hidden) .tool-head {
+    row-gap: 12px;
+    padding-bottom: 18px;
+  }
+
+  .tool-tennis:has(#viewTracker:not(.hidden)) .tool-head {
+    row-gap: 6px;
+    min-height: 0;
+    padding-top: max(8px, env(safe-area-inset-top));
+    padding-bottom: 10px;
+  }
+
+  .tennis-subhead {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px 20px;
+    flex-wrap: wrap;
+  }
+
+  .tennis-sub-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .tennis-sub-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(24px, 5vw, 42px);
+    line-height: 1.05;
+    overflow-wrap: anywhere;
+  }
+
+  .tennis-sub-sub {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .tennis-tracker-line {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(16px, 3vw, 22px);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  /* Home view: full-bleed violet alternating bands */
+  .match-list {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .match-band {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+    width: 100%;
+    min-height: 92px;
+    padding: clamp(18px, 3vw, 30px) max(var(--pad-x), env(safe-area-inset-right)) clamp(18px, 3vw, 30px) max(var(--pad-x), env(safe-area-inset-left));
+    border: 0;
+    border-radius: 0;
+    background: var(--band-bg);
+    color: var(--band-ink);
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .match-band:nth-child(4n + 1) {
+    --band-bg: light-dark(#ffffff, #160829);
+    --band-ink: light-dark(#2b0f52, #ffffff);
+  }
+
+  .match-band:nth-child(4n + 2) {
+    --band-bg: light-dark(#cdb4f5, #2b0f52);
+    --band-ink: light-dark(#2b0f52, #ffffff);
+  }
+
+  .match-band:nth-child(4n + 3) {
+    --band-bg: light-dark(#8a3fe0, #5a1fa8);
+    --band-ink: #ffffff;
+  }
+
+  .match-band:nth-child(4n + 4) {
+    --band-bg: light-dark(#2b0f52, #8a3fe0);
+    --band-ink: #ffffff;
+  }
+
+  .match-info {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .match-opp {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(28px, 8vw, 64px);
+    font-variation-settings: "wdth" 100;
+    line-height: 0.96;
+    overflow-wrap: anywhere;
+  }
+
+  .match-meta {
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .match-score {
+    flex: 0 0 auto;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(28px, 6vw, 56px);
+    line-height: 0.95;
+    white-space: nowrap;
+  }
+
+  .match-empty {
+    margin: 0;
+    padding: clamp(32px, 6vw, 64px) max(var(--pad-x), env(safe-area-inset-right)) clamp(32px, 6vw, 64px) max(var(--pad-x), env(safe-area-inset-left));
+    font-size: clamp(18px, 2.5vw, 22px);
+    color: var(--ink-soft);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .match-band,
+    .half,
+    .game-sq,
+    .stepper-btn {
+      transition: transform 140ms cubic-bezier(0.2, 1.3, 0.4, 1);
+    }
+
+    .match-band:active,
+    .game-sq:active,
+    .stepper-btn:active {
+      transform: scale(0.97);
+    }
+  }
+
+  /* New match form */
+  .tennis-form-sec {
+    padding: clamp(28px, 5vw, 56px) max(var(--pad-x), env(safe-area-inset-right)) clamp(40px, 6vw, 72px) max(var(--pad-x), env(safe-area-inset-left));
+    max-width: 640px;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+  }
+
+  /* Tracker view: full-bleed split halves + compact controls fitting 393x659 */
+  #viewTracker:not(.hidden) {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100svh - 86px);
+  }
+
+  .tracker-halves {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    flex: 1 1 220px;
+    min-height: 200px;
+    width: 100%;
+  }
+
+  .half {
+    appearance: none;
+    border: 0;
+    border-radius: 0;
+    margin: 0;
+    padding: 12px 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+    cursor: pointer;
+    container-type: size;
+    min-width: 0;
+    min-height: 0;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .half-you {
+    background: var(--you);
+    color: var(--on-you);
+  }
+
+  .half-opp {
+    background: var(--opp);
+    color: var(--on-opp);
+  }
+
+  .half-who {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(18px, 4vw, 32px);
+    line-height: 1.1;
+  }
+
+  .half-num {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 800;
+    /* Tall and narrow in tall halves, wide in wide ones: the number fills its half */
+    font-variation-settings: "wdth" 56;
+    font-size: min(118cqw, 80cqh);
+    line-height: 0.76;
+    white-space: nowrap;
+  }
+
+  .half-num.is-game {
+    font-size: min(58cqw, 60cqh);
+  }
+
+  @container (min-aspect-ratio: 1/1) {
+    .half-num {
+      font-variation-settings: "wdth" 100;
+      font-size: min(72cqw, 84cqh);
+    }
+
+    .half-num.is-game {
+      font-size: min(36cqw, 60cqh);
+    }
+  }
+
+  .half-sub {
+    font-size: clamp(14px, 2.5vw, 18px);
+    font-weight: 600;
+    line-height: 1.2;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes tennis-squash {
+      0% { transform: scaleY(1) scaleX(1); }
+      35% { transform: scaleY(0.82) scaleX(1.06); }
+      100% { transform: scaleY(1) scaleX(1); }
+    }
+
+    .half-num.is-tap {
+      transform-origin: 50% 50%;
+      animation: tennis-squash 180ms cubic-bezier(0.2, 1.4, 0.4, 1);
+    }
+  }
+
+  .tracker-controls {
+    padding: 10px max(var(--pad-x), env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(var(--pad-x), env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .points-line {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.35;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .points-line::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tracker-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 16px;
+  }
+
+  .tracker-bar .seg {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+    flex: 1 1 260px;
+  }
+
+  .tracker-bar .seg button {
+    padding: 8px 10px;
+    font-size: 14px;
+    text-align: center;
+  }
+
+  .stepper-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 16px;
+  }
+
+  .stepper-unit {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+  }
+
+  .stepper-lbl {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    line-height: 1.2;
+  }
+
+  .stepper-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .stepper-btn {
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border: 2px solid var(--line);
+    border-radius: 0;
+    background: var(--tint);
+    color: var(--ink);
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .stepper-val {
+    flex: 1;
+    min-width: 2ch;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+  }
+
+  .tracker-actions {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 8px;
+    align-items: center;
+  }
+
+  @media (max-width: 359px) {
+    .tracker-actions {
+      grid-template-columns: 1fr 1fr;
+    }
+    #btnSaveGame {
+      grid-column: 1 / -1;
+      order: -1;
+    }
+  }
+
+  #btnSaveGame.is-prominent {
+    background: var(--you);
+    color: var(--on-you);
+    border-color: var(--you);
+    font-size: 17px;
+    padding-block: 12px;
+  }
+
+  @media (max-height: 520px) {
+    #viewTracker:not(.hidden) {
+      min-height: 0;
+    }
+    .tracker-halves {
+      min-height: 160px;
+    }
+  }
+
+  /* Detail view */
+  .detail-wrap {
+    padding: clamp(24px, 5vw, 56px) max(var(--pad-x), env(safe-area-inset-right)) clamp(40px, 6vw, 72px) max(var(--pad-x), env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: clamp(28px, 5vw, 48px);
+  }
+
+  .detail-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 16px 32px;
+  }
+
+  .detail-score-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .detail-score-who {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .detail-score {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(56px, 14vw, 136px);
+    line-height: 0.9;
+  }
+
+  .detail-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 24px;
+    margin-bottom: 14px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .leg-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .swatch-sq {
+    display: inline-block;
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+  }
+
+  .swatch-sq.you {
+    background: var(--you);
+  }
+
+  .swatch-sq.opp {
+    background: var(--opp);
+  }
+
+  .games-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .game-sq {
+    appearance: none;
+    min-width: 52px;
+    min-height: 52px;
+    padding: 6px 8px;
+    border: 0;
+    border-radius: 0;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+    line-height: 1.05;
+  }
+
+  .game-sq.you {
+    background: var(--you);
+    color: var(--on-you);
+  }
+
+  .game-sq.opp {
+    background: var(--opp);
+    color: var(--on-opp);
+  }
+
+  .game-sq-num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 18px;
+  }
+
+  .game-sq-tag {
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .stats-list {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .stat-row {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .stat-meta {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 16px;
+  }
+
+  .stat-val {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(20px, 3vw, 28px);
+  }
+
+  .stat-lbl {
+    font-weight: 600;
+    color: var(--ink-soft);
+    text-align: center;
+  }
+
+  .stat-bar {
+    width: 100%;
+    height: 14px;
+    background: var(--tint);
+    display: flex;
+    gap: 2px;
+  }
+
+  .stat-fill-you {
+    background: var(--you);
+    height: 100%;
+  }
+
+  .stat-fill-opp {
+    background: var(--opp);
+    height: 100%;
+  }
+
+  /* Full-height bottom sheet modal */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    background: light-dark(rgba(43, 15, 82, 0.55), rgba(10, 4, 20, 0.78));
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+  }
+
+  .sheet {
+    width: 100%;
+    max-width: 680px;
+    height: 100svh;
+    max-height: 100svh;
+    background: var(--paper);
+    color: var(--ink);
+    border: 0;
+    border-radius: 0;
+    padding: max(20px, env(safe-area-inset-top)) max(var(--pad-x), env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) max(var(--pad-x), env(safe-area-inset-left));
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    overflow-y: auto;
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding-bottom: 16px;
+    border-bottom: 2px solid var(--line);
+  }
+
+  .sheet-title {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(26px, 5vw, 40px);
+    line-height: 1;
+  }
+
+  .sheet-close {
+    appearance: none;
+    width: 44px;
+    height: 44px;
+    flex: 0 0 44px;
+    border: 2px solid currentColor;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 20px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .sheet-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 24px;
+  }
+
+  .sheet-stat-k {
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  .sheet-stat-v {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 22px;
+    line-height: 1.2;
+  }
+
+  .point-rows {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+  }
+
+  .point-row {
+    display: grid;
+    grid-template-columns: 3.2ch 1fr auto;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 16px;
+  }
+
+  .point-idx {
+    color: var(--ink-soft);
+    font-weight: 600;
+  }
+
+  .point-who {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 700;
+  }
+
+  .point-score {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 20px;
+  }
+</style>
+
+<!--@head-->
+<div class="tool-head-actions" id="homeHeadActions">
+  <button class="btn btn-field-primary" type="button" id="btnNewMatch">Neues Match</button>
+</div>
+<div class="tennis-subhead" id="subHead" hidden>
+  <div class="tennis-sub-info">
+    <span class="tennis-sub-title" id="navTitle"></span>
+    <span class="tennis-sub-sub" id="navSub"></span>
+  </div>
+  <button class="btn btn-field-secondary" type="button" id="btnBack">Zurück</button>
+</div>
+<div id="trackerHead" hidden>
+  <p class="tennis-tracker-line" id="trackerLine"></p>
+</div>
+
+<!--@main-->
+<!-- VIEW 1: MATCH-LISTE -->
+<section id="viewHome">
+  <div id="matchList" class="match-list"></div>
+</section>
+
+<!-- VIEW 2: MATCH-DETAILS -->
+<section id="viewDetail" class="hidden">
+  <div class="detail-wrap">
+    <div class="detail-hero">
+      <div class="detail-score-block">
+        <span class="detail-score-who" id="detailWho">Du gegen Gegner</span>
+        <span class="detail-score num" id="detailScore">0 : 0</span>
+      </div>
+      <button class="btn btn-solid" type="button" id="btnNextGame">Nächstes Spiel erfassen</button>
+    </div>
+
+    <div>
+      <h2 class="tool-h2">Spiele</h2>
+      <div class="detail-legend">
+        <span class="leg-item"><span class="swatch-sq you" aria-hidden="true"></span><span>Du</span></span>
+        <span class="leg-item"><span class="swatch-sq opp" aria-hidden="true"></span><span id="legOpp">Gegner</span></span>
+      </div>
+      <div class="games-row" id="matchTimeline"></div>
+    </div>
+
+    <div>
+      <h2 class="tool-h2">Statistiken</h2>
+      <div class="stats-list" id="h2hStats"></div>
+    </div>
+  </div>
+</section>
+
+<!-- VIEW 3: NEUES MATCH -->
+<section id="viewNewMatch" class="hidden">
+  <form class="tennis-form-sec" id="newMatchForm">
+    <div class="tool-field">
+      <label class="field-label" for="inputOpp">Gegner</label>
+      <input class="tool-input" id="inputOpp" type="text" placeholder="Name (z. B. Alex)">
+    </div>
+    <div class="tool-field">
+      <label class="field-label" for="inputSurface">Belag</label>
+      <select class="tool-select" id="inputSurface">
+        <option value="Sandplatz">Sandplatz</option>
+        <option value="Hartplatz">Hartplatz</option>
+        <option value="Rasen">Rasen</option>
+        <option value="Teppich">Teppich</option>
+      </select>
+    </div>
+    <div class="actions">
+      <button class="btn btn-solid" type="submit" id="btnCreateMatch">Match starten</button>
+      <button class="btn btn-ghost" type="button" id="btnCancelNew">Abbrechen</button>
+    </div>
+  </form>
+</section>
+
+<!-- VIEW 4: LIVE GAME TRACKER -->
+<section id="viewTracker" class="hidden">
+  <div class="sr-only" id="liveScore" aria-live="polite">0 zu 0</div>
+
+  <div class="tracker-halves">
+    <button type="button" class="half half-you" id="halfYou">
+      <span class="half-who">Du</span>
+      <span class="half-num num" id="ptYou">0</span>
+      <span class="half-sub" id="subYou">Punkt für dich</span>
+    </button>
+    <button type="button" class="half half-opp" id="halfOpp">
+      <span class="half-who">Gegner</span>
+      <span class="half-num num" id="ptOpp">0</span>
+      <span class="half-sub" id="subOpp">Punkt für Gegner</span>
+    </button>
+  </div>
+
+  <div class="tracker-controls">
+    <p class="points-line" id="scorePills"></p>
+
+    <div class="tracker-bar">
+      <div class="seg" role="group" aria-label="Aufschlag">
+        <button type="button" class="on" id="srvBtnYou" aria-pressed="true">Aufschlag: Du</button>
+        <button type="button" id="srvBtnOpp" aria-pressed="false">Aufschlag: Gegner</button>
+      </div>
+    </div>
+
+    <div class="stepper-grid">
+      <div class="stepper-unit">
+        <span class="stepper-lbl">Asse</span>
+        <div class="stepper-row">
+          <button type="button" class="stepper-btn" id="acesDec" aria-label="Asse verringern">−</button>
+          <span class="stepper-val num" id="valAces">-</span>
+          <button type="button" class="stepper-btn" id="acesInc" aria-label="Asse erhöhen">+</button>
+        </div>
+      </div>
+      <div class="stepper-unit">
+        <span class="stepper-lbl">Doppelfehler</span>
+        <div class="stepper-row">
+          <button type="button" class="stepper-btn" id="dfDec" aria-label="Doppelfehler verringern">−</button>
+          <span class="stepper-val num" id="valDf">-</span>
+          <button type="button" class="stepper-btn" id="dfInc" aria-label="Doppelfehler erhöhen">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="tracker-actions">
+      <button type="button" class="btn btn-outline" id="btnUndo">Punkt zurück</button>
+      <button type="button" class="btn btn-solid" id="btnSaveGame">Spiel speichern</button>
+      <button type="button" class="btn btn-ghost" id="btnCancelTracker">Abbrechen</button>
+    </div>
+  </div>
+</section>
+
+<!--@after-->
+<div class="sheet-backdrop hidden" id="gameModal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+  <div class="sheet">
+    <div class="sheet-head">
+      <h2 class="sheet-title" id="modalTitle">Spiel 1</h2>
+      <button type="button" class="sheet-close" id="btnCloseModal" aria-label="Schließen">✕</button>
+    </div>
+
+    <div class="sheet-stats">
+      <div>
+        <div class="sheet-stat-k">Aufschlag</div>
+        <div class="sheet-stat-v" id="modalServer">Du</div>
+      </div>
+      <div>
+        <div class="sheet-stat-k">Ergebnis</div>
+        <div class="sheet-stat-v" id="modalResult">Aufschlag gehalten</div>
+      </div>
+      <div>
+        <div class="sheet-stat-k">Asse</div>
+        <div class="sheet-stat-v num" id="modalAces">-</div>
+      </div>
+      <div>
+        <div class="sheet-stat-k">Doppelfehler</div>
+        <div class="sheet-stat-v num" id="modalDf">-</div>
+      </div>
+    </div>
+
+    <div>
+      <h3 class="tool-h3">Ballwechsel</h3>
+      <div class="point-rows" id="modalFeed"></div>
+    </div>
+  </div>
+</div>
+
+<!--@script-->
+<script>
+'use strict';
+
+let matches = JSON.parse(localStorage.getItem('tennis_app_v6')) || [];
+let currentMatch = null;
+let currentMatchIdx = null;
+
+let currentServer = 'you';
+let scoreYou = 0;
+let scoreOpp = 0;
+let pointsList = [];
+let statAces = null;
+let statDf = null;
+
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const scores = ['0', '15', '30', '40'];
+
+function formatTag(tag) {
+  return tag === 'GAME' ? 'Spiel' : tag;
+}
+
+function showMsg(msg) {
+  if (window.spananiSite && typeof window.spananiSite.showToast === 'function') {
+    window.spananiSite.showToast(msg);
+  }
+}
+
+function navigate(view) {
+  document.querySelectorAll('#main > section').forEach(el => el.classList.add('hidden'));
+  const isHome = view === 'home';
+  const isTracker = view === 'tracker';
+  document.getElementById('homeHeadActions').hidden = !isHome;
+  document.getElementById('subHead').hidden = isHome || isTracker;
+  document.getElementById('trackerHead').hidden = !isTracker;
+  document.getElementById('btnBack').hidden = isHome || isTracker;
+  window.scrollTo(0, 0);
+
+  if (view === 'home') {
+    document.getElementById('viewHome').classList.remove('hidden');
+    renderMatchList();
+  } else if (view === 'detail') {
+    document.getElementById('viewDetail').classList.remove('hidden');
+    document.getElementById('navTitle').textContent = `gegen ${currentMatch.opponent}`;
+    document.getElementById('navSub').textContent = `${currentMatch.date}, ${currentMatch.surface}`;
+    renderDetailView();
+  } else if (view === 'new-match') {
+    document.getElementById('viewNewMatch').classList.remove('hidden');
+    document.getElementById('navTitle').textContent = 'Neues Match';
+    document.getElementById('navSub').textContent = '';
+    document.getElementById('inputOpp').focus({ preventScroll: true });
+  } else if (view === 'tracker') {
+    document.getElementById('viewTracker').classList.remove('hidden');
+    document.getElementById('trackerLine').textContent = `Spiel ${currentMatch.games.length + 1} gegen ${currentMatch.opponent}`;
+  }
+}
+
+function renderMatchList() {
+  const list = document.getElementById('matchList');
+  list.innerHTML = '';
+
+  if (matches.length === 0) {
+    list.innerHTML = '<p class="match-empty">Noch kein Match gespeichert.</p>';
+    return;
+  }
+
+  matches.forEach((m, idx) => {
+    const won = m.games.filter(g => g.winner === 'you').length;
+    const lost = m.games.filter(g => g.winner === 'opp').length;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'match-band';
+    btn.addEventListener('click', () => {
+      currentMatchIdx = idx;
+      currentMatch = matches[idx];
+      navigate('detail');
+    });
+    btn.innerHTML = `
+      <span class="match-info">
+        <span class="match-opp">${esc(m.opponent)}</span>
+        <span class="match-meta">${esc(m.date)}, ${esc(m.surface)}</span>
+      </span>
+      <span class="match-score num">${won} : ${lost}</span>
+    `;
+    list.appendChild(btn);
+  });
+}
+
+function createMatch() {
+  const opp = document.getElementById('inputOpp').value.trim() || 'Gegner';
+  const surface = document.getElementById('inputSurface').value;
+
+  currentMatch = {
+    id: Date.now(),
+    date: new Date().toLocaleDateString('de-DE'),
+    opponent: opp,
+    surface: surface,
+    games: []
+  };
+
+  matches.unshift(currentMatch);
+  currentMatchIdx = 0;
+  saveMatches();
+  startNewGame();
+}
+
+function startNewGame() {
+  scoreYou = 0;
+  scoreOpp = 0;
+  pointsList = [];
+  statAces = null;
+  statDf = null;
+  updateCounterUI();
+  updateScoreUI('0 - 0');
+
+  if (currentMatch.games.length === 0) {
+    setServer('you');
+  } else {
+    const prev = currentMatch.games[currentMatch.games.length - 1].server;
+    setServer(prev === 'you' ? 'opp' : 'you');
+  }
+
+  navigate('tracker');
+}
+
+function setServer(role) {
+  currentServer = role;
+  const youBtn = document.getElementById('srvBtnYou');
+  const oppBtn = document.getElementById('srvBtnOpp');
+  youBtn.classList.toggle('on', role === 'you');
+  oppBtn.classList.toggle('on', role === 'opp');
+  youBtn.setAttribute('aria-pressed', role === 'you' ? 'true' : 'false');
+  oppBtn.setAttribute('aria-pressed', role === 'opp' ? 'true' : 'false');
+}
+
+function updateCounter(type, delta) {
+  if (type === 'aces') {
+    if (statAces === null) statAces = delta > 0 ? 1 : 0;
+    else statAces = Math.max(0, statAces + delta);
+  } else {
+    if (statDf === null) statDf = delta > 0 ? 1 : 0;
+    else statDf = Math.max(0, statDf + delta);
+  }
+  updateCounterUI();
+}
+
+function updateCounterUI() {
+  document.getElementById('valAces').textContent = statAces === null ? '-' : String(statAces);
+  document.getElementById('valDf').textContent = statDf === null ? '-' : String(statDf);
+}
+
+function pulseHalf(el) {
+  el.classList.remove('is-tap');
+  void el.offsetWidth;
+  el.classList.add('is-tap');
+}
+
+function addPoint(win) {
+  if (win === 'you') {
+    scoreYou++;
+    pulseHalf(document.getElementById('ptYou'));
+  } else {
+    scoreOpp++;
+    pulseHalf(document.getElementById('ptOpp'));
+  }
+
+  let display = '';
+  if (scoreYou >= 3 && scoreOpp >= 3) {
+    if (scoreYou === scoreOpp) display = '40 - 40';
+    else if (scoreYou === scoreOpp + 1) display = 'AD - 40';
+    else if (scoreOpp === scoreYou + 1) display = '40 - AD';
+    else display = 'GAME';
+  } else {
+    if (scoreYou >= 4 || scoreOpp >= 4) display = 'GAME';
+    else display = `${scores[scoreYou]} - ${scores[scoreOpp]}`;
+  }
+
+  pointsList.push({ winner: win, tag: display, sy: scoreYou, so: scoreOpp });
+  updateScoreUI(display);
+}
+
+function undoPoint() {
+  if (pointsList.length === 0) return;
+  pointsList.pop();
+  if (pointsList.length > 0) {
+    const prev = pointsList[pointsList.length - 1];
+    scoreYou = prev.sy;
+    scoreOpp = prev.so;
+    updateScoreUI(prev.tag);
+  } else {
+    scoreYou = 0;
+    scoreOpp = 0;
+    updateScoreUI('0 - 0');
+  }
+}
+
+function halfValues() {
+  const isOver = (scoreYou >= 4 || scoreOpp >= 4) && Math.abs(scoreYou - scoreOpp) >= 2;
+  if (isOver) {
+    const youWon = scoreYou > scoreOpp;
+    return {
+      isOver: true,
+      youWon,
+      you: youWon ? 'Spiel' : scores[Math.min(3, scoreYou)],
+      opp: youWon ? scores[Math.min(3, scoreOpp)] : 'Spiel'
+    };
+  }
+  if (scoreYou >= 3 && scoreOpp >= 3) {
+    if (scoreYou === scoreOpp) return { isOver: false, you: '40', opp: '40' };
+    if (scoreYou > scoreOpp) return { isOver: false, you: 'AD', opp: '40' };
+    return { isOver: false, you: '40', opp: 'AD' };
+  }
+  return {
+    isOver: false,
+    you: scores[Math.min(3, scoreYou)],
+    opp: scores[Math.min(3, scoreOpp)]
+  };
+}
+
+function updateScoreUI(scoreText) {
+  const hv = halfValues();
+  const ptYou = document.getElementById('ptYou');
+  const ptOpp = document.getElementById('ptOpp');
+  ptYou.textContent = hv.you;
+  ptOpp.textContent = hv.opp;
+  ptYou.classList.toggle('is-game', hv.you === 'Spiel');
+  ptOpp.classList.toggle('is-game', hv.opp === 'Spiel');
+
+  document.getElementById('subYou').textContent = hv.isOver && hv.youWon ? 'Spiel gewonnen' : 'Punkt für dich';
+  document.getElementById('subOpp').textContent = hv.isOver && !hv.youWon ? 'Spiel gewonnen' : 'Punkt für Gegner';
+  document.getElementById('btnSaveGame').classList.toggle('is-prominent', hv.isOver);
+  document.getElementById('liveScore').textContent = formatTag(scoreText);
+
+  const pills = document.getElementById('scorePills');
+  pills.textContent = pointsList.length
+    ? 'Punkte: ' + pointsList.map(p => formatTag(p.tag)).join(', ')
+    : 'Noch kein Punkt in diesem Spiel.';
+}
+
+function saveGame() {
+  if (pointsList.length === 0) {
+    showMsg('Erfasse zuerst mindestens einen Punkt.');
+    return;
+  }
+
+  const win = scoreYou > scoreOpp ? 'you' : 'opp';
+  currentMatch.games.push({
+    gameNum: currentMatch.games.length + 1,
+    server: currentServer,
+    winner: win,
+    aces: statAces,
+    df: statDf,
+    points: [...pointsList]
+  });
+
+  saveMatches();
+  navigate('detail');
+}
+
+function cancelTracker() {
+  if (currentMatch.games.length > 0) navigate('detail');
+  else navigate('home');
+}
+
+function renderDetailView() {
+  const g = currentMatch.games;
+  const wonY = g.filter(x => x.winner === 'you').length;
+  const wonO = g.filter(x => x.winner === 'opp').length;
+  document.getElementById('detailWho').textContent = `Du gegen ${currentMatch.opponent}`;
+  document.getElementById('detailScore').textContent = `${wonY} : ${wonO}`;
+  document.getElementById('legOpp').textContent = currentMatch.opponent;
+
+  const timeline = document.getElementById('matchTimeline');
+  timeline.innerHTML = '';
+
+  if (g.length === 0) {
+    timeline.innerHTML = '<p class="field-hint">Noch keine Spiele erfasst.</p>';
+  } else {
+    g.forEach((game) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = `game-sq ${game.winner}`;
+      const isBreak = game.server !== game.winner;
+      const whoWon = game.winner === 'you' ? 'Du' : currentMatch.opponent;
+      btn.setAttribute('aria-label', `Spiel ${game.gameNum}, ${whoWon}, ${isBreak ? 'Break' : 'Aufschlag gehalten'}`);
+      btn.innerHTML = `
+        <span class="game-sq-num num">${game.gameNum}</span>
+        <span class="game-sq-tag">${game.winner === 'you' ? 'Du' : 'Geg.'}</span>
+      `;
+      btn.addEventListener('click', () => openModal(game));
+      timeline.appendChild(btn);
+    });
+  }
+
+  renderH2H();
+}
+
+function renderH2H() {
+  const g = currentMatch.games;
+  const wonY = g.filter(x => x.winner === 'you').length;
+  const wonO = g.filter(x => x.winner === 'opp').length;
+  const brkY = g.filter(x => x.winner === 'you' && x.server === 'opp').length;
+  const brkO = g.filter(x => x.winner === 'opp' && x.server === 'you').length;
+  const aceY = g.filter(x => x.server === 'you').reduce((a, x) => a + (x.aces || 0), 0);
+  const aceO = g.filter(x => x.server === 'opp').reduce((a, x) => a + (x.aces || 0), 0);
+  const dfY = g.filter(x => x.server === 'you').reduce((a, x) => a + (x.df || 0), 0);
+  const dfO = g.filter(x => x.server === 'opp').reduce((a, x) => a + (x.df || 0), 0);
+
+  const stats = document.getElementById('h2hStats');
+  stats.innerHTML =
+    renderH2HRow('Spiele', wonY, wonO) +
+    renderH2HRow('Breaks', brkY, brkO) +
+    renderH2HRow('Asse', aceY, aceO) +
+    renderH2HRow('Doppelfehler', dfY, dfO);
+}
+
+function renderH2HRow(label, vy, vo) {
+  const tot = vy + vo;
+  const py = tot ? Math.round((vy / tot) * 100) : 0;
+  const po = tot ? 100 - py : 0;
+  return `
+    <div class="stat-row">
+      <div class="stat-meta">
+        <span>Du: <span class="stat-val num">${vy}</span></span>
+        <span class="stat-lbl">${esc(label)}</span>
+        <span>${esc(currentMatch.opponent)}: <span class="stat-val num">${vo}</span></span>
+      </div>
+      <div class="stat-bar" aria-hidden="true">
+        ${py ? `<div class="stat-fill-you" style="width:${py}%"></div>` : ''}
+        ${po ? `<div class="stat-fill-opp" style="width:${po}%"></div>` : ''}
+      </div>
+    </div>
+  `;
+}
+
+function openModal(game) {
+  const isBreak = game.server !== game.winner;
+  document.getElementById('modalTitle').textContent = `Spiel ${game.gameNum}`;
+  document.getElementById('modalServer').textContent = game.server === 'you' ? 'Du' : currentMatch.opponent;
+  document.getElementById('modalResult').textContent = isBreak ? 'Break' : 'Aufschlag gehalten';
+  document.getElementById('modalAces').textContent = game.aces ?? '-';
+  document.getElementById('modalDf').textContent = game.df ?? '-';
+
+  const feed = document.getElementById('modalFeed');
+  feed.innerHTML = '';
+
+  game.points.forEach((pt, idx) => {
+    const row = document.createElement('div');
+    row.className = 'point-row';
+    const who = pt.winner === 'you' ? 'Du' : esc(currentMatch.opponent);
+    row.innerHTML = `
+      <span class="point-idx num">${idx + 1}.</span>
+      <span class="point-who"><span class="swatch-sq ${pt.winner}" aria-hidden="true"></span><span>${who}</span></span>
+      <span class="point-score num">${esc(formatTag(pt.tag))}</span>
+    `;
+    feed.appendChild(row);
+  });
+
+  document.getElementById('gameModal').classList.remove('hidden');
+  document.getElementById('btnCloseModal').focus();
+}
+
+function closeModal() {
+  document.getElementById('gameModal').classList.add('hidden');
+}
+
+function saveMatches() {
+  localStorage.setItem('tennis_app_v6', JSON.stringify(matches));
+}
+
+document.getElementById('btnNewMatch').addEventListener('click', () => navigate('new-match'));
+document.getElementById('btnBack').addEventListener('click', () => navigate('home'));
+document.getElementById('btnNextGame').addEventListener('click', startNewGame);
+document.getElementById('newMatchForm').addEventListener('submit', e => {
+  e.preventDefault();
+  createMatch();
+});
+document.getElementById('btnCancelNew').addEventListener('click', () => navigate('home'));
+document.getElementById('halfYou').addEventListener('click', () => addPoint('you'));
+document.getElementById('halfOpp').addEventListener('click', () => addPoint('opp'));
+document.getElementById('srvBtnYou').addEventListener('click', () => setServer('you'));
+document.getElementById('srvBtnOpp').addEventListener('click', () => setServer('opp'));
+document.getElementById('acesDec').addEventListener('click', () => updateCounter('aces', -1));
+document.getElementById('acesInc').addEventListener('click', () => updateCounter('aces', 1));
+document.getElementById('dfDec').addEventListener('click', () => updateCounter('df', -1));
+document.getElementById('dfInc').addEventListener('click', () => updateCounter('df', 1));
+document.getElementById('btnUndo').addEventListener('click', undoPoint);
+document.getElementById('btnSaveGame').addEventListener('click', saveGame);
+document.getElementById('btnCancelTracker').addEventListener('click', cancelTracker);
+document.getElementById('btnCloseModal').addEventListener('click', closeModal);
+document.getElementById('gameModal').addEventListener('click', e => {
+  if (e.target === e.currentTarget) closeModal();
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !document.getElementById('gameModal').classList.contains('hidden')) {
+    closeModal();
+  }
+});
+
+navigate('home');
+</script>

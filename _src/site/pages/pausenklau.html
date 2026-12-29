@@ -1,0 +1,3769 @@
+<!--@style-->
+<style>
+  :root {
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 36px;
+    --space-7: 48px;
+    --brand: var(--accent);
+    --paper-raised: var(--tint);
+    --danger-bg: light-dark(#b3203c, #8f1a33);
+    --success-bg: light-dark(#17703f, #115c33);
+  }
+
+  .tool-pausenklau {
+    font-variant-numeric: tabular-nums;
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .tool-pausenklau main {
+    flex: 1;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .num {
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .muted {
+    color: var(--ink-soft);
+  }
+
+  /* Header state: signed-out shows headline + lead; signed-in / onboarding / editor shows compact head */
+  .tool-pausenklau:has(#app:not([hidden])) #poster-fit,
+  .tool-pausenklau:has(#app:not([hidden])) .page-lead,
+  .tool-pausenklau:has(#onb:not([hidden])) #poster-fit,
+  .tool-pausenklau:has(#onb:not([hidden])) .page-lead,
+  .tool-pausenklau:has(#editor:not([hidden])) #poster-fit,
+  .tool-pausenklau:has(#editor:not([hidden])) .page-lead {
+    display: none;
+  }
+
+  .tool-pausenklau:has(#app:not([hidden])) .tool-head,
+  .tool-pausenklau:has(#onb:not([hidden])) .tool-head,
+  .tool-pausenklau:has(#editor:not([hidden])) .tool-head {
+    row-gap: 10px;
+    padding-bottom: 16px;
+  }
+
+  .tool-pausenklau:has(#auth:not([hidden])) .pk-head-bar {
+    display: none;
+  }
+
+  .pk-head-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px 24px;
+  }
+
+  .pk-views {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 24px;
+  }
+
+  .pk-view-btn {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-bottom: 4px solid transparent;
+    border-radius: 0;
+    min-height: 44px;
+    padding: 4px 0;
+    color: currentColor;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(20px, 5vw, 24px);
+    line-height: 1.1;
+    cursor: pointer;
+    opacity: 0.78;
+  }
+
+  .pk-view-btn.active {
+    opacity: 1;
+    border-bottom-color: currentColor;
+  }
+
+  .pk-clock-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 14px;
+    font-size: 14px;
+    line-height: 1.35;
+  }
+
+  .pk-clock-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* The live panel already says the time and where it comes from */
+  .tool-pausenklau:has(#app:not([hidden]) #live:not([hidden]):not(:empty)) .pk-clock-status {
+    display: none;
+  }
+
+  .dot-live {
+    width: 8px;
+    height: 8px;
+    flex: 0 0 8px;
+    background: currentColor;
+    display: inline-block;
+  }
+
+  .dot-live.pending {
+    opacity: 0.6;
+  }
+
+  .dot-live.warn {
+    background: var(--danger);
+    outline: 2px solid currentColor;
+  }
+
+  .sync {
+    font-size: 14px;
+  }
+
+  .sync.warn {
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  /* Buttons & links inside Pausenklau */
+  .btn-primary {
+    background: var(--ink);
+    color: var(--paper);
+    border-color: var(--ink);
+  }
+
+  .btn-secondary {
+    background: transparent;
+    color: currentColor;
+    border-color: currentColor;
+  }
+
+  .btn-danger {
+    background: var(--danger);
+    color: light-dark(#ffffff, #160829);
+    border-color: var(--danger);
+  }
+
+  .btn-lg {
+    min-height: 52px;
+    padding: 12px 24px;
+    font-size: 18px;
+  }
+
+  .linkbtn {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 4px 0;
+    min-height: 44px;
+    color: currentColor;
+    font: inherit;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  /* Mode switch (flat segments, square corners) */
+  .mode-switch {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 14px;
+    align-items: center;
+  }
+
+  .mode-btn {
+    appearance: none;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 10px 16px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+
+  .mode-btn.active {
+    background: var(--ink);
+    color: var(--paper);
+    text-decoration: none;
+  }
+
+  /* Inputs (3px underline, large text) */
+  .lbl {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin-bottom: 4px;
+  }
+
+  .inp {
+    appearance: none;
+    -webkit-appearance: none;
+    display: block;
+    width: 100%;
+    min-width: 0;
+    min-height: 48px;
+    padding: 10px 0;
+    background-color: transparent;
+    border: 0;
+    border-bottom: 3px solid currentColor;
+    border-radius: 0;
+    font-size: clamp(20px, 2.4vw, 24px);
+    line-height: 1.35;
+    color: inherit;
+    outline: none;
+  }
+
+  .inp:focus {
+    border-bottom-width: 5px;
+    padding-bottom: 8px;
+  }
+
+  select.inp option {
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 16px;
+  }
+
+  .stack {
+    display: grid;
+    gap: 20px;
+  }
+
+  .row-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+  }
+
+  .row-btns .sp {
+    flex: 1;
+  }
+
+  .err {
+    color: var(--danger);
+    font-size: 15px;
+    font-weight: 600;
+    min-height: 1.4em;
+  }
+
+  .fine {
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin: 0;
+  }
+
+  .lead {
+    font-size: clamp(16px, 2.2vw, 20px);
+    color: var(--ink-soft);
+    margin: 0 0 20px;
+    max-width: 60ch;
+  }
+
+  /* Auth & Onboarding & Editor containers (flat, book-like, no card borders/shadows) */
+  .pk-auth-sec,
+  .pk-onb-sec,
+  .pk-ed-sec,
+  #viewWeek,
+  #viewRank,
+  #viewSettings {
+    padding: clamp(24px, 5vw, 48px) max(var(--pad-x), env(safe-area-inset-right)) clamp(32px, 6vw, 64px) max(var(--pad-x), env(safe-area-inset-left));
+  }
+
+  .pk-auth-sec {
+    max-width: 560px;
+  }
+
+  .pk-auth-seg {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 18px;
+    margin-bottom: 8px;
+  }
+
+  .pk-auth-seg .mode-btn {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(20px, 4vw, 28px);
+    padding: 10px 18px;
+  }
+
+  .pk-onb-sec {
+    max-width: 760px;
+  }
+
+  .card-tag {
+    display: inline-block;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    margin-bottom: 6px;
+  }
+
+  .steps {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 24px;
+  }
+
+  .steps i {
+    flex: 1;
+    height: 6px;
+    background: var(--line);
+  }
+
+  .steps i.on {
+    background: var(--accent);
+  }
+
+  .choice {
+    display: grid;
+    gap: 10px;
+  }
+
+  .choice label {
+    display: flex;
+    gap: 14px;
+    align-items: flex-start;
+    padding: 16px;
+    min-height: 44px;
+    cursor: pointer;
+    background: var(--tint);
+    color: var(--ink);
+  }
+
+  .choice label:has(input:checked) {
+    background: var(--area-lavender-bg);
+    color: var(--area-lavender-ink);
+  }
+
+  .choice input {
+    accent-color: var(--accent);
+    width: 22px;
+    height: 22px;
+    margin-top: 2px;
+    flex: 0 0 22px;
+  }
+
+  .choice b {
+    display: block;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 18px;
+  }
+
+  .choice small {
+    font-size: 14px;
+    display: block;
+    margin-top: 2px;
+  }
+
+  .choice.inline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .uploads {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 24px;
+  }
+
+  .up {
+    display: grid;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .up h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+  }
+
+  .drop {
+    display: grid;
+    place-items: center;
+    text-align: center;
+    min-height: 88px;
+    padding: 20px 14px;
+    border: 2px dashed currentColor;
+    cursor: pointer;
+    color: var(--ink-soft);
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .drop:hover {
+    color: var(--ink);
+    background: var(--tint);
+  }
+
+  .up img {
+    width: 100%;
+    display: block;
+  }
+
+  .status {
+    font-size: 14px;
+    color: var(--ink-soft);
+    min-height: 1.4em;
+    margin: 0;
+  }
+
+  .status.ok {
+    color: var(--success);
+    font-weight: 600;
+  }
+
+  .status.bad {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  /* Editor */
+  .ed-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    gap: 28px;
+    align-items: start;
+  }
+
+  .ed-layout:has(> .ed-photo[hidden]) {
+    grid-template-columns: 1fr;
+  }
+
+  .ed-photo {
+    margin: 0;
+    position: sticky;
+    top: 16px;
+    background: var(--tint);
+  }
+
+  .ed-photo img {
+    width: 100%;
+  }
+
+  .ed-photo figcaption {
+    font-size: 14px;
+    color: var(--ink-soft);
+    padding: 8px 12px;
+  }
+
+  .ed-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+
+  details.box {
+    border-top: 1px solid var(--line);
+    padding-top: 14px;
+    margin-top: 24px;
+  }
+
+  details.box summary {
+    cursor: pointer;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+  }
+
+  .teacher-list {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  .teacher-row {
+    display: grid;
+    grid-template-columns: 96px 1fr;
+    align-items: center;
+    gap: 12px;
+  }
+
+  /* THE LARGE ELEMENT: Full-bleed live panel */
+  .live {
+    position: relative;
+    width: 100%;
+    background: var(--area-violet-bg);
+    color: #ffffff;
+    border-top: 2px solid light-dark(rgba(255, 255, 255, 0.22), rgba(205, 180, 245, 0.22));
+    padding: clamp(20px, 4vw, 36px) max(var(--pad-x), env(safe-area-inset-right)) clamp(32px, 5vw, 48px) max(var(--pad-x), env(safe-area-inset-left));
+    display: grid;
+    gap: 14px;
+    container-type: inline-size;
+  }
+
+  .live:has(.lv-time.over) {
+    background: var(--danger-bg);
+    color: #ffffff;
+  }
+
+  .live:has(.lv-time.early) {
+    background: var(--success-bg);
+    color: #ffffff;
+  }
+
+  .live [style*="var(--danger)"] {
+    color: #ffffff !important;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .live .fine {
+    color: #ffffff;
+  }
+
+  .live .btn-primary {
+    background: #ffffff;
+    color: #2b0f52;
+    border-color: #ffffff;
+  }
+
+  .live .btn-ghost {
+    color: #ffffff;
+    border-color: transparent;
+  }
+
+  .lv-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px 16px;
+    font-size: 14px;
+  }
+
+  .lv-main {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .lv-what {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(24px, 4.5vw, 42px);
+    line-height: 1.08;
+    min-width: 0;
+  }
+
+  .lv-what small {
+    display: block;
+    font-family: var(--font-sans);
+    font-weight: 400;
+    font-size: clamp(15px, 2vw, 18px);
+    line-height: 1.4;
+    margin-top: 6px;
+  }
+
+  .lv-time {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    font-size: min(calc(100cqw / 3.4), 240px);
+    line-height: 0.9;
+    max-width: 100%;
+  }
+
+  /* The sign needs room beside the number */
+  .lv-time.over,
+  .lv-time.early {
+    flex-wrap: nowrap;
+    gap: 0;
+    font-size: min(calc(100cqw / 4.3), 240px);
+  }
+
+  .lv-time small {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: clamp(16px, 2.5vw, 24px);
+    line-height: 1.2;
+  }
+
+  .lv-prog {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 8px;
+    background: rgba(255, 255, 255, 0.24);
+  }
+
+  .lv-prog i {
+    display: block;
+    height: 100%;
+    background: #ffffff;
+  }
+
+  .lv-act {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 14px;
+    align-items: center;
+  }
+
+  .lv-cds {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    font-size: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.28);
+    padding-top: 12px;
+  }
+
+  .lv-cds b {
+    font-weight: 700;
+    margin-left: 6px;
+  }
+
+  .lv-free {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+    font-size: 16px;
+  }
+
+  .undo {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(16px, env(safe-area-inset-bottom));
+    z-index: 1001;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    background: var(--area-deep-bg);
+    color: var(--area-deep-ink);
+    border-radius: 0;
+    padding: 12px 18px;
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  #undoBtn {
+    min-height: 44px;
+    white-space: nowrap;
+    flex: none;
+    color: inherit;
+  }
+
+  /* Week view */
+  .wnav {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    margin-bottom: 20px;
+  }
+
+  .arrow {
+    appearance: none;
+    background: var(--tint);
+    border: 0;
+    border-radius: 0;
+    width: 44px;
+    height: 44px;
+    cursor: pointer;
+    color: var(--ink);
+    font-size: 22px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .range {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(16px, 4.2vw, 24px);
+    white-space: nowrap;
+  }
+
+  .chip {
+    font-size: 14px;
+    font-weight: 700;
+    padding: 6px 12px;
+    background: var(--tint);
+    color: var(--ink);
+  }
+
+  .chip.a {
+    background: var(--area-lavender-bg);
+    color: var(--area-lavender-ink);
+  }
+
+  .wnav .btn {
+    margin-left: auto;
+  }
+
+  .weeksum {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+    margin-top: 20px;
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+
+  .weeksum b {
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .daytabs {
+    display: none;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .daytabs button {
+    flex: 1;
+    appearance: none;
+    background: transparent;
+    border: 0;
+    border-bottom: 4px solid transparent;
+    border-radius: 0;
+    min-height: 48px;
+    padding: 6px 4px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(20px, 5vw, 24px);
+    color: var(--ink-soft);
+    cursor: pointer;
+  }
+
+  .daytabs button.sel {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+  }
+
+  .daytabs button.today::after {
+    content: '';
+    display: block;
+    width: 6px;
+    height: 6px;
+    background: var(--accent);
+    margin: 4px auto 0;
+  }
+
+  .daytabs small {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 52px repeat(5, minmax(0, 1fr));
+    gap: 0 8px;
+  }
+
+  .dayhead {
+    background: transparent;
+    border: 0;
+    padding: 4px 0 12px;
+    min-height: 44px;
+    text-align: center;
+    color: var(--ink-soft);
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 16px;
+    min-width: 0;
+    cursor: pointer;
+  }
+
+  .dayhead:hover {
+    color: var(--ink);
+  }
+
+  .dayhead.today {
+    color: var(--accent);
+  }
+
+  .dayhead small.ev {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .dayhead small {
+    display: block;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    font-weight: 400;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .axis,
+  .col {
+    position: relative;
+  }
+
+  .axis span {
+    position: absolute;
+    right: 4px;
+    transform: translateY(-50%);
+    font-size: 14px;
+    line-height: 1.05;
+    text-align: right;
+    color: var(--ink-faint);
+  }
+
+  .col {
+    border-radius: 0;
+  }
+
+  .col.off {
+    background: var(--tint);
+  }
+
+  .col .hl {
+    position: absolute;
+    left: 0;
+    right: 0;
+    border-top: 1px solid var(--line);
+  }
+
+  .offlabel {
+    position: absolute;
+    top: 38%;
+    left: 0;
+    right: 0;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(20px, 3vw, 28px);
+    line-height: 1.1;
+    padding: 0 8px;
+    color: var(--ink);
+  }
+
+  .nowline {
+    position: absolute;
+    left: -4px;
+    right: 0;
+    border-top: 2px solid var(--accent);
+    z-index: 2;
+    pointer-events: none;
+  }
+
+  .nowline::before {
+    content: '';
+    position: absolute;
+    left: -2px;
+    top: -5px;
+    width: 8px;
+    height: 8px;
+    background: var(--accent);
+  }
+
+  .lesson {
+    position: absolute;
+    left: 0;
+    right: 0;
+    background: var(--tint);
+    color: var(--ink);
+    border: 0;
+    border-radius: 0;
+    padding: 6px 9px;
+    text-align: left;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    cursor: pointer;
+    line-height: 1.25;
+  }
+
+  .lesson .c {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(14px, 1.5vw, 17px);
+    line-height: 1.15;
+  }
+
+  .lesson .t {
+    font-size: 14px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lesson mark {
+    background: transparent;
+    color: var(--success);
+    font-weight: 700;
+  }
+
+  .lesson .note {
+    font-size: 14px;
+    color: var(--ink-soft);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .lesson .b {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    font-size: 14px;
+    font-weight: 700;
+    padding: 2px 6px;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .b.over {
+    background: var(--danger-bg);
+    color: #ffffff;
+  }
+
+  .b.early {
+    background: var(--success-bg);
+    color: #ffffff;
+  }
+
+  .b.zero {
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  .b.open {
+    background: var(--paper);
+    color: var(--ink-soft);
+  }
+
+  .lesson.cancelled,
+  .lesson.skipped {
+    background: var(--tint);
+  }
+
+  .lesson.cancelled .c,
+  .lesson.skipped .c {
+    text-decoration: line-through;
+    color: light-dark(#5b4580, #ad9bcb);
+  }
+
+  .lesson.cancelled .t,
+  .lesson.skipped .t {
+    color: light-dark(#5b4580, #ad9bcb);
+  }
+
+  .lesson.live {
+    background: var(--area-violet-bg);
+    color: #ffffff;
+  }
+
+  .lesson.live .t,
+  .lesson.live .note {
+    color: #ffffff;
+  }
+
+  .lesson.live mark {
+    color: #ffffff;
+    text-decoration: underline;
+  }
+
+  .lesson.live .b:not(.over):not(.early) {
+    background: #ffffff;
+    color: #2b0f52;
+  }
+
+  .hwlist {
+    display: grid;
+    gap: 8px;
+    font-size: 15px;
+    margin-top: 20px;
+  }
+
+  .hwlist h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    margin: 0 0 4px;
+  }
+
+  .lesson .note.hw {
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .lesson.live .note.hw {
+    color: #ffffff;
+  }
+
+  .note.hw.done,
+  .hw.done span {
+    text-decoration: line-through;
+    color: var(--ink-faint);
+  }
+
+  .hw {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+
+  .hw input[type="checkbox"] {
+    accent-color: var(--accent);
+    width: 22px;
+    height: 22px;
+    flex: none;
+  }
+
+  .hw small {
+    color: var(--ink-soft);
+    font-size: 14px;
+    margin-left: auto;
+  }
+
+  /* Ranking view */
+  .rankhead {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 20px;
+    margin-bottom: 16px;
+  }
+
+  .rankhead h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(24px, 4vw, 36px);
+  }
+
+  .sorts {
+    display: inline-flex;
+    flex-wrap: wrap;
+  }
+
+  .tiles {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px 36px;
+    margin-bottom: 32px;
+  }
+
+  .tile {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 110px;
+  }
+
+  .tile .v {
+    order: -1;
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(32px, 5vw, 52px);
+    line-height: 0.95;
+  }
+
+  .tile .v small {
+    font-family: var(--font-sans);
+    font-weight: 600;
+    font-size: 15px;
+    margin-left: 4px;
+  }
+
+  .tile .k {
+    font-size: 15px;
+    font-weight: 700;
+  }
+
+  .tile .s {
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  .awards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px 28px;
+    margin-bottom: 32px;
+    padding-top: 16px;
+    border-top: 1px solid var(--line);
+  }
+
+  .award {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .award .k {
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .award .n {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(20px, 3vw, 26px);
+    line-height: 1.1;
+  }
+
+  .award .s {
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  ol.rank {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--line);
+  }
+
+  .row {
+    display: grid;
+    grid-template-columns: 3.5ch minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px 20px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .row.nodata {
+    opacity: 0.5;
+  }
+
+  .row .pos {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(18px, 3vw, 24px);
+    color: var(--ink-soft);
+  }
+
+  .row:first-child:not(.nodata) .pos {
+    color: var(--accent);
+  }
+
+  .row .who b {
+    display: block;
+    font-family: var(--font-display);
+    font-size: clamp(20px, 3.5vw, 30px);
+    font-weight: 700;
+    line-height: 1.08;
+  }
+
+  .row .who small {
+    color: var(--ink-soft);
+    font-size: 14px;
+  }
+
+  .vals {
+    text-align: right;
+    font-size: 14px;
+    color: var(--ink-soft);
+    line-height: 1.3;
+  }
+
+  .vals .num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(20px, 3.5vw, 30px);
+    color: var(--ink);
+  }
+
+  .row.click {
+    cursor: pointer;
+    min-height: 44px;
+  }
+
+  .row.click:hover {
+    background: var(--tint);
+  }
+
+  .empty {
+    margin-bottom: 28px;
+    font-size: 16px;
+  }
+
+  body.me #viewRank {
+    display: flex;
+    flex-direction: column;
+  }
+
+  body.me #rkTop {
+    order: 1;
+    justify-content: flex-start;
+  }
+
+  body.me #ranges {
+    margin-left: auto;
+  }
+
+  body.me #tiles {
+    display: none;
+  }
+
+  body.me #rkListHead {
+    order: 3;
+  }
+
+  body.me #rkListHead h2 {
+    display: none;
+  }
+
+  body.me #rank {
+    order: 5;
+    margin-bottom: 32px;
+  }
+
+  body.me #trend {
+    order: 6;
+  }
+
+  body.me #heat {
+    order: 6;
+  }
+
+  body.me #heat:empty {
+    display: none;
+  }
+
+  body.me #awards {
+    order: 7;
+  }
+
+  body.me #awards h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    margin-bottom: 12px;
+  }
+
+  .rk-lead {
+    order: 2;
+    margin-bottom: 28px;
+  }
+
+  .rk-big {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 6px 16px;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(22px, 3.5vw, 30px);
+    line-height: 1.15;
+    margin: 0;
+  }
+
+  .rk-big .num {
+    font-weight: 800;
+    font-size: clamp(56px, 13vw, 136px);
+    line-height: 0.9;
+    color: var(--danger);
+  }
+
+  .rk-sub {
+    color: var(--ink-soft);
+    font-size: 15px;
+    margin: 8px 0 0;
+  }
+
+  .rk-foot {
+    order: 8;
+    margin-top: 20px;
+  }
+
+  .rk-aw {
+    display: grid;
+    margin: 0 0 28px;
+  }
+
+  .rk-aw > div {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    gap: 4px 16px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+    font-size: 15px;
+  }
+
+  .rk-aw dt {
+    color: var(--ink-soft);
+  }
+
+  .rk-aw dd {
+    margin: 0;
+  }
+
+  .rk-aw dd b {
+    font-family: var(--font-display);
+    font-weight: 700;
+  }
+
+  .trend {
+    margin-bottom: 28px;
+  }
+
+  .trend h3 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    margin: 0 0 12px;
+  }
+
+  .bars {
+    display: flex;
+    gap: 4px;
+    height: 148px;
+    padding-top: 22px;
+    border-bottom: 2px solid var(--line);
+  }
+
+  .bars > div {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+  }
+
+  .bars b {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    white-space: nowrap;
+    margin-bottom: 2px;
+  }
+
+  .bars i {
+    width: min(100%, 40px);
+    background: var(--danger);
+    border-radius: 0;
+  }
+
+  .bars b,
+  .blabels span {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .blabels {
+    display: flex;
+    gap: 4px;
+    margin-top: 6px;
+  }
+
+  .blabels span {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    color: var(--ink-faint);
+    overflow: hidden;
+  }
+
+  .heat {
+    display: grid;
+    grid-template-columns: 52px repeat(5, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .hc-head {
+    text-align: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--ink-soft);
+    padding: 4px 0;
+  }
+
+  .hc-time {
+    font-size: 14px;
+    color: var(--ink-faint);
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 6px;
+  }
+
+  .hc {
+    min-height: 36px;
+    font-size: 14px;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0;
+    font-weight: 600;
+  }
+
+  .hc.pos {
+    background: color-mix(in srgb, var(--danger) calc(var(--a) * 100%), transparent);
+  }
+
+  .hc.neg {
+    background: color-mix(in srgb, var(--success) calc(var(--a) * 100%), transparent);
+  }
+
+  /* Settings: book-like sections separated by space, not boxes */
+  .settings {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(36px, 6vw, 60px);
+    max-width: 720px;
+  }
+
+  .set {
+    display: grid;
+    gap: 12px;
+  }
+
+  .set h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(22px, 4vw, 32px);
+    line-height: 1.1;
+  }
+
+  .set p {
+    margin: 0;
+    color: var(--ink-soft);
+    font-size: 16px;
+  }
+
+  .set .err:empty {
+    display: none;
+  }
+
+  .set.danger {
+    border-top: 4px solid var(--danger);
+    padding-top: 24px;
+  }
+
+  .set.danger h3 {
+    color: var(--danger);
+  }
+
+  .tlist {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 6px;
+    max-height: 240px;
+    overflow: auto;
+    font-size: 15px;
+    margin-top: 12px;
+  }
+
+  #tdBody .tiles {
+    margin-bottom: 16px;
+  }
+
+  #tdBody p {
+    font-size: 15px;
+    color: var(--ink-soft);
+  }
+
+  #tdBody .bars {
+    height: 90px;
+  }
+
+  #ddEv {
+    margin-top: 16px;
+  }
+
+  #ddEv h4 {
+    font-family: var(--font-display);
+    font-size: 18px;
+    margin: 0 0 8px;
+  }
+
+  #ddEv .row-btns {
+    margin-top: 8px;
+  }
+
+  .evlist {
+    list-style: none;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+
+  .evlist li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 4px 12px;
+    font-size: 15px;
+  }
+
+  .evlist .sp {
+    flex: 1;
+  }
+
+  /* Dialogs: square sheets, full width at bottom on phones, max 520px on wide screens, no blur */
+  dialog {
+    background: var(--paper);
+    color: var(--ink);
+    border: 2px solid var(--line);
+    border-radius: 0;
+    padding: 20px max(16px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    width: 100%;
+    max-width: 100%;
+    max-height: 92svh;
+    overflow-y: auto;
+    margin: auto auto 0;
+  }
+
+  @media (min-width: 560px) {
+    dialog {
+      width: min(520px, calc(100% - 32px));
+      max-width: 520px;
+      padding: 26px;
+      margin: auto;
+    }
+  }
+
+  dialog::backdrop {
+    background: light-dark(rgba(43, 15, 82, 0.55), rgba(10, 4, 20, 0.78));
+  }
+
+  dialog h3 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(22px, 4vw, 28px);
+    font-weight: 700;
+    line-height: 1.1;
+  }
+
+  dialog .meta {
+    color: var(--ink-soft);
+    font-size: 15px;
+    margin: 6px 0 18px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  fieldset.seg {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    border: 0;
+    padding: 0;
+    margin: 0 0 18px;
+  }
+
+  fieldset.seg legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+
+  fieldset.seg label {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 8px 6px;
+    font-size: 15px;
+    font-weight: 700;
+    background: var(--tint);
+    color: var(--ink);
+    cursor: pointer;
+    text-align: center;
+  }
+
+  fieldset.seg input {
+    position: absolute;
+    opacity: 0;
+  }
+
+  fieldset.seg label:has(input:checked) {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  fieldset.seg label:has(input:focus-visible) {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
+  }
+
+  dialog .field {
+    margin-bottom: 16px;
+  }
+
+  .f2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+  }
+
+  .f3 {
+    display: grid;
+    grid-template-columns: 1.1fr 1fr 1fr;
+    gap: 12px;
+  }
+
+  .stepper {
+    display: grid;
+    grid-template-columns: repeat(2, 44px) minmax(0, 1fr) repeat(2, 44px);
+    gap: 4px;
+  }
+
+  .stepper button {
+    appearance: none;
+    background: var(--tint);
+    color: var(--ink);
+    border: 0;
+    border-radius: 0;
+    height: 44px;
+    min-width: 44px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .stepper .inp {
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 20px;
+    padding-inline: 4px;
+  }
+
+  .hintrow {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 8px;
+    font-size: 14px;
+  }
+
+  .hint.over {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .hint.early {
+    color: var(--success);
+    font-weight: 600;
+  }
+
+  .hint.zero {
+    color: var(--ink-soft);
+  }
+
+  .nowbtn {
+    appearance: none;
+    background: var(--tint);
+    border: 0;
+    border-radius: 0;
+    color: var(--ink);
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  dialog .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+  }
+
+  dialog .actions .sp {
+    flex: 1;
+  }
+
+  dialog h3[tabindex]:focus,
+  dialog h3[tabindex]:focus-visible {
+    outline: none;
+  }
+
+  body.me #dlg {
+    padding-bottom: 0;
+  }
+
+  body.me #lf .actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 1;
+    flex-wrap: nowrap;
+    background: var(--paper);
+    margin: 20px -16px 0;
+    padding: 12px 16px max(14px, env(safe-area-inset-bottom));
+    border-top: 2px solid var(--line);
+  }
+
+  body.me .hint-tip,
+  body.me .hint-sep {
+    display: none;
+  }
+
+  #dayOff {
+    display: none;
+  }
+
+  @media (max-width: 900px) {
+    .ed-layout {
+      grid-template-columns: 1fr;
+    }
+    .ed-photo {
+      position: static;
+      max-height: 360px;
+      overflow: auto;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .grid {
+      grid-template-columns: 52px minmax(0, 1fr);
+    }
+    .grid > [data-d]:not(.sel) {
+      display: none;
+    }
+    .daytabs {
+      display: flex;
+    }
+    .choice.inline {
+      grid-template-columns: 1fr;
+    }
+    .blabels span:nth-child(even) {
+      visibility: hidden;
+    }
+    .rk-aw > div {
+      grid-template-columns: 1fr;
+    }
+    body.me #dayOff {
+      display: inline-flex;
+      margin-top: 4px;
+    }
+    body.me #grid > .dayhead:not(.info) {
+      height: 0;
+      padding: 0;
+      min-height: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
+  }
+
+  @media (max-width: 520px) {
+    .set .f2,
+    .f2,
+    .f3 {
+      grid-template-columns: 1fr;
+    }
+    .evlist li {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 2px 12px;
+    }
+    .evlist li .num {
+      grid-column: 1 / -1;
+    }
+    .evlist li .sp {
+      display: none;
+    }
+  }
+
+  @media (max-width: 420px) {
+    body.me #lf .actions {
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+  }
+</style>
+
+<!--@head-->
+<div class="pk-head-bar" id="pkHeadBar">
+  <div class="pk-views" id="tabs" hidden>
+    <button type="button" class="pk-view-btn active" data-view="week">Woche</button>
+    <button type="button" class="pk-view-btn" data-view="rank">Rangliste</button>
+    <button type="button" class="pk-view-btn" data-view="settings">Konto</button>
+  </div>
+  <div class="pk-clock-row">
+    <span class="pk-clock-status"><span class="dot-live pending" id="sDot"></span><span id="sText">Zeit wird synchronisiert…</span></span>
+    <span class="sync" id="sync"></span>
+  </div>
+</div>
+
+<!--@main-->
+<!-- Anmelden / Registrieren -->
+<section class="pk-auth-sec" id="auth">
+  <h2 class="sr-only" id="authTitle">Anmelden</h2>
+  <form id="authForm" class="stack">
+    <div class="pk-auth-seg">
+      <button type="button" class="mode-btn active" data-mode="login">Anmelden</button>
+      <button type="button" class="mode-btn" data-mode="register">Konto erstellen</button>
+    </div>
+    <div><label class="lbl" for="aUser">Benutzername</label><input class="inp" id="aUser" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="24"></div>
+    <div><label class="lbl" for="aPw">Passwort</label><input class="inp" type="password" id="aPw" autocomplete="current-password" required minlength="8"></div>
+    <div id="aPw2Wrap" hidden><label class="lbl" for="aPw2">Passwort wiederholen</label><input class="inp" type="password" id="aPw2" autocomplete="new-password" minlength="8"></div>
+    <p class="fine" id="aNote" hidden>Keine E-Mail nötig. Dafür gibt es kein „Passwort vergessen“: merk es dir gut.</p>
+    <div class="err" id="aErr" role="alert"></div>
+    <button class="btn btn-primary btn-lg" type="submit" id="aSubmit">Anmelden</button>
+  </form>
+</section>
+
+<!-- Onboarding -->
+<section class="pk-onb-sec" id="onb" hidden>
+  <div class="steps" id="steps"><i></i><i></i><i></i><i></i></div>
+
+  <div data-step="1" class="stack">
+    <span class="card-tag">Schritt 1 von 4</span>
+    <h2 class="tool-h2">In welchem Bundesland ist deine Schule?</h2>
+    <p class="lead">Daraus holt die Seite automatisch Ferien und Feiertage, an denen keine Schule ist.</p>
+    <div><label class="lbl" for="oState">Bundesland</label>
+      <select class="inp" id="oState" required>
+        <option value="">Bitte wählen</option>
+        <option value="BW">Baden-Württemberg</option><option value="BY">Bayern</option><option value="BE">Berlin</option><option value="BB">Brandenburg</option>
+        <option value="HB">Bremen</option><option value="HH">Hamburg</option><option value="HE">Hessen</option><option value="MV">Mecklenburg-Vorpommern</option>
+        <option value="NI">Niedersachsen</option><option value="NW">Nordrhein-Westfalen</option><option value="RP">Rheinland-Pfalz</option><option value="SL">Saarland</option>
+        <option value="SN">Sachsen</option><option value="ST">Sachsen-Anhalt</option><option value="SH">Schleswig-Holstein</option><option value="TH">Thüringen</option>
+      </select></div>
+    <div class="row-btns"><span class="sp"></span><button type="button" class="btn btn-primary" data-next="2">Weiter</button></div>
+  </div>
+
+  <div data-step="2" class="stack" hidden>
+    <span class="card-tag">Schritt 2 von 4</span>
+    <h2 class="tool-h2">Ist jede Woche gleich?</h2>
+    <div class="choice" id="oAb">
+      <label><input type="radio" name="ab" value="0" checked><span><b>Jede Woche gleich</b><small>Ein Stundenplan für alle Wochen.</small></span></label>
+      <label><input type="radio" name="ab" value="1"><span><b>A- und B-Woche</b><small>Zwei Pläne, die sich jede Woche abwechseln.</small></span></label>
+    </div>
+    <div id="oAbWhich" hidden>
+      <label class="lbl">Diese Woche (<span id="oThisWeek"></span>) ist eine</label>
+      <div class="choice inline">
+        <label><input type="radio" name="abNow" value="A" checked><span><b>A-Woche</b></span></label>
+        <label><input type="radio" name="abNow" value="B"><span><b>B-Woche</b></span></label>
+      </div>
+      <p class="fine" style="margin-top:8px">In den Ferien geht die Zählung normal weiter. Falls deine Schule das anders macht, kannst du später „ab dieser Woche tauschen“.</p>
+    </div>
+    <div class="row-btns"><button type="button" class="btn btn-ghost" data-next="1">Zurück</button><span class="sp"></span><button type="button" class="btn btn-primary" data-next="3">Weiter</button></div>
+  </div>
+
+  <div data-step="3" class="stack" hidden>
+    <span class="card-tag">Schritt 3 von 4</span>
+    <h2 class="tool-h2">Lad deinen Stundenplan hoch</h2>
+    <p class="lead">Ein Screenshot oder Foto deiner Woche, Montag bis Freitag, mit der Uhrzeit-Leiste am Rand. Eine KI liest daraus jede Stunde mit Beginn und Ende aus, auch wenn Stunden- und Pausenlängen an verschiedenen Tagen unterschiedlich sind. Das dauert meist 30 Sekunden bis 2 Minuten; lass die Seite so lange offen.</p>
+    <div class="uploads" id="uploads"></div>
+    <div class="row-btns"><button type="button" class="btn btn-ghost" id="oBack3">Zurück</button><span class="sp"></span><button type="button" class="btn btn-ghost" id="oManual">Ohne Foto, selbst eintragen</button><button type="button" class="btn btn-primary" id="oToReview" disabled>Weiter zum Prüfen</button></div>
+  </div>
+</section>
+
+<!-- Stundenplan-Editor (Onboarding Schritt 4 und Einstellungen) -->
+<section class="pk-ed-sec" id="editor" hidden>
+  <div class="steps" id="edSteps"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <div class="rankhead"><div><span class="card-tag" id="edTag">Schritt 4 von 4</span><h2 id="edTitle">Stimmt alles?</h2></div>
+    <div class="row-btns"><button type="button" class="btn btn-ghost" id="edCancel">Abbrechen</button><button type="button" class="btn btn-primary" id="edSave">Fertig</button></div></div>
+  <p class="lead" id="edLead">Vergleich den Plan mit deinem Foto. Tipp auf eine Stunde, um sie zu ändern. Zeiten liest die KI meist genau; verlesene Lehrernamen korrigierst du am schnellsten unten unter „Lehrer“, das gilt dann für alle Stunden.</p>
+  <div class="ed-layout">
+    <figure class="ed-photo" id="edPhoto" hidden><img alt="Dein hochgeladener Stundenplan"><figcaption>Dein Foto zum Vergleich</figcaption></figure>
+    <div>
+      <div class="ed-tools">
+        <div class="mode-switch" id="edVariant" hidden><button type="button" class="mode-btn active" data-v="A">A-Woche</button><button type="button" class="mode-btn" data-v="B">B-Woche</button></div>
+        <button type="button" class="btn btn-secondary" id="edAdd">+ Stunde</button>
+        <button type="button" class="btn btn-ghost" id="edCopy" hidden>B = Kopie von A</button>
+      </div>
+      <div class="daytabs" id="edDaytabs"></div>
+      <div class="grid" id="edGrid"></div>
+      <details class="box"><summary>Lehrer (<span id="edTCount">0</span>)</summary>
+        <p class="fine" style="margin-top:8px">Kürzel und voller Name. Ein Kürzel umbenennen ändert es in allen Stunden; gleiche Kürzel werden zusammengelegt.</p>
+        <div class="teacher-list" id="edTeachers"></div></details>
+    </div>
+  </div>
+</section>
+
+<!-- App -->
+<div id="app" hidden>
+  <section class="live" id="live"></section>
+
+  <section id="viewWeek">
+    <div class="wnav">
+      <button type="button" class="arrow" id="prev" aria-label="Vorherige Woche">‹</button>
+      <span class="range" id="range"></span>
+      <button type="button" class="arrow" id="next" aria-label="Nächste Woche">›</button>
+      <span class="chip" id="abchip"></span>
+      <button type="button" class="btn btn-secondary" id="today">Heute</button>
+    </div>
+    <div class="daytabs" id="daytabs"></div>
+    <div class="grid" id="grid"></div>
+    <div class="weeksum" id="weeksum"></div>
+    <div class="hwlist" id="hwList" hidden></div>
+    <p class="fine" style="margin-top:var(--space-2)"><span id="abfix">A/B-Woche stimmt nicht? <button type="button" class="linkbtn" id="flip">Ab dieser Woche tauschen</button><span class="hint-sep">, </span></span><span class="hint-tip">Tipp auf einen Tag, um ihn schulfrei zu machen. </span><button type="button" class="linkbtn" id="dayOff"></button></p>
+  </section>
+
+  <section id="viewRank" hidden>
+    <div class="rankhead" id="rkTop">
+      <span class="fine" id="rangeInfo"></span>
+      <div class="mode-switch" id="scope" hidden><button type="button" class="mode-btn active" data-scope="me">Ich</button><button type="button" class="mode-btn" data-scope="group">Gruppe</button></div>
+      <button type="button" class="btn btn-ghost" id="share">Als Bild teilen</button>
+      <div class="mode-switch sorts" id="ranges">
+        <button type="button" class="mode-btn active" data-range="all">Insgesamt</button>
+        <button type="button" class="mode-btn" data-range="half">Halbjahr</button>
+        <button type="button" class="mode-btn" data-range="month">Monat</button>
+        <button type="button" class="mode-btn" data-range="week">Woche</button>
+      </div>
+    </div>
+    <div class="rk-lead" id="rkLead" hidden></div>
+    <div class="tiles" id="tiles"></div>
+    <div id="trend"></div>
+    <div id="heat"></div>
+    <div id="awards"></div>
+    <div class="rankhead" id="rkListHead">
+      <h2>Rangliste</h2>
+      <div class="mode-switch sorts" id="sorts">
+        <button type="button" class="mode-btn active" data-sort="over">Überzogen</button>
+        <button type="button" class="mode-btn" data-sort="under">Unterzogen</button>
+        <button type="button" class="mode-btn" data-sort="net">Bilanz</button>
+        <button type="button" class="mode-btn" data-sort="avg">Ø/Std</button>
+        <button type="button" class="mode-btn" data-sort="late" id="sortLate">Zu spät</button>
+        <button type="button" class="mode-btn" data-sort="cancel">Ausfälle</button>
+      </div>
+    </div>
+    <ol class="rank" id="rank"></ol>
+    <div class="rk-foot" id="rkFoot" hidden></div>
+  </section>
+
+  <section id="viewSettings" class="settings" hidden>
+    <div class="set"><h3>Konto</h3><p>Angemeldet als <b id="sUser"></b>. Deine Einträge werden mit dem Konto gespeichert und sind auf allen Geräten gleich.</p>
+      <div class="row-btns"><button type="button" class="btn btn-secondary" id="sLogout">Abmelden</button><button type="button" class="btn btn-ghost" id="sExport">Daten exportieren</button><button type="button" class="btn btn-ghost" id="sImport">Daten importieren</button><input type="file" id="sImportFile" accept="application/json,.json" hidden></div></div>
+    <div class="set"><h3>Stundenplan</h3><p id="sPlanInfo"></p>
+      <div class="row-btns"><button type="button" class="btn btn-secondary" id="sEdit">Bearbeiten</button><button type="button" class="btn btn-ghost" id="sReupload">Neu hochladen</button></div></div>
+    <div class="set" id="sEv" hidden><h3>Termine</h3><p>Klausuren, Abgaben und alles mit Datum. Sie stehen im Stundenplan über dem Tag und oben mit Countdown.</p>
+      <ul class="evlist" id="sEvList"></ul>
+      <form id="sEvForm" class="row-btns"><input class="inp" type="date" id="evD" required style="width:auto"><input class="inp" type="time" id="evT" aria-label="Uhrzeit (optional)" style="width:auto"><input class="inp" id="evN" maxlength="40" required placeholder="z. B. Mathe-Klausur" style="flex:1;min-width:160px"><button class="btn btn-secondary" type="submit">Hinzufügen</button></form></div>
+    <div class="set" id="sApp"><h3>Als App</h3><p>Leg Pausenklau auf deinen Home-Bildschirm, dann öffnet es sich ohne Browserleiste. iPhone und iPad: in Safari auf Teilen und dann „Zum Home-Bildschirm“. Android: im Chrome-Menü „App installieren“. In der App meldest du dich einmal neu an.</p></div>
+    <div class="set" id="sGroup"><h3>Gruppe</h3><div class="stack" id="sGroupBody"></div></div>
+    <div class="set"><h3>Schule</h3>
+      <div class="f2"><div><label class="lbl" for="sState">Bundesland</label><select class="inp" id="sState"></select></div>
+      <div><label class="lbl" for="sAb">Wochen</label><select class="inp" id="sAb"><option value="0">Jede Woche gleich</option><option value="1">A- und B-Woche</option></select></div></div>
+      <p class="fine" id="sHolInfo"></p></div>
+    <div class="set danger"><h3>Konto löschen</h3><p>Löscht dein Konto, deinen Stundenplan und alle Einträge sofort und endgültig.</p>
+      <form id="sDelForm" class="row-btns"><input class="inp" type="password" id="sDelPw" placeholder="Passwort zur Bestätigung" autocomplete="current-password" required style="flex:1;min-width:200px"><button class="btn btn-danger" type="submit">Endgültig löschen</button></form>
+      <div class="err" id="sDelErr" role="alert"></div></div>
+  </section>
+</div>
+
+<!--@after-->
+<!-- Eintrag zu einer Stunde -->
+<dialog id="dlg">
+  <form id="lf">
+    <h3 id="dTitle" tabindex="-1" autofocus></h3>
+    <p class="meta" id="dMeta"></p>
+    <p class="fine" style="margin:-8px 0 14px"><button type="button" class="linkbtn" id="chOpen">Raum oder Lehrer nur diesmal ändern</button></p>
+    <fieldset class="seg">
+      <legend>Was ist passiert?</legend>
+      <label><input type="radio" name="s" value="ok" id="s-ok">Fand statt</label>
+      <label><input type="radio" name="s" value="cancelled" id="s-cancelled">Ausgefallen</label>
+      <label><input type="radio" name="s" value="skipped" id="s-skipped">Geskippt</label>
+    </fieldset>
+    <div id="okFields">
+      <div class="field">
+        <label class="lbl" for="endIn">Schluss in m:ss (+ überzogen, − früher)</label>
+        <div class="stepper">
+          <button type="button" data-step="end:-5">−5</button><button type="button" data-step="end:-1">−1</button>
+          <input class="inp" type="text" id="endIn" inputmode="text" autocomplete="off" placeholder="0:00">
+          <button type="button" data-step="end:1">+1</button><button type="button" data-step="end:5">+5</button>
+        </div>
+        <div class="hintrow"><span class="hint" id="endHint"></span><button type="button" class="nowbtn" data-now="end">Jetzt ist Schluss</button></div>
+      </div>
+      <div class="field">
+        <label class="lbl" for="lateIn" id="lateLbl">Später angefangen (m:ss)</label>
+        <div class="stepper">
+          <button type="button" data-step="late:-5">−5</button><button type="button" data-step="late:-1">−1</button>
+          <input class="inp" type="text" id="lateIn" inputmode="text" autocomplete="off" placeholder="0:00">
+          <button type="button" data-step="late:1">+1</button><button type="button" data-step="late:5">+5</button>
+        </div>
+        <div class="hintrow"><span class="hint zero" id="lateHint"></span><button type="button" class="nowbtn" data-now="late" id="lateNow">Jetzt geht's los</button></div>
+      </div>
+      <div class="field" id="mbWrap" hidden>
+        <label class="lbl" for="mbIn">5-Minuten-Pause (m:ss, leer = keine, außer Sport)</label>
+        <input class="inp" type="text" id="mbIn" inputmode="text" autocomplete="off" placeholder="offen">
+        <div class="hintrow"><span class="hint zero" id="mbHint"></span></div>
+      </div>
+    </div>
+    <label class="lbl" for="noteIn">Notiz</label>
+    <input class="inp" type="text" id="noteIn" maxlength="120" placeholder="z. B. Klausur zurückgegeben">
+    <div id="hwWrap" hidden style="margin-top:14px">
+      <label class="lbl" for="hwIn">Hausaufgabe bis zur nächsten Stunde</label>
+      <div class="row-btns"><input class="inp" id="hwIn" maxlength="80" placeholder="z. B. S. 45 Nr. 3" style="flex:1;min-width:160px"><button type="button" class="btn btn-secondary" id="hwAdd">Eintragen</button></div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-danger" id="delBtn">Löschen</button>
+      <span class="sp"></span>
+      <button type="button" class="btn btn-ghost" data-close>Abbrechen</button>
+      <button type="submit" class="btn btn-primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Stunde im Stundenplan bearbeiten -->
+<dialog id="pdlg">
+  <form id="pf">
+    <h3 id="pTitle">Stunde</h3>
+    <p class="meta" id="pMeta"></p>
+    <div class="f3 field">
+      <div><label class="lbl" for="pDay">Tag</label><select class="inp" id="pDay"></select></div>
+      <div><label class="lbl" for="pS">Beginn</label><input class="inp" type="time" id="pS" required></div>
+      <div><label class="lbl" for="pE">Ende</label><input class="inp" type="time" id="pE" required></div>
+    </div>
+    <div class="field"><label class="lbl" for="pCourse">Kurs / Fach</label><input class="inp" id="pCourse" maxlength="40" required placeholder="z. B. M-LK2 oder Mathe"></div>
+    <div class="f2 field">
+      <div><label class="lbl" for="pTe">Lehrer-Kürzel</label><input class="inp" id="pTe" maxlength="20" required placeholder="z. B. BZ"></div>
+      <div><label class="lbl" for="pName">Lehrer-Name</label><input class="inp" id="pName" maxlength="40" placeholder="optional"></div>
+    </div>
+    <div class="field"><label class="lbl" for="pRoom">Raum</label><input class="inp" id="pRoom" maxlength="20" placeholder="optional"></div>
+    <div class="actions">
+      <button type="button" class="btn btn-danger" id="pDel">Löschen</button>
+      <span class="sp"></span>
+      <button type="button" class="btn btn-ghost" data-close>Abbrechen</button>
+      <button type="submit" class="btn btn-primary">Übernehmen</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- Lehrer-Profil (nur ME) -->
+<dialog id="tdlg">
+  <h3 id="tdTitle" tabindex="-1" autofocus></h3>
+  <p class="meta" id="tdMeta"></p>
+  <div id="tdBody"></div>
+  <div class="actions"><span class="sp"></span><button type="button" class="btn btn-primary" data-close>Schließen</button></div>
+</dialog>
+
+<!-- Raum oder Lehrer für eine einzelne Stunde -->
+<dialog id="chdlg">
+  <form id="chf">
+    <h3>Nur diesmal anders</h3>
+    <p class="meta" id="chMeta"></p>
+    <div class="f2 field">
+      <div><label class="lbl" for="chR">Raum</label><input class="inp" id="chR" maxlength="20"></div>
+      <div><label class="lbl" for="chT">Vertretung (Kürzel)</label><input class="inp" id="chT" maxlength="20"></div>
+    </div>
+    <p class="fine">Gilt nur für diese eine Stunde. Leer heißt wie im Stundenplan.</p>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" id="chClear">Zurücksetzen</button>
+      <span class="sp"></span>
+      <button type="button" class="btn btn-ghost" data-close>Abbrechen</button>
+      <button type="submit" class="btn btn-primary">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="ddlg">
+  <form id="df">
+    <h3 id="ddTitle"></h3>
+    <p class="meta" id="ddInfo"></p>
+    <div id="ddEdit">
+      <label class="lbl" for="ddReason">Grund</label>
+      <input class="inp" type="text" id="ddReason" list="reasons" maxlength="40" placeholder="Beweglicher Ferientag">
+      <datalist id="reasons"><option>Beweglicher Ferientag</option><option>Wandertag</option><option>Pädagogischer Tag</option><option>Klausurtag</option><option>Exkursion</option><option>Krank</option></datalist>
+    </div>
+    <div id="ddEv" hidden>
+      <h4>Termine</h4>
+      <ul class="evlist" id="ddEvList"></ul>
+      <div class="row-btns">
+        <input class="inp" type="time" id="ddEvT" aria-label="Uhrzeit (optional)" style="width:auto">
+        <input class="inp" id="ddEvN" maxlength="40" placeholder="z. B. Mathe-Klausur" style="flex:1;min-width:140px">
+        <button type="button" class="btn btn-secondary" id="ddEvAdd">Hinzufügen</button>
+      </div>
+    </div>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" id="ddClear">Wieder Schultag</button>
+      <span class="sp"></span>
+      <button type="button" class="btn btn-ghost" data-close>Abbrechen</button>
+      <button type="submit" class="btn btn-primary" id="ddSave">Schulfrei</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="vdlg">
+  <form id="vf">
+    <h3>Ab wann gilt der geänderte Plan?</h3>
+    <p class="meta">Tage davor zeigen weiter den alten Plan. Bei einem Tippfehler im Plan nimm „Für alle Wochen“.</p>
+    <label class="lbl" for="vDate">Gilt ab</label>
+    <input class="inp" type="date" id="vDate" required>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" id="vAll">Für alle Wochen</button>
+      <span class="sp"></span>
+      <button type="button" class="btn btn-ghost" data-close>Abbrechen</button>
+      <button type="submit" class="btn btn-primary">Übernehmen</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="cdlg">
+  <form id="cf">
+    <h3>Uhr stellen</h3>
+    <p class="meta">Keine Zeitquelle im Netz erreichbar. Stell die deutsche Uhrzeit einmal richtig ein, die Seite merkt sich den Unterschied auf diesem Gerät.</p>
+    <label class="lbl" for="cDate">Datum</label>
+    <input class="inp" type="date" id="cDate" required>
+    <label class="lbl" for="cTime" style="margin-top:12px">Uhrzeit</label>
+    <input class="inp" type="time" id="cTime" step="1" required>
+    <div class="actions">
+      <button type="button" class="btn btn-ghost" id="cReset">Gerätezeit nutzen</button>
+      <span class="sp"></span>
+      <button type="button" class="btn btn-ghost" data-close>Abbrechen</button>
+      <button type="submit" class="btn btn-primary">Übernehmen</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="undo" id="undo" role="status" hidden><span id="undoMsg"></span><button type="button" class="linkbtn" id="undoBtn">Rückgängig</button></div>
+
+<!--@script-->
+<script>
+const API = 'https://pausenklau-api.spanani.workers.dev';
+const DAYS = ['Mo','Di','Mi','Do','Fr'];
+const STATES = {BW:'Baden-Württemberg',BY:'Bayern',BE:'Berlin',BB:'Brandenburg',HB:'Bremen',HH:'Hamburg',HE:'Hessen',MV:'Mecklenburg-Vorpommern',NI:'Niedersachsen',NW:'Nordrhein-Westfalen',RP:'Rheinland-Pfalz',SL:'Saarland',SN:'Sachsen',ST:'Sachsen-Anhalt',SH:'Schleswig-Holstein',TH:'Thüringen'};
+const K = 1.5; // px pro Minute im Wochenraster
+
+// ---------- Helfer ----------
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+const pad = n => String(n).padStart(2, '0');
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const mondayOf = d => addDays(d, -((d.getDay() + 6) % 7));
+const fromIso = s => { const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); };
+const toMin = s => { const [h,m] = String(s).split(':').map(Number); return h*60 + m; };
+const fromMin = m => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+const isHM = s => /^\d{1,2}:\d{2}$/.test(s) && toMin(s) < 24 * 60;
+const fmtD = d => `${pad(d.getDate())}.${pad(d.getMonth()+1)}.`;
+// Schluss und Verspätung sind Minuten und dürfen Bruchteile haben (5:12 = 5.2), damit alte Einträge und der Worker gültig bleiben.
+const mmss = m => { const s = Math.round(Math.abs(m) * 60); return Math.floor(s / 60) + ':' + pad(s % 60); };
+const sgn = m => { const s = Math.round(m * 60); return (s > 0 ? '+' : s < 0 ? '−' : '±') + mmss(m); };
+const timeIn = m => (Math.round(m * 60) < 0 ? '-' : '') + mmss(m);
+const parseMmss = v => { const x = String(v).trim().replace('−', '-').match(/^([+-]?)(\d{1,3})(?::([0-5]?\d))?$/); return x ? (x[1] === '-' ? -1 : 1) * (+x[2] * 60 + (+x[3] || 0)) / 60 : null; };
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp = (v, a, b) => Math.max(a, Math.min(b, +v || 0));
+const lsGet = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const lsSet = (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+
+// ---------- Uhr: Netzwerkzeit in Europe/Berlin, nie Gerätezeit oder Geräte-Zeitzone ----------
+// lastOff: Abstand Netzwerkzeit − Gerätezeit vom letzten erfolgreichen Abgleich, damit die Uhr auch offline stimmt
+let anchor = null, clockSrc = 'pending', manualOffset = lsGet('pk-offset'), lastOff = lsGet('pk-lastoff');
+const atomicMs = () => anchor ? anchor.ts + (performance.now() - anchor.perf) : Date.now() + (manualOffset ?? lastOff ?? 0);
+const BERLIN = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
+// Liefert ein Date, dessen lokale Getter die deutsche Wanduhrzeit zeigen
+function now() {
+  const ms = atomicMs(), p = {};
+  for (const x of BERLIN.formatToParts(ms)) p[x.type] = x.value;
+  return new Date(+p.year, p.month - 1, +p.day, +p.hour, +p.minute, +p.second, Math.floor(ms) % 1000);
+}
+async function timed(url, parse) {
+  const p0 = performance.now();
+  const res = await fetch(url + (url.includes('?') ? '&' : '?') + '_=' + Math.random(), { cache: 'no-store' });
+  const p1 = performance.now();
+  const ts = await parse(res);
+  if (!Number.isFinite(ts)) throw new Error('bad time');
+  return { ts, perf: (p0 + p1) / 2 };
+}
+async function syncClock() {
+  try {
+    anchor = await Promise.any([
+      timed('https://timeapi.io/api/Time/current/zone?timeZone=UTC', async r => Date.parse((await r.json()).dateTime + 'Z')),
+      timed('https://worldtimeapi.org/api/timezone/Etc/UTC', async r => Date.parse((await r.json()).utc_datetime)),
+    ]).catch(() => timed('/favicon.svg', async r => Date.parse(r.headers.get('date') || '') + 500 + 1000 * (+r.headers.get('age') || 0)));
+    clockSrc = 'net';
+    lsSet('pk-lastoff', lastOff = Math.round(atomicMs() - Date.now()));
+  } catch {
+    clockSrc = manualOffset != null ? 'manual' : lastOff != null ? 'cached' : 'device';
+  }
+}
+const nowMin = () => { const n = now(); return n.getHours()*60 + n.getMinutes(); };
+const todayIso = () => iso(now());
+
+// ---------- Zustand ----------
+// Eine Stunde im Plan: { d: 0–4 (Mo–Fr), s: 'HH:MM', e: 'HH:MM', c: Kurs, te: Lehrer-Kürzel, r: Raum }.
+// Jede Stunde hat eigene Zeiten, damit Stunden- und Pausenlängen je Tag verschieden sein dürfen.
+const blankProfile = () => ({ v: 3, onboarded: false, state: '', ab: false, anchor: '', flips: [], plans: { A: [], B: [] }, teachers: {} });
+// v2 hatte ein festes Stundenraster (slots) und Stunden als Nummern f..t; Einträge hießen "Tag-Stundennummer"
+function migrateV2(profile, weeks) {
+  if (profile.v !== 2 || !profile.slots) return false;
+  const S = profile.slots;
+  for (const v in profile.plans) profile.plans[v] = profile.plans[v].filter(l => S[l.f - 1] && S[l.t - 1]).map(({ d, f, t, c, te, r }) => ({ d, s: S[f - 1].s, e: S[t - 1].e, c, te, r }));
+  for (const w of Object.values(weeks)) {
+    const e = {};
+    for (const [k, x] of Object.entries(w.e || {})) { const [d, f] = k.split('-'); e[S[f - 1] ? `${d}-${S[f - 1].s}` : k] = x; }
+    w.e = e;
+  }
+  delete profile.slots; profile.v = 3;
+  return true;
+}
+const today0 = now();
+const state = { token: lsGet('pk-token'), username: '', profile: blankProfile(), weeks: {}, holidays: [],
+  view: 'week', sort: 'over', range: 'all', scope: 'me', grp: null, navigated: false,
+  mon: mondayOf(today0), day: today0.getDay() >= 1 && today0.getDay() <= 5 ? today0.getDay() - 1 : 0 };
+const ui = lsGet('pk-ui') || {};
+if (['week', 'rank', 'settings'].includes(ui.view)) state.view = ui.view;
+if (['over', 'under', 'net', 'avg', 'late', 'cancel'].includes(ui.sort)) state.sort = ui.sort;
+if (['all', 'half', 'month', 'week'].includes(ui.range)) state.range = ui.range;
+const P = () => state.profile;
+const ME = () => state.username === 'spanani'; // Extras nur für das Konto des Betreibers, alle anderen sehen die normale Seite
+
+// ---------- Stundenplan-Logik ----------
+function isA(mon) {
+  if (!P().ab || !P().anchor) return true;
+  const w = Math.round((mon - fromIso(P().anchor)) / 6048e5);
+  const f = P().flips.filter(x => x <= iso(mon)).length;
+  return ((w + f) % 2 + 2) % 2 === 0;
+}
+// Stunden eines Plans sortiert; mon (optional) liefert zusätzlich das Datum. key = "Tag-Beginn" benennt die Einträge.
+function lessonsFor(plan, mon) {
+  return plan.map(l => ({ ...l, key: l.d + '-' + l.s, start: l.s, end: l.e, date: mon ? iso(addDays(mon, l.d)) : '' }))
+    .sort((a, b) => a.d - b.d || toMin(a.s) - toMin(b.s));
+}
+// planHist: alte Stundenpläne, aufsteigend nach until. Ein Plan gilt für Tage vor seinem until, danach der nächste, zuletzt profile.plans.
+function plansAt(ds, profile = P()) {
+  return (profile.planHist || []).find(h => ds < h.until)?.plans || profile.plans;
+}
+const allPlanLessons = () => [...(P().planHist || []).flatMap(h => Object.values(h.plans).flat()), ...Object.values(P().plans).flat()];
+// Mit den Änderungen dieser Woche (Raum oder Vertretung nur für eine Stunde)
+const lessonsOf = mon => {
+  const ch = state.weeks[iso(mon)]?.ch || {}, v = isA(mon) ? 'A' : 'B';
+  return [0, 1, 2, 3, 4].flatMap(d => lessonsFor((plansAt(iso(addDays(mon, d)))[v] || []).filter(l => l.d === d), mon))
+    .map(l => ch[l.key] ? { ...l, r: ch[l.key].r || l.r, te: ch[l.key].te || l.te, chR: !!ch[l.key].r, chT: !!ch[l.key].te } : l);
+};
+// 5-Minuten-Pause in Doppelstunden (nur ME). Doppelstunde = ein Block ab MB_DOUBLE Minuten.
+const MB_LEN = 5, MB_DOUBLE = 80, MB_NOON = 720, MB_GAP = 45;
+// ponytail: eine Lücke ab MB_GAP Minuten, die ab 12 Uhr endet, gilt als lange Pause. Eine solche Freistunde sieht genauso aus; bei festen Schulzeiten die Konstanten anpassen.
+function hasMidBreak(L, day) {
+  const s = toMin(L.start);
+  if (toMin(L.end) - s < MB_DOUBLE) return false;
+  if (s < MB_NOON) return true;
+  const seq = [...day.filter(x => toMin(x.end) <= s).sort((a, b) => toMin(a.start) - toMin(b.start)), L];
+  return seq.length > 1 && !seq.some((x, i) => i && toMin(x.start) >= MB_NOON && toMin(x.start) - toMin(seq[i - 1].end) >= MB_GAP);
+}
+// Wer die 5-Minuten-Pause nicht gestoppt hat, hat keine bekommen (außer in Sport): mb = 0. Nur ME stoppt Pausen.
+const noBreak = (L, mon, e) => ME() && e?.mb == null && e?.mbs == null && !/sport|^sp\b/i.test(L.c) && hasMidBreak(L, lessonsOf(mon).filter(l => l.d === L.d)) ? { mb: 0 } : {};
+const pauseDiff = e => typeof e.mb === 'number' ? MB_LEN - e.mb : 0;
+const netOf = e => (+e.end || 0) + pauseDiff(e);
+const overOf = e => Math.max(0, +e.end || 0) + Math.max(0, pauseDiff(e));
+const earlyOf = e => Math.max(0, -(+e.end || 0)) + Math.max(0, -pauseDiff(e));
+const mbNote = e => typeof e.mb === 'number' ? (e.mb ? 'Pause ' + mmss(e.mb) : 'Keine Pause') : e.mbs != null ? 'Pause offen' : '';
+// Pausenkonto eines Tages. ls = stattfindende Stunden der Reihe nach, ent(l) = ihr Eintrag.
+// Eine Lücke zählt nur, wenn die Stunde davor fertig eingetragen ist; geklaut ist das Überziehen, höchstens die Lücke. Dazu die gestoppte 5-Minuten-Pause.
+function breakBook(ls, ent) {
+  let plan = 0, stolen = 0;
+  ls.forEach((l, i) => {
+    const e = ent(l), gap = i + 1 < ls.length ? toMin(ls[i + 1].start) - toMin(l.end) : 0;
+    if (e?.s === 'ok' && !e.pend && gap > 0) { plan += gap; stolen += Math.min(gap, Math.max(0, +e.end || 0)); }
+    if (e?.s === 'ok' && typeof e.mb === 'number') { plan += MB_LEN; stolen += Math.min(MB_LEN, Math.max(0, MB_LEN - e.mb)); }
+  });
+  return { plan, stolen };
+}
+function heatCells(items) {
+  const byKey = {}, rowSet = new Set();
+  for (const it of items) {
+    rowSet.add(it.s);
+    (byKey[it.d + '|' + it.s] ||= []).push(it.v);
+  }
+  const rows = [...rowSet].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
+  const cells = {};
+  let max = 0;
+  for (const [k, vs] of Object.entries(byKey)) {
+    const avg = vs.reduce((a, b) => a + b, 0) / vs.length;
+    cells[k] = { avg, n: vs.length };
+    const abs = Math.abs(avg);
+    if (abs > max) max = abs;
+  }
+  return { rows, cells, max };
+}
+const teacherName = te => P().teachers[te] || '';
+const teacherLabel = te => teacherName(te) ? `${te} (${teacherName(te)})` : te;
+function builtinOff(ds) {
+  for (const [a, b, n] of state.holidays) if (ds >= a && ds <= b) return n;
+  return null;
+}
+const customOff = ds => state.weeks[iso(mondayOf(fromIso(ds)))]?.off?.[ds] || null;
+const offReason = ds => builtinOff(ds) || customOff(ds);
+const editWeek = mk => { const w = state.weeks[mk] ||= {}; w.e ??= {}; w.off ??= {}; w.ch ??= {}; return w; };
+
+// KI-Ergebnis → Plan. Ungültige Zeiten fallen raus, Überschneidungen am selben Tag auch (die frühere gewinnt).
+// ctx wird über A- und B-Woche geteilt, damit derselbe Lehrer nicht doppelt auftaucht.
+const hm = s => isHM(s) ? fromMin(toMin(s)) : ''; // "8:00" → "08:00"
+const cleanText = s => (s || '').replace(/[()]/g, '').replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '').trim(); // "MÜ-", "(Müller)" → "MÜ", "Müller"
+function planFromAI(lessons, ctx = { byName: {}, byCourse: {}, teachers: {} }) {
+  const plan = [];
+  for (const l of lessons) {
+    const d = DAYS.findIndex(x => (l.day || '').toLowerCase().startsWith(x.toLowerCase()));
+    const s = hm(l.start), e = hm(l.end), c = cleanText(l.course);
+    if (d < 0 || !s || !e || toMin(e) <= toMin(s) || !c) continue;
+    const name = cleanText(l.teacherName);
+    let te = cleanText((l.teacher || '').replace(/\(.*\)/, '')) || name || '?';
+    // Ein Kurs hat einen Lehrer: so bleiben auch verlesene Kürzel (durchgestrichen, SÜ/SU) beim ersten, sauberen Fund
+    if (ctx.byCourse[c]) te = ctx.byCourse[c];
+    else { if (name) te = ctx.byName[name] ||= te; ctx.byCourse[c] = te; }
+    if (name) ctx.teachers[te] ||= name;
+    plan.push({ d, s, e, c, te, r: cleanText(l.room) });
+  }
+  plan.sort((a, b) => a.d - b.d || toMin(a.s) - toMin(b.s));
+  return { plan: plan.filter((l, i) => !plan.slice(0, i).some(x => x.d === l.d && toMin(x.e) > toMin(l.s))), teachers: ctx.teachers };
+}
+
+// ---------- Live-Status: Countdown bis Stundenende, danach +Zeit ----------
+const secOf = hm => toMin(hm) * 60;
+// Was läuft gerade? ls = Stunden des Tages, ent(l) = ihr Eintrag, sec = Sekunden seit Mitternacht.
+// Ausgefallene und geskippte Stunden zählen als frei. Hat der Lehrer früher Schluss gemacht, ist die Stunde ab diesem Moment vorbei.
+function dayNow(ls, ent, sec) {
+  const act = ls.filter(l => !['cancelled', 'skipped'].includes(ent(l)?.s));
+  const ended = l => { const x = ent(l); return !!x && !x.pend && x.end < 0 && sec < secOf(l.end) && sec >= secOf(l.end) + x.end * 60; };
+  const cur = act.find(l => sec >= secOf(l.start) && sec < secOf(l.end) && !ended(l));
+  const prev = act.filter(l => secOf(l.end) <= sec || ended(l)).pop();
+  const next = act.find(l => secOf(l.start) > sec);
+  const open = !!prev && (!ent(prev) || !!ent(prev).pend);
+  return { act, cur, prev, next, prevOpen: cur && open && secOf(prev.end) <= sec && sec - secOf(prev.end) < 1200 ? prev : null };
+}
+const breakStop = (e, sec) => e?.mbs != null && typeof e.mb !== 'number' ? { mb: Math.max(0, Math.floor(sec) - e.mbs) / 60, mbs: undefined } : {};
+function liveState() {
+  const n = now(), ds = iso(n), dow = (n.getDay() + 6) % 7, mon = mondayOf(n);
+  const sec = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds() + n.getMilliseconds() / 1000;
+  const off = dow > 4 ? 'Wochenende' : offReason(ds);
+  if (off) return { k: 'free', n, sec, title: off, sub: 'Heute keine Schule' };
+  const e = l => state.weeks[iso(mon)]?.e?.[l.key];
+  const { act, cur, prev, next, prevOpen } = dayNow(lessonsOf(mon).filter(l => l.d === dow), e, sec);
+  if (cur) return { k: 'lesson', n, sec, mon, L: cur, e: e(cur), prevOpen };
+  // +Zeit läuft bis zur nächsten Stunde, höchstens 20 min; ist das Ende schon eingetragen, ist Pause
+  // pend = nur die Ankunft des Lehrers ist eingetragen, das Ende noch nicht
+  if (prev && secOf(prev.end) <= sec && !(e(prev) && !e(prev).pend && next) && sec - secOf(prev.end) < Math.min(1200, next ? secOf(next.start) - secOf(prev.end) : 1200)) return { k: 'over', n, sec, mon, L: prev, e: e(prev), next };
+  if (next) return { k: 'break', n, sec, mon, next, prev, pe: prev && e(prev) };
+  return { k: 'free', n, sec, title: act.length ? 'Schulschluss' : 'Heute kein Unterricht', sub: '' };
+}
+const fmtS = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + pad(m) : pad(m)) + ':' + pad(s % 60); };
+
+// ---------- Statistik ----------
+// Beginn des gewählten Zeitraums für die Rangliste ('' = alles). Halbjahre: August–Januar, Februar–Juli.
+function rangeFrom() {
+  const n = now(), y = n.getFullYear(), m = n.getMonth();
+  if (state.range === 'week') return iso(mondayOf(now()));
+  if (state.range === 'month') return iso(new Date(y, m, 1));
+  if (state.range === 'half') return iso(m >= 7 ? new Date(y, 7, 1) : m === 0 ? new Date(y - 1, 7, 1) : new Date(y, 1, 1));
+  return '';
+}
+function stats() {
+  const from = rangeFrom(), by = {}, add = te => by[te] ||= { k: te, over: 0, early: 0, late: 0, n: 0, nOver: 0, cancel: 0, skip: 0 };
+  for (const v of ['A', 'B']) for (const l of P().plans[v] || []) add(l.te);
+  let rec = null;
+  for (const [mk, w] of Object.entries(state.weeks)) for (const [key, e] of Object.entries(w.e || {})) {
+    const ds = iso(addDays(fromIso(mk), +key.split('-')[0]));
+    if (!e.t || offReason(ds) || ds < from) continue;
+    const t = add(e.t);
+    if (e.s === 'cancelled') { t.cancel++; continue; }
+    if (e.s === 'skipped') { t.skip++; continue; }
+    if (!e.pend) t.n++;
+    const ov = overOf(e);
+    if (ov > 0) { t.over += ov; t.nOver++; if (!rec || ov > overOf(rec)) rec = { ...e, ds }; }
+    t.early += earlyOf(e);
+    t.late += e.late || 0;
+  }
+  return { rec, rows: Object.values(by).map(derive) };
+}
+// ME: Pausenkonto über alle Tage ab from bis heute
+function breakTotals(from) {
+  let plan = 0, stolen = 0; const td = todayIso();
+  for (const [mk, w] of Object.entries(state.weeks)) {
+    const mon = fromIso(mk), ent = l => w.e?.[l.key], ls = lessonsOf(mon).filter(l => !['cancelled', 'skipped'].includes(ent(l)?.s));
+    for (let d = 0; d < 5; d++) {
+      const ds = iso(addDays(mon, d));
+      if (ds < from || ds > td || offReason(ds)) continue;
+      const b = breakBook(ls.filter(l => l.d === d), ent);
+      plan += b.plan; stolen += b.stolen;
+    }
+  }
+  return { plan, stolen };
+}
+// Zuspätkommen ist eine eigene Kategorie (zählt nicht zu „unterzogen“ oder Bilanz)
+const derive = t => ({ ...t, under: t.early, net: t.over - t.early, avg: t.n ? (t.over - t.early) / t.n : 0 });
+// Einträge eines Lehrers ab from (für Lehrer-Profil und Prognose)
+function teacherEntries(k, from) {
+  const out = [];
+  for (const [mk, w] of Object.entries(state.weeks)) for (const [key, e] of Object.entries(w.e || {})) {
+    const d = +key.split('-')[0], ds = iso(addDays(fromIso(mk), d));
+    if (e.t === k && ds >= from && !offReason(ds)) out.push({ ...e, ds, d });
+  }
+  return out.sort((a, b) => (a.ds < b.ds ? 1 : -1));
+}
+// ME: Ø Schluss und Verspätung aus allen bisherigen Stunden dieses Lehrers (ab 2 Stunden)
+function forecast(te) {
+  if (!ME()) return '';
+  const ok = teacherEntries(te, '').filter(e => e.s === 'ok' && !e.pend);
+  if (ok.length < 2) return '';
+  const avg = f => ok.reduce((a, e) => a + f(e), 0) / ok.length, late = avg(e => e.late || 0);
+  return `Prognose: ${sgn(avg(e => netOf(e)))} min${late >= 0.5 ? `, ${mmss(late)} min zu spät` : ''}`;
+}
+
+// ---------- DOM ----------
+function toast(msg) { window.spananiSite ? window.spananiSite.showToast(msg) : console.log(msg); }
+
+// ---------- Server ----------
+async function api(method, path, data) {
+  let r;
+  try {
+    r = await fetch(API + path, { method, headers: { 'Content-Type': 'application/json', ...(state.token && { Authorization: 'Bearer ' + state.token }) }, body: data && JSON.stringify(data) });
+  } catch { throw Object.assign(new Error('Keine Verbindung zum Server. Bist du online?'), { offline: true }); }
+  const j = await r.json().catch(() => ({}));
+  if (r.status === 401 && state.token && path !== '/account') { forgetSession(); show(); }
+  if (!r.ok) throw Object.assign(new Error(j.error || 'Fehler ' + r.status), { status: r.status });
+  return j;
+}
+// Änderungen werden lokal gemerkt und nachgeholt, falls das Gerät gerade offline ist.
+// pending.weeks: Woche → geänderte Stellen ("e/1-08:00", "off/2026-11-05", "ch/1-08:00"); null = ganze Woche schreiben
+const pending = { profile: false, weeks: new Map() };
+let saveGen = 0; // zählt jede lokale Änderung, damit eine laufende Anfrage keine neuere überschreibt
+const cacheKey = () => 'pk-cache-' + state.username;
+function cacheLocal() {
+  if (state.username) lsSet(cacheKey(), { profile: state.profile, weeks: state.weeks, pending: { profile: pending.profile, weeks: [...pending.weeks].map(([mk, p]) => [mk, p && [...p]]) } });
+}
+// Nur die hier geänderten Stellen über den Serverstand legen, damit Einträge anderer Geräte bleiben
+function mergeWeek(server, local, paths) {
+  const out = structuredClone(server || {});
+  for (const p of paths) {
+    const i = p.indexOf('/'), part = p.slice(0, i), key = p.slice(i + 1), v = local?.[part]?.[key];
+    if (v === undefined) { if (out[part]) delete out[part][key]; } else (out[part] ||= {})[key] = v;
+  }
+  return out;
+}
+let chain = Promise.resolve();
+function flush() {
+  chain = chain.then(async () => {
+    try {
+      if (pending.profile) { const g = saveGen; await api('PUT', '/profile', { profile: state.profile }); if (g === saveGen) pending.profile = false; }
+      if (pending.weeks.size) {
+        const srv = [...pending.weeks.values()].some(Boolean) ? (await api('GET', '/me')).weeks || {} : {};
+        for (const mk of [...pending.weeks.keys()]) {
+          const paths = pending.weeks.get(mk);
+          if (paths) state.weeks[mk] = mergeWeek(srv[mk], state.weeks[mk], paths);
+          else if (!state.weeks[mk]) { pending.weeks.delete(mk); continue; } // nie eine Woche auf dem Server leeren, die hier gar nicht vorliegt
+          const g = saveGen;
+          await api('PUT', '/week/' + mk, { data: state.weeks[mk] });
+          if (g === saveGen) pending.weeks.delete(mk); // sonst holt der nächste flush sie nach
+        }
+      }
+      setSync('');
+    } catch (e) { setSync(e.offline ? 'Offline, wird nachgeholt' : 'Nicht gespeichert: ' + e.message); }
+    cacheLocal();
+  });
+  return chain;
+}
+const saveProfile = () => { saveGen++; pending.profile = true; cacheLocal(); flush(); };
+const saveWeek = (mk, part, key) => {
+  saveGen++;
+  const p = pending.weeks.get(mk);
+  if (!pending.weeks.has(mk) || p) pending.weeks.set(mk, new Set([...(p || []), part + '/' + key]));
+  cacheLocal(); flush();
+};
+function setSync(msg) { $('#sync').textContent = msg; $('#sync').className = 'sync' + (msg ? ' warn' : ''); }
+async function refresh() {
+  if (!state.token) return;
+  await flush();
+  if (pending.profile || pending.weeks.size) return;
+  try {
+    const gen = saveGen, d = await api('GET', '/me');
+    if (gen !== saveGen) return refresh(); // während des Ladens wurde getippt: die Antwort ist schon veraltet
+    state.username = d.username;
+    state.profile = { ...blankProfile(), ...d.profile, v: d.profile.v || 3 };
+    state.weeks = d.weeks || {};
+    if (migrateV2(state.profile, state.weeks)) { pending.profile = true; Object.keys(state.weeks).forEach(mk => pending.weeks.set(mk, null)); flush(); }
+    cacheLocal(); setSync('');
+    loadHolidays(); show(); loadGroup();
+  } catch (e) { if (e.offline) setSync('Offline'); }
+}
+function forgetSession() {
+  // Noch nicht Hochgeladenes bleibt auf dem Gerät und wird nach dem nächsten Anmelden nachgeholt
+  if (pending.profile || pending.weeks.size) cacheLocal();
+  else if (state.username) lsSet(cacheKey(), null);
+  lsSet('pk-token', null); lsSet('pk-user', null);
+  Object.assign(state, { token: null, username: '', profile: blankProfile(), weeks: {}, grp: null, scope: 'me' });
+  pending.profile = false; pending.weeks.clear();
+  $('#undo').hidden = true; undoFn = null;
+}
+
+// Ferien & Feiertage je Bundesland (OpenHolidays API), eine Woche lang zwischengespeichert
+async function loadHolidays() {
+  const st = P().state; if (!st) return;
+  const key = 'pk-hol-' + st, c = lsGet(key);
+  if (c) state.holidays = c.list;
+  if (c && Date.now() - c.at < 7 * 864e5) return;
+  const n = now(), q = `countryIsoCode=DE&subdivisionCode=DE-${st}&languageIsoCode=DE&validFrom=${iso(addDays(n, -400))}&validTo=${iso(addDays(n, 600))}`;
+  try {
+    const lists = await Promise.all(['SchoolHolidays', 'PublicHolidays'].map(p => fetch(`https://openholidaysapi.org/${p}?${q}`).then(r => { if (!r.ok) throw 0; return r.json(); })));
+    state.holidays = lists.flat().map(h => [h.startDate, h.endDate, (h.name.find(x => x.language === 'DE') || h.name[0])?.text || 'Frei']);
+    lsSet(key, { at: Date.now(), list: state.holidays });
+    if (!$('#app').hidden) { render(); liveSig = ''; }
+  } catch { if (!c) toast('Ferien konnten nicht geladen werden. Nächster Versuch beim nächsten Öffnen.'); }
+}
+
+// ---------- Bildschirme ----------
+function show() {
+  document.body.classList.toggle('me', ME());
+  const screen = !state.token ? 'auth' : editing ? 'editor' : (!P().onboarded || ob.reupload) ? 'onb' : 'app';
+  for (const id of ['auth', 'onb', 'editor', 'app']) $('#' + id).hidden = id !== screen;
+  $('#tabs').hidden = screen !== 'app';
+  if (screen === 'auth') { $('[data-mode=login]').click(); $('#aUser').focus(); }
+  if (screen === 'onb' && !$('#onb').dataset.ready) startOnboarding();
+  if (screen === 'editor') renderEditor();
+  if (screen === 'app') { render(); liveSig = ''; tickLive(); }
+}
+
+// ---------- Anmelden ----------
+let authMode = 'login';
+$('#authForm').addEventListener('click', e => {
+  const b = e.target.closest('[data-mode]'); if (!b) return;
+  authMode = b.dataset.mode;
+  $$('[data-mode]').forEach(x => x.classList.toggle('active', x === b));
+  const reg = authMode === 'register';
+  $('#authTitle').textContent = reg ? 'Konto erstellen' : 'Anmelden';
+  $('#aSubmit').textContent = reg ? 'Konto erstellen' : 'Anmelden';
+  $('#aPw2Wrap').hidden = $('#aNote').hidden = !reg;
+  $('#aPw2').required = reg;
+  $('#aPw').autocomplete = reg ? 'new-password' : 'current-password';
+  $('#aErr').textContent = '';
+});
+$('#authForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const reg = authMode === 'register';
+  if (reg && $('#aPw').value !== $('#aPw2').value) return $('#aErr').textContent = 'Die Passwörter sind nicht gleich.';
+  const btn = $('#aSubmit'); btn.disabled = true; $('#aErr').textContent = '';
+  try {
+    const r = await api('POST', reg ? '/register' : '/login', { username: $('#aUser').value, password: $('#aPw').value });
+    state.token = r.token; state.username = r.username;
+    lsSet('pk-token', r.token); lsSet('pk-user', r.username);
+    $('#aPw').value = $('#aPw2').value = '';
+    if (loadCache()) show();
+    await refresh();
+  } catch (err) { $('#aErr').textContent = err.message; }
+  finally { btn.disabled = false; }
+});
+
+// ---------- Onboarding ----------
+const ob = { step: 1, uploads: {}, results: {}, reupload: false };
+function startOnboarding() {
+  $('#onb').dataset.ready = '1';
+  $('#oState').value = P().state || '';
+  const m = mondayOf(now());
+  $('#oThisWeek').textContent = `${fmtD(m)} - ${fmtD(addDays(m, 4))}`;
+  $(`#oAb input[value="${P().ab ? 1 : 0}"]`).checked = true;
+  $('#oAbWhich').hidden = !P().ab;
+  goStep(P().state ? 3 : 1);
+}
+function goStep(n) {
+  ob.step = n;
+  $$('#onb [data-step]').forEach(x => x.hidden = +x.dataset.step !== n);
+  $$('#steps i').forEach((x, i) => x.classList.toggle('on', i < n));
+  if (n === 3) renderUploads();
+  $('#onb').scrollIntoView({ block: 'start' });
+}
+$('#onb').addEventListener('click', e => {
+  const b = e.target.closest('[data-next]'); if (!b) return;
+  const to = +b.dataset.next;
+  if (ob.step === 1 && to === 2) {
+    if (!$('#oState').value) return toast('Wähl dein Bundesland aus');
+    P().state = $('#oState').value; loadHolidays();
+  }
+  if (ob.step === 2 && to === 3) {
+    P().ab = $('#oAb input:checked').value === '1';
+    const m = mondayOf(now());
+    P().anchor = iso($('[name=abNow]:checked').value === 'A' ? m : addDays(m, -7));
+    P().flips = [];
+  }
+  goStep(to);
+});
+$('#oAb').addEventListener('change', () => { $('#oAbWhich').hidden = $('#oAb input:checked').value !== '1'; });
+
+const variants = () => P().ab ? ['A', 'B'] : ['A'];
+$('#oBack3').onclick = () => { if (ob.reupload) { ob.reupload = false; show(); } else goStep(2); };
+function renderUploads() {
+  $('#oBack3').textContent = ob.reupload ? 'Abbrechen' : 'Zurück';
+  $('#uploads').innerHTML = variants().map(v => `
+    <div class="up" data-v="${v}">
+      <h3>${P().ab ? v + '-Woche' : 'Dein Stundenplan'}</h3>
+      <label class="drop" for="file${v}">Foto oder Screenshot wählen<input type="file" id="file${v}" accept="image/*" hidden></label>
+      <img alt="Vorschau ${v}" hidden>
+      <button type="button" class="btn btn-primary" data-read hidden>Auslesen</button>
+      <p class="status"></p>
+    </div>`).join('');
+  for (const v of variants()) {
+    if (ob.uploads[v]) setUploadImage(v, ob.uploads[v].url);
+    if (ob.results[v]) setStatus(v, `Ausgelesen: ${ob.results[v].length} Stunden erkannt.`, 'ok');
+  }
+  updateReviewBtn();
+}
+function updateReviewBtn() { $('#oToReview').disabled = !variants().every(v => ob.results[v]); }
+function setStatus(v, msg, cls = '') { const s = $(`.up[data-v="${v}"] .status`); s.textContent = msg; s.className = 'status ' + cls; }
+function setUploadImage(v, url) {
+  const box = $(`.up[data-v="${v}"]`);
+  (ob.uploads[v] ||= {}).url = url;
+  box.querySelector('img').src = url;
+  box.querySelector('img').hidden = box.querySelector('[data-read]').hidden = false;
+}
+$('#uploads').addEventListener('change', e => {
+  const box = e.target.closest('.up'); if (!box || !e.target.files?.[0]) return;
+  const v = box.dataset.v;
+  if (ob.uploads[v]?.url) URL.revokeObjectURL(ob.uploads[v].url);
+  delete ob.results[v]; updateReviewBtn(); setStatus(v, '');
+  setUploadImage(v, URL.createObjectURL(e.target.files[0]));
+});
+$('#uploads').addEventListener('click', async e => {
+  const b = e.target.closest('[data-read]'); if (!b) return;
+  const v = b.closest('.up').dataset.v, t0 = Date.now();
+  b.disabled = true;
+  const tick = () => setStatus(v, `Liest aus… ${fmtS((Date.now() - t0) / 1000)} (meist 30 Sekunden bis 2 Minuten, Seite offen lassen)`);
+  tick(); const timer = setInterval(tick, 1000);
+  try {
+    const res = await api('POST', '/extract', { image: imageForAI(b.closest('.up').querySelector('img')) });
+    const n = planFromAI(res.lessons).plan.length;
+    if (!n) throw new Error('Keine Stunden erkannt. Versuch es mit einem schärferen Bild, auf dem die Uhrzeiten zu sehen sind.');
+    ob.results[v] = res.lessons;
+    setStatus(v, `Ausgelesen: ${n} Stunden erkannt.`, 'ok');
+  } catch (err) { setStatus(v, err.message, 'bad'); }
+  finally { clearInterval(timer); b.disabled = false; updateReviewBtn(); }
+});
+// Auf höchstens 2000 px verkleinern und als JPEG schicken (auch HEIC-Fotos vom iPhone landen so als JPEG)
+function imageForAI(img) {
+  const sc = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+  c.width = Math.round(img.naturalWidth * sc); c.height = Math.round(img.naturalHeight * sc);
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+  return c.toDataURL('image/jpeg', 0.88);
+}
+$('#oToReview').onclick = () => {
+  const plans = { A: [], B: [] }, ctx = { byName: {}, byCourse: {}, teachers: {} };
+  for (const v of variants()) plans[v] = planFromAI(ob.results[v], ctx).plan;
+  openEditor({ plans, teachers: ctx.teachers }, ob.uploads);
+};
+$('#oManual').onclick = () => openEditor({ plans: structuredClone(P().plans), teachers: structuredClone(P().teachers) }, {});
+
+// ---------- Editor ----------
+let editing = null; // { draft, photos, v }
+function openEditor(draft, photos) {
+  editing = { draft, photos, v: 'A' };
+  state.day = Math.min(state.day, 4);
+  show();
+}
+function renderEditor() {
+  const { draft, v, photos } = editing, onb = !P().onboarded;
+  $('#edSteps').hidden = !onb;
+  $('#edTag').textContent = onb ? 'Schritt 4 von 4' : 'Stundenplan';
+  $('#edTitle').textContent = onb ? 'Stimmt alles?' : 'Stundenplan bearbeiten';
+  $('#edSave').textContent = onb ? 'Fertig' : 'Speichern';
+  $('#edVariant').hidden = $('#edCopy').hidden = !P().ab;
+  $$('#edVariant button').forEach(b => b.classList.toggle('active', b.dataset.v === v));
+  $('#edCopy').hidden = !P().ab || v !== 'B';
+  const photo = photos[v]?.url;
+  $('#edPhoto').hidden = !photo;
+  if (photo) $('#edPhoto img').src = photo;
+  $('#edLead').hidden = !photo;
+  const ls = lessonsFor(draft.plans[v] || []);
+  $('#edGrid').innerHTML = ls.length ? gridHtml({ lessons: ls, preview: true, teachers: draft.teachers }) : '<p class="muted">Noch keine Stunden. Leg mit „+ Stunde“ die erste an.</p>';
+  $('#edDaytabs').innerHTML = DAYS.map((n, d) => `<button type="button" data-d="${d}" class="${d === state.day ? 'sel' : ''}">${n}</button>`).join('');
+  // Lehrer
+  const codes = [...new Set(Object.values(draft.plans).flat().map(l => l.te))].sort();
+  $('#edTCount').textContent = codes.length;
+  $('#edTeachers').innerHTML = codes.map(c => `<div class="teacher-row"><input class="inp" value="${esc(c)}" data-tcode="${esc(c)}" aria-label="Kürzel"><input class="inp" value="${esc(draft.teachers[c] || '')}" data-tname="${esc(c)}" placeholder="Name (optional)" aria-label="Name von ${esc(c)}"></div>`).join('') || '<p class="fine">Noch keine Stunden eingetragen.</p>';
+}
+$('#edVariant').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) { editing.v = b.dataset.v; renderEditor(); } });
+$('#edDaytabs').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { state.day = +b.dataset.d; renderEditor(); } });
+$('#edCopy').onclick = () => { editing.draft.plans.B = structuredClone(editing.draft.plans.A); renderEditor(); toast('B-Woche ist jetzt eine Kopie der A-Woche'); };
+$('#edGrid').addEventListener('click', e => { const l = e.target.closest('.lesson'); if (l) openPlanLesson(+l.dataset.idx); });
+$('#edAdd').onclick = () => openPlanLesson(-1);
+$('#edTeachers').addEventListener('change', e => {
+  const d = editing.draft, old = e.target.dataset.tcode ?? e.target.dataset.tname;
+  if (e.target.dataset.tname != null) { const n = e.target.value.trim(); n ? d.teachers[old] = n : delete d.teachers[old]; }
+  else {
+    const neu = e.target.value.trim(); if (!neu || neu === old) return renderEditor();
+    for (const l of Object.values(d.plans).flat()) if (l.te === old) l.te = neu;
+    if (d.teachers[old] && !d.teachers[neu]) d.teachers[neu] = d.teachers[old];
+    delete d.teachers[old];
+  }
+  renderEditor();
+});
+$('#edCancel').onclick = () => {
+  if (!P().onboarded) { editing = null; goStep(3); return show(); }
+  editing = null; show();
+};
+function finishPlan(plans, teachers, first) {
+  Object.assign(P(), { v: 3, plans, teachers, onboarded: true });
+  if (first) migrateOldLocalData();
+  saveProfile();
+  editing = null; ob.results = {}; ob.reupload = false;
+  toast(first ? 'Fertig! Viel Spaß beim Mitzählen.' : 'Stundenplan gespeichert');
+  goToday(); show();
+}
+let nextPlan = null; // wartet auf die Antwort im Dialog „Ab wann gilt der geänderte Plan?“
+$('#edSave').onclick = () => {
+  const d = editing.draft;
+  if (!Object.values(d.plans).flat().length) return toast('Trag mindestens eine Stunde ein.');
+  const first = !P().onboarded, plans = { A: d.plans.A || [], B: P().ab ? d.plans.B || [] : [] };
+  if (!ME() || first || JSON.stringify(plans) === JSON.stringify({ A: P().plans.A || [], B: P().plans.B || [] })) return finishPlan(plans, d.teachers, first);
+  nextPlan = { plans, teachers: d.teachers };
+  const last = P().planHist?.at(-1)?.until, min = last ? iso(addDays(fromIso(last), 1)) : '', td = todayIso();
+  $('#vDate').min = min; $('#vDate').value = min > td ? min : td;
+  $('#vdlg').showModal();
+};
+$('#vf').addEventListener('submit', e => {
+  e.preventDefault();
+  P().planHist = [...(P().planHist || []), { until: $('#vDate').value, plans: structuredClone(P().plans) }];
+  $('#vdlg').close();
+  finishPlan(nextPlan.plans, { ...P().teachers, ...nextPlan.teachers }, false);
+});
+$('#vAll').onclick = () => { $('#vdlg').close(); finishPlan(nextPlan.plans, nextPlan.teachers, false); };
+// Einträge aus der ersten Version (nur im Browser gespeichert) einmalig übernehmen
+function migrateOldLocalData() {
+  const old = lsGet('pausenklau-v1');
+  if (!old?.weeks || Object.keys(state.weeks).length) return;
+  for (const [mk, w] of Object.entries(old.weeks)) { state.weeks[mk] = w; pending.weeks.set(mk, null); }
+  lsSet('pausenklau-v1', null); lsSet('pausenklau-v1-plan', null);
+  toast('Deine alten Einträge aus diesem Browser wurden übernommen');
+}
+
+let curPlan = -1;
+function openPlanLesson(idx) {
+  const d = editing.draft, plan = d.plans[editing.v] ||= [];
+  // Neue Stunde: 5 min nach der letzten Stunde des gewählten Tags, 45 min lang
+  const lastEnd = Math.max(475, ...plan.filter(x => x.d === state.day).map(x => toMin(x.e)));
+  const l = plan[idx] || { d: state.day, s: fromMin(lastEnd + 5), e: fromMin(lastEnd + 50), c: '', te: '', r: '' };
+  curPlan = idx;
+  $('#pDay').innerHTML = DAYS.map((n, i) => `<option value="${i}"${i === l.d ? ' selected' : ''}>${n}</option>`).join('');
+  $('#pS').value = l.s; $('#pE').value = l.e;
+  $('#pCourse').value = l.c; $('#pTe').value = l.te; $('#pName').value = d.teachers[l.te] || ''; $('#pRoom').value = l.r;
+  $('#pTitle').textContent = idx < 0 ? 'Neue Stunde' : l.c;
+  $('#pMeta').textContent = P().ab ? `${editing.v}-Woche` : 'Stundenplan';
+  $('#pDel').hidden = idx < 0;
+  $('#pdlg').showModal();
+}
+$('#pf').addEventListener('submit', e => {
+  e.preventDefault();
+  const d = editing.draft, plan = d.plans[editing.v];
+  const s = hm($('#pS').value), en = hm($('#pE').value), te = $('#pTe').value.trim(), name = $('#pName').value.trim();
+  if (!s || !en || toMin(en) <= toMin(s)) return toast('Das Ende muss nach dem Beginn liegen.');
+  const l = { d: +$('#pDay').value, s, e: en, c: $('#pCourse').value.trim(), te, r: $('#pRoom').value.trim() };
+  const clash = plan.find((x, i) => i !== curPlan && x.d === l.d && toMin(x.s) < toMin(en) && toMin(x.e) > toMin(s));
+  if (clash) return toast(`Überschneidet sich mit ${clash.c}. Ändere zuerst die andere Stunde.`);
+  curPlan < 0 ? plan.push(l) : plan[curPlan] = l;
+  if (name) d.teachers[te] = name;
+  $('#pdlg').close(); renderEditor();
+});
+$('#pDel').onclick = () => { editing.draft.plans[editing.v].splice(curPlan, 1); $('#pdlg').close(); renderEditor(); };
+
+// ---------- Wochenraster ----------
+// Zeitachse aus allen Beginn- und Endzeiten; Zeiten, die keine 10 min auseinander liegen, teilen sich ein Label
+function axisMarks(lessons) {
+  const T = [...new Set(lessons.flatMap(l => [toMin(l.start), toMin(l.end)]))].sort((a, b) => a - b), groups = [];
+  for (const t of T) (groups.length && t - groups.at(-1).at(-1) < 10 ? groups.at(-1) : groups[groups.length] = []).push(t);
+  return { lines: T, labels: groups };
+}
+const mark = (on, html) => on ? `<mark>${html}</mark>` : html; // nur diesmal geändert: grün wie im Schul-Stundenplan
+function gridHtml({ mon, lessons, preview, teachers }) {
+  const dayOnly = mon && !preview && ME() && matchMedia('(max-width: 760px)').matches && lessons.some(l => l.d === state.day);
+  const axisLs = dayOnly ? lessons.filter(l => l.d === state.day) : lessons;
+  const { lines, labels } = axisMarks(axisLs.length ? axisLs : [{ start: '08:00', end: '13:00' }]);
+  const D0 = lines[0], D1 = lines.at(-1), H = (D1 - D0) * K;
+  const td = todayIso(), nm = nowMin(), entries = mon ? state.weeks[iso(mon)]?.e || {} : {};
+  let h = '<div></div>';
+  for (let d = 0; d < 5; d++) {
+    const ds = mon ? iso(addDays(mon, d)) : '', off = mon && offReason(ds);
+    const evs = mon && !off ? (P().events || []).filter(x => x.d === ds && !x.k).map(x => esc((x.t ? x.t + ' ' : '') + x.n)).join(', ') : '';
+    h += `<button type="button" class="dayhead${ds === td ? ' today' : ''}${d === state.day ? ' sel' : ''}${off || evs ? ' info' : ''}" data-d="${d}" data-day="${ds}" ${preview ? 'tabindex="-1"' : ''}>${DAYS[d]}${mon ? ' ' + fmtD(addDays(mon, d)) : ''}${mon ? `<small${evs ? ` class="ev" title="${evs}"` : ''}>${off ? esc(off) : evs || '&nbsp;'}</small>` : ''}</button>`;
+  }
+  const mid = g => ((g[0] + g.at(-1)) / 2 - D0) * K;
+  h += `<div class="axis" style="height:${H}px">${labels.map(g => `<span style="top:${mid(g)}px">${g.map(fromMin).join('<br>')}</span>`).join('')}</div>`;
+  const marks = lines.map(fromMin);
+  for (let d = 0; d < 5; d++) {
+    const ds = mon ? iso(addDays(mon, d)) : '', off = mon && offReason(ds);
+    h += `<div class="col${off ? ' off' : ''}${d === state.day ? ' sel' : ''}" data-d="${d}" style="height:${H}px">`;
+    h += marks.map(m => `<i class="hl" style="top:${(toMin(m) - D0) * K}px"></i>`).join('');
+    if (off) h += `<div class="offlabel">${esc(off)}</div>`;
+    else for (const L of lessons.filter(l => l.d === d)) {
+      const s = toMin(L.start), en = toMin(L.end), name = (teachers || P().teachers)[L.te];
+      let cls = preview ? 'preview' : '', badge = '';
+      if (!preview) {
+        const e = entries[L.key], past = ds < td || (ds === td && nm > en);
+        if (!e) { if (past) { cls = 'open'; badge = '<span class="b open">eintragen</span>'; } }
+        else if (e.s === 'cancelled') { cls = 'cancelled'; badge = '<span class="b open">Ausfall</span>'; }
+        else if (e.s === 'skipped') { cls = 'skipped'; badge = '<span class="b open">geskippt</span>'; }
+        else if (e.pend && past) { cls = 'open'; badge = `<span class="b open">eintragen</span>${e.late ? `<span class="note">${mmss(e.late)} spät</span>` : ''}`; }
+        else if (e.pend && typeof e.mb !== 'number') badge = `<span class="b zero">${e.late ? mmss(e.late) + ' spät' : e.in ? 'pünktlich da' : 'Ende offen'}</span>`;
+        else badge = `<span class="b ${netOf(e) > 0 ? 'over' : netOf(e) < 0 ? 'early' : 'zero'}">${sgn(netOf(e))}</span>${e.late ? `<span class="note">${mmss(e.late)} spät</span>` : ''}`;
+        if (e?.n) badge = `<span class="note">${esc(e.n)}</span>` + badge;
+        if (e && mbNote(e)) badge = `<span class="note">${mbNote(e)}</span>` + badge;
+        for (const x of (P().events || []).filter(x => x.k === L.key && x.d === ds)) badge = `<span class="note hw${x.done ? ' done' : ''}">${esc(x.n.replace(/^HA [^:]*:/, 'HA:'))}</span>` + badge;
+        if (ds === td && nm >= s - 5 && nm <= en + 15 && (!e || e.s === 'ok')) cls += ' live';
+      } else badge = `<span class="t num">${L.start}–${L.end}</span>`;
+      const idx = preview ? editing.draft.plans[editing.v].findIndex(x => x.d === L.d && x.s === L.s) : -1;
+      h += `<button type="button" class="lesson ${cls}" data-key="${L.key}" data-idx="${idx}" style="top:${(s - D0) * K}px;height:${(en - s) * K}px">
+        <span class="c">${esc(L.c)}</span><span class="t">${mark(L.chT, esc(name ? `${L.te} (${name})` : L.te))}${L.r ? ', ' + mark(L.chR, esc(L.r)) : ''}</span>${badge}</button>`;
+    }
+    if (ds === td && nm >= D0 && nm <= D1) h += `<i class="nowline" style="top:${(nm - D0) * K}px"></i>`;
+    h += '</div>';
+  }
+  return h;
+}
+
+function renderWeek() {
+  const mon = state.mon, mk = iso(mon), td = todayIso();
+  $('#today').hidden = ME() && iso(mon) === iso(mondayOf(now()));
+  $('#range').textContent = `${fmtD(mon)} – ${fmtD(addDays(mon, 4))}${addDays(mon, 4).getFullYear()}`;
+  const a = isA(mon);
+  $('#abchip').hidden = $('#abfix').hidden = !P().ab;
+  $('#abchip').textContent = a ? 'A-Woche' : 'B-Woche';
+  $('#abchip').className = 'chip' + (a ? ' a' : '');
+  $('#dayOff').textContent = `${DAYS[state.day]} ${fmtD(addDays(mon, state.day))} schulfrei machen`;
+  const lessons = lessonsOf(mon);
+  $('#grid').innerHTML = gridHtml({ mon, lessons });
+  $('#daytabs').innerHTML = DAYS.map((n, d) => `<button type="button" data-d="${d}" class="${d === state.day ? 'sel' : ''}${iso(addDays(mon, d)) === td ? ' today' : ''}">${ME() ? `${n}<small>${pad(addDays(mon, d).getDate())}.</small>` : n}</button>`).join('');
+  let over = 0, under = 0, late = 0, canc = 0, open = 0;
+  const entries = state.weeks[mk]?.e || {}, nm = nowMin();
+  for (const L of lessons) {
+    if (offReason(L.date)) continue;
+    const e = entries[L.key];
+    if ((!e || e.pend) && (L.date < td || (L.date === td && nm > toMin(L.end)))) open++;
+    if (e?.s === 'cancelled') canc++;
+    else if (e?.s === 'ok') { over += overOf(e); under += earlyOf(e); late += e.late || 0; }
+  }
+  $('#weeksum').innerHTML = `<span>${mk === iso(mondayOf(now())) ? 'Diese Woche' : 'Woche'}: <b>${sgn(over)}</b> min überzogen</span><span><b>${mmss(under)}</b> min unterzogen</span><span><b>${mmss(late)}</b> min zu spät</span><span><b>${canc}</b> ${canc === 1 ? 'Ausfall' : 'Ausfälle'}</span>${open ? `<span><b>${open}</b> noch nicht eingetragen</span>` : ''}`;
+  const hwEl = $('#hwList');
+  if (hwEl) {
+    if (!ME()) {
+      hwEl.hidden = true;
+      hwEl.innerHTML = '';
+    } else {
+      const hwItems = (P().events || [])
+        .map((x, i) => ({ x, i }))
+        .filter(({ x }) => x.k && (!x.done || x.d >= td))
+        .sort((a, b) => byWhen(a.x, b.x));
+      if (!hwItems.length) {
+        hwEl.hidden = true;
+        hwEl.innerHTML = '';
+      } else {
+        hwEl.hidden = false;
+        hwEl.innerHTML = '<h3>Hausaufgaben</h3>' + hwItems.map(({ x, i }) => {
+          const d = fromIso(x.d);
+          const wd = DAYS[(d.getDay() + 6) % 7];
+          const text = x.n.replace(/^HA /, 'Hausaufgabe ');
+          return `<label class="hw${x.done ? ' done' : ''}"><input type="checkbox" data-hw="${i}"${x.done ? ' checked' : ''}> <span>${esc(text)}</span> <small>für ${wd} ${fmtD(d)}</small></label>`;
+        }).join('');
+      }
+    }
+  }
+}
+
+// Gruppen-Rangliste vom Server; from passt zum gewählten Zeitraum
+async function loadGroup(from = rangeFrom()) {
+  try { state.grp = { ...await api('GET', '/group' + (from ? '?from=' + from : '')), from }; } catch { return; }
+  if (!state.grp.group) state.scope = 'me';
+  if (!$('#app').hidden && state.view !== 'week') render();
+}
+// ME: überzogene Minuten pro Woche (letzte 12 Wochen mit Einträgen), Balken in HTML, damit die Schrift auf dem Handy lesbar bleibt
+function trendHtml(from) {
+  const wk = {};
+  for (const [mk, w] of Object.entries(state.weeks)) for (const [key, e] of Object.entries(w.e || {})) {
+    const ds = iso(addDays(fromIso(mk), +key.split('-')[0]));
+    if (e.s !== 'ok' || ds < from || offReason(ds)) continue;
+    const x = wk[mk] ||= { over: 0, late: 0 };
+    x.over += overOf(e); x.late += e.late || 0;
+  }
+  const seen = Object.keys(wk).sort(), all = [];
+  if (!seen.length) return '';
+  for (let d = fromIso(seen[0]); iso(d) <= seen.at(-1); d = addDays(d, 7)) all.push(iso(d));
+  const ks = all.slice(-12);
+  if (ks.length < 2) return '';
+  for (const k of ks) wk[k] ||= { over: 0, late: 0 };
+  const max = Math.max(1 / 60, ...ks.map(k => wk[k].over)), top = ks.find(k => wk[k].over === max);
+  return `<div class="trend"><h3>Überzogen pro Woche</h3>
+    <div class="bars">${ks.map(k => `<div title="Woche ab ${fmtD(fromIso(k))}: ${mmss(wk[k].over)} min überzogen${ME() ? `, ${mmss(wk[k].late)} min zu spät` : ''}">${k === top ? `<b>${sgn(max)}</b>` : ''}<i style="height:${wk[k].over / max * 100}%"></i></div>`).join('')}</div>
+    <div class="blabels">${ks.map(k => `<span>${fmtD(fromIso(k))}</span>`).join('')}</div></div>`;
+}
+function heatHtml(from) {
+  const items = [];
+  for (const [mk, w] of Object.entries(state.weeks)) for (const [key, e] of Object.entries(w.e || {})) {
+    const parts = key.split('-');
+    const d = +parts[0], s = parts[1];
+    const ds = iso(addDays(fromIso(mk), d));
+    if (e.s !== 'ok' || e.pend || ds < from || offReason(ds)) continue;
+    items.push({ d, s, v: netOf(e) });
+  }
+  if (items.length < 5) return '';
+  const { rows, cells, max } = heatCells(items);
+  if (!rows.length) return '';
+  let out = '<div class="trend"><h3>Wann wird überzogen</h3><div class="heat">';
+  out += '<span></span>' + DAYS.map(d => `<span class="hc-head">${d}</span>`).join('');
+  for (const s of rows) {
+    out += `<span class="hc-time">${s}</span>`;
+    for (let d = 0; d < 5; d++) {
+      const c = cells[d + '|' + s];
+      if (!c) { out += '<div class="hc"></div>'; continue; }
+      const a = max > 0 ? (0.12 + 0.5 * Math.abs(c.avg) / max).toFixed(3) : '0.12';
+      const cls = c.avg > 0 ? ' pos' : c.avg < 0 ? ' neg' : '';
+      const title = `${c.n} ${c.n === 1 ? 'Stunde' : 'Stunden'}`;
+      out += `<div class="hc${cls}" style="--a:${a}" title="${title}">${sgn(c.avg)}</div>`;
+    }
+  }
+  out += '</div></div>';
+  return out;
+}
+const mainVal = (r, s) => s === 'avg' ? sgn(r.avg) : s === 'cancel' ? String(r.cancel) : s === 'late' ? mmss(r.late) + ' min' : s === 'net' ? sgn(r.net) : s === 'under' ? '−' + mmss(r.under) : '+' + mmss(r.over);
+let lastRank = null; // für „Als Bild teilen“
+function renderRank() {
+  $('#rkLead').hidden = $('#rkFoot').hidden = !ME();
+  $$('#sorts button').forEach(b => b.classList.toggle('active', b.dataset.sort === state.sort));
+  $$('#ranges button').forEach(b => b.classList.toggle('active', b.dataset.range === state.range));
+  const from = rangeFrom(), grp = state.scope === 'group' && state.grp?.group;
+  if (grp && state.grp.from !== from) loadGroup(from);
+  const { rows, rec } = grp ? { rows: state.grp.rows.map(derive), rec: null } : stats();
+  $('#scope').hidden = !state.grp?.group;
+  $$('#scope button').forEach(b => b.classList.toggle('active', b.dataset.scope === (grp ? 'group' : 'me')));
+  $('#rangeInfo').textContent = (grp ? `${grp.name}, ${state.grp.members.length} Mitglieder, ` : '') + (from ? `Seit ${fmtD(fromIso(from))}${from.slice(0, 4)}` : 'Alle Einträge');
+  $('#trend').innerHTML = ME() && !grp ? trendHtml(from) : '';
+  $('#heat').innerHTML = ME() && !grp ? heatHtml(from) : '';
+  const sum = f => rows.reduce((a, r) => a + r[f], 0);
+  const tracked = sum('n'), skips = sum('skip');
+  $('#tiles').innerHTML = `
+    <div class="tile"><div class="k">Pause verloren</div><div class="v">${mmss(sum('over'))}<small>min</small></div><div class="s">durch Überziehen</div></div>
+    <div class="tile"><div class="k">Unterzogen</div><div class="v">${mmss(sum('under'))}<small>min</small></div><div class="s">früher Schluss</div></div>
+    <div class="tile"><div class="k">Zu spät</div><div class="v">${mmss(sum('late'))}<small>min</small></div><div class="s">${ME() ? 'Lehrer kamen später' : 'später angefangen'}</div></div>
+    <div class="tile"><div class="k">Ausfälle</div><div class="v">${sum('cancel')}</div><div class="s">${sum('cancel') === 1 ? 'Stunde' : 'Stunden'}</div></div>
+    <div class="tile"><div class="k">Erfasst</div><div class="v">${tracked}</div><div class="s">${tracked === 1 ? 'Stunde' : 'Stunden'}${skips ? `, ${skips} geskippt` : ''}</div></div>`;
+  const withData = rows.filter(r => r.n);
+  const top = f => withData.filter(r => r[f] > 0).sort((a, b) => b[f] - a[f])[0];
+  const king = top('over'), friend = top('under'), slow = top('late');
+  const off = r => (r.over + r.early) / r.n;
+  const clock = withData.filter(r => r.n >= 3).sort((a, b) => off(a) - off(b))[0];
+  const names = grp ? Object.fromEntries(state.grp.rows.map(r => [r.k, r.name])) : {};
+  const nm = k => esc(names[k] || teacherName(k) || k);
+  const aw = (k, r, s) => r ? `<div class="award"><div class="k">${k}</div><div class="n">${nm(r.k)}</div><div class="s">${s}</div></div>` : '';
+  const emptyNote = `<p class="empty"><strong>Noch nichts eingetragen.</strong> Tipp in der Wochenansicht auf eine Stunde und trag ein, wie lange überzogen oder früher Schluss gemacht wurde. Oder nutz oben den Live-Countdown: „Jetzt ist Schluss“ rechnet die Zeit sekundengenau aus.</p>`;
+  if (ME()) {
+    $('#rkFoot').append($('#share'));
+    const bk = grp ? null : breakTotals(from), line = (k, n, s) => `<div><dt>${k}</dt><dd><b>${n}</b> ${s}</dd></div>`;
+    const more = [`${mmss(sum('under'))} min früher Schluss`, `${mmss(sum('late'))} min zu spät`, `${sum('cancel')} ${sum('cancel') === 1 ? 'Ausfall' : 'Ausfälle'}`];
+    $('#rkLead').innerHTML = !tracked ? emptyNote : `<p class="rk-big"><span class="num">${mmss(sum('over'))}</span><span>Minuten geklaut${king ? `, ${mmss(king.over)} von ${nm(king.k)}` : ''}</span></p>
+      ${bk?.plan ? `<p class="rk-sub">${mmss(bk.plan - bk.stolen)} von ${mmss(bk.plan)} Minuten Pause bekommen, ${Math.round(bk.stolen / bk.plan * 100)} % geklaut.</p>` : ''}
+      <p class="rk-sub">Dazu ${more.join(', ')} in ${tracked} erfassten ${tracked === 1 ? 'Stunde' : 'Stunden'}${skips ? `, ${skips} geskippt` : ''}.</p>`;
+    const lines = [king && line('Überzieh-König', nm(king.k), `${mmss(king.over)} min in ${king.nOver} ${king.nOver === 1 ? 'Stunde' : 'Stunden'}`), friend && line('Pausenfreund', nm(friend.k), `${mmss(friend.under)} min früher raus`), slow && line('Zuspätkommer', nm(slow.k), `${mmss(slow.late)} min zu spät`), clock && line('Uhrwerk', nm(clock.k), `Ø ${mmss(off(clock))} min daneben`), rec && line('Rekord', `${sgn(overOf(rec))} min`, `${nm(rec.t)}, ${esc(rec.c)}, ${fmtD(fromIso(rec.ds))}`)].filter(Boolean);
+    $('#awards').innerHTML = tracked && lines.length ? `<h3>Auszeichnungen</h3><dl class="rk-aw">${lines.join('')}</dl>` : '';
+  } else {
+    $('#rkTop').insertBefore($('#share'), $('#ranges'));
+    $('#awards').innerHTML = !tracked
+      ? emptyNote
+      : `<div class="awards">${aw('Überzieh-König', king, king && `${mmss(king.over)} min in ${king.nOver} ${king.nOver === 1 ? 'Stunde' : 'Stunden'}`)}${aw('Pausenfreund', friend, friend && `${mmss(friend.under)} min früher raus`)}${aw('Zuspätkommer', slow, slow && `${mmss(slow.late)} min zu spät`)}${aw('Uhrwerk', clock, clock && `Ø ${mmss(off(clock))} min daneben`)}${rec ? `<div class="award"><div class="k">Rekord</div><div class="n num">${sgn(overOf(rec))} min</div><div class="s">${nm(rec.t)}, ${esc(rec.c)}, ${fmtD(fromIso(rec.ds))}</div></div>` : ''}</div>`;
+  }
+  const courses = {};
+  for (const l of allPlanLessons()) (courses[l.te] ||= new Set()).add(l.c);
+  const s = state.sort;
+  rows.sort((a, b) => (+!!(b.n || b.cancel) - +!!(a.n || a.cancel)) || (b[s] - a[s]) || (b.n - a.n));
+  lastRank = { rows: rows.filter(r => r.n || r.cancel), nm, s, sub: $('#rangeInfo').textContent };
+  $('#rank').innerHTML = rows.map((r, i) => {
+    const none = !r.n && !r.cancel, main = mainVal(r, s);
+    const sub = grp ? `, von ${r.people} ${r.people === 1 ? 'Person' : 'Personen'}` : courses[r.k] ? ', ' + esc([...courses[r.k]].join(', ')) : '';
+    return `<li class="row${none ? ' nodata' : ''}${ME() && !grp && !none ? ' click' : ''}" data-k="${esc(r.k)}">
+      <span class="pos">${none ? '-' : pad(i + 1)}</span>
+      <div class="who"><b>${nm(r.k)}</b><small>${esc(r.k)}${sub}</small></div>
+      <div class="vals"><span class="num">${none ? '-' : main}</span><br>${r.n} Std, ${r.cancel} Ausf.</div></li>`;
+  }).join('') || '<p class="muted">Noch keine Lehrer im Stundenplan.</p>';
+}
+
+// ME: Lehrer-Profil aus den eigenen Einträgen im gewählten Zeitraum
+function openTeacher(k) {
+  const es = teacherEntries(k, rangeFrom()), ok = es.filter(e => e.s === 'ok' && !e.pend);
+  const avg = f => ok.length ? ok.reduce((a, e) => a + f(e), 0) / ok.length : 0;
+  const worst = ok.filter(e => overOf(e) > 0).sort((a, b) => overOf(b) - overOf(a))[0];
+  const byDay = DAYS.map((n, d) => { const x = ok.filter(e => e.d === d); return x.length ? `${n} ${sgn(x.reduce((a, e) => a + netOf(e), 0) / x.length)}` : ''; }).filter(Boolean).join(', ');
+  const tile = (key, v, s) => `<div class="tile"><div class="k">${key}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+  const mbs = ok.filter(e => typeof e.mb === 'number');
+  const byCourse = {};
+  for (const e of ok) if (e.c) (byCourse[e.c] ||= []).push(e);
+  const cKeys = Object.keys(byCourse);
+  const byCourseHtml = cKeys.length > 1 ? '<p>Nach Kurs: ' + cKeys.map(c => {
+    const list = byCourse[c];
+    return `${esc(c)} ${sgn(list.reduce((a, e) => a + netOf(e), 0) / list.length)} (${list.length})`;
+  }).join(', ') + '</p>' : '';
+  const last10 = ok.slice(0, 10).reverse();
+  let barsHtml = '';
+  if (last10.length >= 3) {
+    const maxOver = Math.max(1 / 60, ...last10.map(e => overOf(e)));
+    const topOver = last10.find(e => overOf(e) === maxOver);
+    barsHtml = `<div class="trend"><div class="bars">${last10.map(e => {
+      const ov = overOf(e);
+      return `<div title="${fmtD(fromIso(e.ds))}: ${mmss(ov)} min überzogen">${e === topOver && ov > 0 ? `<b>${sgn(maxOver)}</b>` : ''}<i style="height:${Math.max(0, ov) / maxOver * 100}%"></i></div>`;
+    }).join('')}</div><div class="blabels">${last10.map(e => `<span>${fmtD(fromIso(e.ds))}</span>`).join('')}</div></div>`;
+  }
+  $('#tdTitle').textContent = teacherName(k) || k;
+  $('#tdMeta').textContent = [k, ...new Set(allPlanLessons().filter(l => l.te === k).map(l => l.c))].join(', ');
+  $('#tdBody').innerHTML = `<div class="tiles">${tile('Ø Schluss', sgn(avg(e => netOf(e))), 'min pro Stunde')}${tile('Ø zu spät', mmss(avg(e => e.late || 0)), 'min pro Stunde')}${tile('Erfasst', ok.length, `Stunden, ${es.filter(e => e.s === 'cancelled').length} Ausf.`)}${ok.length ? tile('Überzogen', Math.round(100 * ok.filter(e => overOf(e) > 0).length / ok.length) + ' %', 'der Stunden') : ''}${mbs.length ? tile('Ø Pause', mmss(mbs.reduce((a, e) => a + e.mb, 0) / mbs.length), 'von 5:00') : ''}</div>
+    ${worst ? `<p>Schlimmste Stunde: <b>${sgn(overOf(worst))} min</b> in ${esc(worst.c)} am ${fmtD(fromIso(worst.ds))}</p>` : ''}
+    ${byDay ? `<p>Ø nach Wochentag: ${byDay}</p>` : ''}
+    ${byCourseHtml}
+    ${barsHtml}
+    <ul class="tlist">${es.map(e => `<li><span class="num">${fmtD(fromIso(e.ds))}</span> ${esc(e.c)}, ${e.s === 'cancelled' ? 'Ausfall' : e.s === 'skipped' ? 'geskippt' : `${e.pend ? 'Ende offen' : sgn(netOf(e)) + ' min'}${e.late ? `, ${mmss(e.late)} spät` : ''}${mbNote(e) ? ', ' + mbNote(e) : ''}`}${e.n ? `, <i>${esc(e.n)}</i>` : ''}</li>`).join('')}</ul>`;
+  $('#tdlg').showModal();
+}
+$('#rank').addEventListener('click', e => { const r = e.target.closest('.row.click'); if (r) openTeacher(r.dataset.k); });
+
+// Rangliste als Bild (1080×1350) zum Teilen, Farben und Schriften aus den Design-Tokens
+async function shareRank() {
+  const R = lastRank;
+  if (!R?.rows.length) return toast('Noch nichts zum Teilen eingetragen.');
+  await document.fonts.ready;
+  const probe = document.createElement('span');
+  probe.style.cssText = 'position:absolute;visibility:hidden;pointer-events:none';
+  document.body.appendChild(probe);
+  const v = n => {
+    if (n.startsWith('--font-')) return n === '--font-display' ? '"Anybody", system-ui, sans-serif' : '"Atkinson Hyperlegible Next", system-ui, sans-serif';
+    probe.style.color = `var(${n})`;
+    return getComputedStyle(probe).color;
+  };
+  const c = document.createElement('canvas'), x = c.getContext('2d');
+  c.width = 1080; c.height = 1350;
+  const text = (t, px, y, font, color, align = 'left') => { x.font = font; x.fillStyle = v(color); x.textAlign = align; x.fillText(t, px, y); };
+  x.fillStyle = v('--paper'); x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = v('--brand'); x.fillRect(0, 0, 1080, 12);
+  const sortName = $(`#sorts [data-sort="${R.s}"]`).textContent;
+  text('Pausenklau', 80, 170, `700 76px ${v('--font-display')}`, '--ink');
+  text(`Rangliste, ${sortName}`, 80, 235, `400 36px ${v('--font-sans')}`, '--ink-soft');
+  text(R.sub, 80, 285, `400 30px ${v('--font-sans')}`, '--ink-faint');
+  const tmp = document.createElement('textarea');
+  R.rows.slice(0, 5).forEach((r, i) => {
+    const y = 340 + i * 170;
+    x.fillStyle = v('--paper-raised'); x.fillRect(80, y, 920, 145);
+    tmp.innerHTML = R.nm(r.k); // nm liefert HTML-escaped Text
+    text(pad(i + 1), 120, y + 90, `700 44px ${v('--font-display')}`, i ? '--ink-faint' : '--accent');
+    text(tmp.value, 220, y + 78, `700 50px ${v('--font-display')}`, '--ink');
+    text(`${r.n} ${r.n === 1 ? 'Stunde' : 'Stunden'}, ${r.cancel} ${r.cancel === 1 ? 'Ausfall' : 'Ausfälle'}`, 220, y + 120, `400 28px ${v('--font-sans')}`, '--ink-soft');
+    text(mainVal(r, R.s), 960, y + 92, `700 52px ${v('--font-display')}`, R.s === 'under' ? '--success' : R.s === 'over' || R.s === 'late' ? '--danger' : '--ink', 'right');
+  });
+  text('spanani.de/pausenklau', 80, 1290, `400 30px ${v('--font-sans')}`, '--ink-faint');
+  probe.remove();
+  const blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], 'pausenklau-rangliste.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [file] })) return navigator.share({ files: [file], title: 'Pausenklau' }).catch(() => {});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+$('#share').onclick = shareRank;
+$('#scope').addEventListener('click', e => { const b = e.target.closest('[data-scope]'); if (b) { state.scope = b.dataset.scope; render(); } });
+
+// Gruppe (z. B. Klasse): gemeinsame Rangliste
+function renderGroup() {
+  const g = state.grp?.group;
+  $('#sGroupBody').innerHTML = g
+    ? `<p>Du bist in <b>${esc(g.name)}</b> mit ${state.grp.members.length} ${state.grp.members.length === 1 ? 'Mitglied' : 'Mitgliedern'}: ${esc(state.grp.members.join(', '))}. Andere treten mit diesem Code bei:</p>
+       <div class="row-btns"><span class="range">${esc(g.code)}</span><button type="button" class="btn btn-secondary" data-g="copy">Code kopieren</button><span class="sp"></span><button type="button" class="btn btn-ghost" data-g="leave">Gruppe verlassen</button></div>`
+    : `<p>Mit einer Gruppe, zum Beispiel deiner Klasse, seht ihr in der Rangliste eine gemeinsame Wertung aus allen Einträgen. Die anderen sehen deinen Benutzernamen und die Summen je Lehrer, aber nicht deine einzelnen Einträge.</p>
+       <div class="row-btns"><input class="inp" id="gCode" placeholder="Code, z. B. FQGR25" maxlength="6" autocapitalize="characters" spellcheck="false" style="flex:1;min-width:150px"><button type="button" class="btn btn-secondary" data-g="join">Beitreten</button></div>
+       <div class="row-btns"><input class="inp" id="gName" placeholder="Name, z. B. Q1 Mathe" maxlength="40" style="flex:1;min-width:150px"><button type="button" class="btn btn-ghost" data-g="create">Neue Gruppe</button></div>`;
+}
+$('#sGroupBody').addEventListener('click', async e => {
+  const b = e.target.closest('[data-g]'); if (!b) return;
+  const a = b.dataset.g, g = state.grp?.group;
+  if (a === 'copy') return navigator.clipboard.writeText(g.code).then(() => toast('Code kopiert'), () => toast('Code: ' + g.code));
+  b.disabled = true;
+  try {
+    const r = a === 'join' ? await api('POST', '/group/join', { code: $('#gCode').value })
+      : a === 'create' ? await api('POST', '/group', { name: $('#gName').value })
+      : await api('POST', '/group/leave');
+    state.grp = { ...r, from: '' };
+    if (!r.group) state.scope = 'me';
+    toast(r.group ? `Du bist jetzt in ${r.group.name}` : 'Gruppe verlassen');
+    renderGroup();
+  } catch (err) { toast(err.message); b.disabled = false; }
+});
+
+function renderSettings() {
+  $('#sUser').textContent = state.username;
+  const n = v => (P().plans[v] || []).length;
+  $('#sPlanInfo').textContent = P().ab ? `A-Woche: ${n('A')} Stunden, B-Woche: ${n('B')} Stunden.` : `${n('A')} Stunden pro Woche.`;
+  $('#sState').innerHTML = (P().state ? '' : '<option value="">Bitte wählen</option>') + Object.entries(STATES).map(([k, v]) => `<option value="${k}"${k === P().state ? ' selected' : ''}>${v}</option>`).join('');
+  $('#sAb').value = P().ab ? '1' : '0';
+  $('#sApp').hidden = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  renderGroup();
+  $('#sEv').hidden = !ME();
+  if (ME()) $('#sEvList').innerHTML = (P().events || []).map((x, i) => `<li><span class="num">${fmtD(fromIso(x.d))}${x.d.slice(0, 4)}${x.t ? ' ' + x.t : ''}</span><b>${esc(x.n)}</b><span class="sp"></span><button type="button" class="linkbtn" data-ev="${i}">Löschen</button></li>`).join('') || '<li class="fine">Noch keine Termine.</li>';
+  $('#sHolInfo').textContent = !P().state ? 'Wähl dein Bundesland, damit Ferien und Feiertage erkannt werden.'
+    : state.holidays.length ? `${state.holidays.length} Ferien- und Feiertage für ${STATES[P().state]} geladen (Quelle: OpenHolidays).` : 'Ferien werden geladen…';
+}
+
+function render() {
+  lsSet('pk-ui', { view: state.view, sort: state.sort, range: state.range });
+  $('#live').hidden = ME() && state.view !== 'week';
+  for (const v of ['week', 'rank', 'settings']) $('#view' + v[0].toUpperCase() + v.slice(1)).hidden = state.view !== v;
+  $$('#tabs [data-view]').forEach(b => b.classList.toggle('active', b.dataset.view === state.view));
+  ({ week: renderWeek, rank: renderRank, settings: renderSettings })[state.view]();
+}
+
+// ---------- Live-Panel ----------
+const WD = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+let liveSig = '';
+const fmtLong = s => s >= 86400 ? `${Math.floor(s / 86400)} T ${Math.floor(s % 86400 / 3600)}:${fmtS(s % 3600)}` : fmtS(s);
+const at = (ds, t) => { const d = fromIso(ds), [h, m] = t ? t.split(':').map(Number) : [0, 0]; return new Date(d.getFullYear(), d.getMonth(), d.getDate(), h, m); };
+// Countdowns im Live-Panel (nur ME): Schulschluss, Wochenende, Ferien, eigene Termine. Abgelaufene blendet tickLive aus.
+function countdowns() {
+  if (!ME()) return [];
+  const n = now(), ds = iso(n), out = [];
+  const wk = state.weeks[iso(mondayOf(n))]?.e || {};
+  const ls = lessonsOf(mondayOf(n)).filter(l => !offReason(l.date) && !['cancelled', 'skipped'].includes(wk[l.key]?.s));
+  const finish = l => { const x = wk[l.key]; return new Date(+at(l.date, l.end) + (x && !x.pend && x.end < 0 ? x.end * 6e4 : 0)); };
+  const today = ls.filter(l => l.date === ds).at(-1), last = ls.at(-1);
+  if (today) out.push(['Schulschluss in', finish(today)]);
+  if (last) out.push(['Wochenende in', finish(last)]);
+  const hol = state.holidays.filter(([a, b]) => b > a && b >= ds).sort((x, y) => x[0] < y[0] ? -1 : 1)[0];
+  if (hol) out.push(hol[0] <= ds ? [hol[2] + ' noch', addDays(fromIso(hol[1]), 1)] : [hol[2] + ' in', fromIso(hol[0])]);
+  const evs = (P().events || []).filter(x => !(x.k && x.done)).map(x => ({ x, t: at(x.d, x.t) })).filter(v => v.t > n).sort((a, b) => a.t - b.t);
+  for (const v of [evs.find(v => !v.x.k), evs.find(v => v.x.k)]) if (v) out.push([v.x.n + ' in', v.t]);
+  return out;
+}
+function renderClockPill() {
+  const n = now(), t = `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+  $('#sDot').className = 'dot-live' + (clockSrc === 'net' ? '' : clockSrc === 'pending' ? ' pending' : ' warn');
+  $('#sText').textContent = clockSrc === 'net' ? (ME() ? t : `${t}, Netzwerkzeit`) : clockSrc === 'manual' ? `${t}, manuell` : clockSrc === 'cached' ? `${t}, offline` : clockSrc === 'device' ? `${t}, Gerätezeit` : 'Zeit wird synchronisiert…';
+}
+// ME: nächster Schultag mit Unterricht, auch über Wochenende und Ferien hinweg
+function nextSchoolDay(n) {
+  for (let i = 1; i <= 60; i++) {
+    const d = addDays(n, i), ds = iso(d);
+    if ((d.getDay() + 6) % 7 > 4 || offReason(ds)) continue;
+    const mon = mondayOf(d), wk = state.weeks[iso(mon)]?.e || {};
+    const ls = lessonsOf(mon).filter(l => l.date === ds && !['cancelled', 'skipped'].includes(wk[l.key]?.s));
+    if (ls.length) return { ds, first: ls[0], label: i === 1 ? 'Morgen' : `${WD[d.getDay()]}, ${fmtD(d)}` };
+  }
+  return null;
+}
+// ME: was nach Schulschluss und an freien Tagen im Panel steht
+function freeInfo(n) {
+  const ds = iso(n), mon = mondayOf(n), wk = state.weeks[iso(mon)]?.e || {}, ent = l => wk[l.key], nowM = n.getHours() * 60 + n.getMinutes(), lines = [];
+  const today = (n.getDay() + 6) % 7 > 4 || offReason(ds) ? [] : lessonsOf(mon).filter(l => l.date === ds);
+  const done = today.map(ent).filter(e => e?.s === 'ok');
+  const open = today.filter(l => (!ent(l) || ent(l).pend) && toMin(l.end) < nowM);
+  if (done.length) {
+    const sum = f => done.reduce((a, e) => a + f(e), 0), early = sum(earlyOf), late = sum(e => e.late || 0), parts = [`<b>${sgn(sum(overOf))}</b> min überzogen`];
+    if (early) parts.push(`<b>${mmss(early)}</b> min früher Schluss`);
+    if (late) parts.push(`<b>${mmss(late)}</b> min zu spät`);
+    lines.push('Heute ' + parts.join(', '));
+    const b = breakBook(today.filter(l => !['cancelled', 'skipped'].includes(ent(l)?.s)), ent);
+    if (b.plan) lines.push(`<b>${mmss(b.plan - b.stolen)}</b> von ${mmss(b.plan)} Minuten Pause bekommen`);
+  }
+  if (open.length) lines.push(`<b>${open.length}</b> ${open.length === 1 ? 'Stunde' : 'Stunden'} noch nicht eingetragen`);
+  const nx = nextSchoolDay(n);
+  if (nx) {
+    lines.push(`${nx.label}: ${esc(nx.first.c)} um ${nx.first.start}${nx.first.r ? ', Raum ' + esc(nx.first.r) : ''}`);
+    for (const x of (P().events || []).filter(x => x.d === nx.ds && !(x.k && x.done))) lines.push(esc(x.k ? x.n.replace(/^HA /, 'Hausaufgabe ') : 'Termin: ' + x.n));
+  }
+  return { lines, acts: open.length ? `<button type="button" class="btn btn-primary" data-act="openfirst" data-key="${open[0].key}">Eintragen</button>${open.length > 1 ? '<button type="button" class="btn btn-ghost" data-act="allontime">Alle pünktlich</button>' : ''}` : '' };
+}
+let audioCtx = null, beepedFor = null, wl = null, wlBusy = false;
+function mbSignal() {
+  try { navigator.vibrate?.([200, 100, 200]); } catch {}
+  try {
+    if (audioCtx) {
+      const osc = audioCtx.createOscillator(), g = audioCtx.createGain();
+      osc.frequency.value = 880; g.gain.value = 0.15;
+      osc.connect(g); g.connect(audioCtx.destination);
+      osc.start(); osc.stop(audioCtx.currentTime + 0.25);
+    }
+  } catch {}
+}
+function syncWake(on) {
+  if (on && !wl && !wlBusy && navigator.wakeLock) {
+    wlBusy = true;
+    navigator.wakeLock.request('screen').then(l => { wl = l; l.addEventListener('release', () => { wl = null; }); }).catch(() => {}).finally(() => { wlBusy = false; });
+  }
+  if (!on && wl) { wl.release().catch(() => {}); wl = null; }
+}
+function tickLive() {
+  renderClockPill();
+  if ($('#app').hidden) { syncWake(false); return; }
+  const st = liveState(), { n, sec } = st;
+  const early = st.k === 'lesson' && sec - secOf(st.L.start) < 20 * 60 && !st.e?.late && !st.e?.in;
+  const lateBtn = st.k === 'lesson' && sec - secOf(st.L.start) < 45 * 60; // danach trägt man es im Eintragsfenster nach
+  const sig = [st.k, st.L?.key, st.next?.key, st.prevOpen?.key, lateBtn, st.title, JSON.stringify(st.e || null), JSON.stringify(st.pe || null), early, clockSrc, iso(n)].join('|');
+  if (sig !== liveSig) {
+    liveSig = sig;
+    const src = clockSrc === 'net' ? (ME() ? '' : '<span>Netzwerkzeit, Europe/Berlin</span>')
+      : clockSrc === 'pending' ? '<span>Zeit wird synchronisiert…</span>'
+      : clockSrc === 'cached' ? '<span>Offline, Zeit vom letzten Abgleich</span>'
+      : `<span style="color:var(--danger)">${clockSrc === 'manual' ? 'Manuell gestellt' : 'Gerätezeit, evtl. falsch'}, <button type="button" class="linkbtn" data-act="clock">Uhr stellen</button></span>`;
+    let what = '', time = '', prog = false, acts = '', prevInfo = '', freeHtml = '';
+    const who = l => `${esc(teacherLabel(l.te))}${l.r ? ', Raum ' + esc(l.r) : ''}`;
+    const status = e => e?.s === 'cancelled' ? 'Ausfall eingetragen' : e?.s === 'skipped' ? 'Geskippt'
+      : e?.pend ? (e.late ? `Lehrer kam ${mmss(e.late)} min zu spät` : e.in ? 'Lehrer war pünktlich' : '') : e ? `Eingetragen: ${sgn(netOf(e))} min` : '';
+    if (st.k === 'lesson') {
+      // ME: solange der Lehrer nicht da ist, läuft ein eigener Zu-spät-Zähler
+      const wait = ME() && early && (!st.e || st.e.s === 'ok');
+      const fc = forecast(st.L.te), stx = st.e ? status(st.e) : '';
+      what = `${esc(st.L.c)}<small>${who(st.L)}, ${st.L.start}–${st.L.end}${stx ? ', ' + stx : fc ? ', ' + fc : ''}${wait ? ', <span style="color:var(--danger)">Lehrer noch nicht da: <b class="num" id="lvL"></b></span>' : ''}</small>`;
+      time = '<span class="lv-time"><small>noch</small><span id="lvT"></span></span>'; prog = true;
+      if (wait) acts = '<button type="button" class="btn btn-primary" data-act="start">Lehrer ist jetzt da</button><button type="button" class="btn btn-ghost" data-act="inontime">War pünktlich</button><button type="button" class="btn btn-ghost" data-act="end">Lehrer macht jetzt Schluss</button>';
+      else if (!st.e || st.e.s === 'ok') acts = `<button type="button" class="btn btn-primary" data-act="end">Lehrer macht jetzt Schluss</button>${early ? '<button type="button" class="btn btn-ghost" data-act="start">Unterricht beginnt jetzt</button>' : ''}`;
+      if (early && !st.e) acts += '<button type="button" class="btn btn-ghost" data-act="cancel">Fällt aus</button>';
+      if (ME() && !early && lateBtn && !st.e?.late && !st.e?.in && (!st.e || (st.e.s === 'ok' && st.e.pend))) acts += '<button type="button" class="btn btn-ghost" data-act="start">Lehrer kam eben erst</button>';
+      if (st.prevOpen) { prevInfo = `${esc(st.prevOpen.c)} überzieht noch? <b class="num" id="lvO"></b>`; acts += `<button type="button" class="btn btn-ghost" data-act="prevend">${esc(st.prevOpen.c)}: jetzt Schluss</button>`; }
+    } else if (st.k === 'over') {
+      const nx = st.next ? `, danach ${esc(st.next.c)} um ${st.next.start}` : '';
+      if (st.e && !st.e.pend) {
+        what = `${esc(st.L.c)}<small>${status(st.e)}${nx}</small>`;
+        time = st.e.s === 'ok' ? `<span class="lv-time ${netOf(st.e) > 0 ? 'over' : netOf(st.e) < 0 ? 'early' : ''}">${sgn(netOf(st.e))}<small> min</small></span>` : '';
+      } else {
+        what = `${esc(st.L.c)} überzieht<small>Klingel war um ${st.L.end}, ${esc(teacherName(st.L.te) || st.L.te)}${nx}</small>`;
+        time = '<span class="lv-time over">+<span id="lvT"></span></span>';
+        acts = '<button type="button" class="btn btn-primary" data-act="end">Jetzt ist Schluss</button><button type="button" class="btn btn-ghost" data-act="ontime">War pünktlich</button>';
+      }
+    } else if (st.k === 'break') {
+      // Pausenlänge laut Plan und wie viel davon das Überziehen gekostet hat
+      const gap = st.prev ? toMin(st.next.start) - toMin(st.prev.end) : 0;
+      const stolen = st.pe?.s === 'ok' && st.pe.end > 0 ? Math.min(st.pe.end, gap) : 0;
+      const extra = st.pe?.s === 'ok' && st.pe.end < 0 ? -st.pe.end : 0;
+      const title = !ME() ? 'Pause' : !st.prev ? `Erste Stunde um ${st.next.start}` : gap > 20 ? 'Freistunde' : 'Pause';
+      const info = st.prev ? `${gap} min ${title === 'Freistunde' ? 'frei' : 'Pause'}${stolen ? `, davon ${mmss(stolen)} min von ${esc(st.prev.c)} geklaut` : ''}${extra ? `, ${mmss(extra)} min früher Schluss` : ''}, ` : '';
+      const fc = forecast(st.next.te);
+      what = `${title}<small>${info}Nächste Stunde: ${esc(st.next.c)}, ${who(st.next)}${fc ? ', ' + fc : ''}</small>`;
+      time = `<span class="lv-time"><small>${st.prev ? 'noch' : 'in'}</small><span id="lvT"></span></span>`;
+      acts = '<button type="button" class="btn btn-ghost" data-act="cancel">Fällt aus</button>';
+    } else {
+      what = `${esc(st.title)}${st.sub ? `<small>${st.sub}</small>` : ''}`;
+      if (ME()) { const f = freeInfo(n); acts = f.acts; if (f.lines.length) freeHtml = `<ul class="lv-free">${f.lines.map(x => `<li>${x}</li>`).join('')}</ul>`; }
+    }
+    let mbInfo = '';
+    if (ME() && st.L && (st.k === 'lesson' || st.k === 'over') && (!st.e || st.e.s === 'ok') && hasMidBreak(st.L, lessonsOf(st.mon).filter(l => l.d === st.L.d))) {
+      if (typeof st.e?.mb === 'number') mbInfo = `5-Minuten-Pause: ${st.e.mb ? mmss(st.e.mb) : 'keine'}, ${sgn(pauseDiff(st.e))} min`;
+      else if (st.e?.mbs != null) {
+        mbInfo = '5-Minuten-Pause läuft: <b class="num" id="lvB"></b> von 5:00';
+        acts = '<button type="button" class="btn btn-primary" data-act="mbstop">Pause vorbei</button><button type="button" class="btn btn-ghost" data-act="mbcancel">Falsch gestartet</button>' + acts.replaceAll('btn-primary', 'btn-ghost');
+      } else if (!early) acts += '<button type="button" class="btn btn-ghost" data-act="mbstart">Pause startet</button><button type="button" class="btn btn-ghost" data-act="mbnone">Keine Pause</button>';
+    }
+    const cds = countdowns();
+    $('#live').innerHTML = `<div class="lv-top"><span id="lvC"></span>${src}</div>
+      <div class="lv-main"><div class="lv-what">${what}</div>${time}</div>${freeHtml}
+      ${prog ? '<div class="lv-prog"><i id="lvP"></i></div>' : ''}${prevInfo ? `<p class="fine">${prevInfo}</p>` : ''}${mbInfo ? `<p class="fine">${mbInfo}</p>` : ''}${acts ? `<div class="lv-act">${acts}</div>` : ''}
+      ${cds.length ? `<div class="lv-cds">${cds.map(([k, t]) => `<span data-to="${+t}">${esc(k)}<b></b></span>`).join('')}</div>` : ''}`;
+  }
+  for (const c of $$('#live [data-to]')) { const s = (+c.dataset.to - +n) / 1000; c.hidden = s <= 0; c.lastChild.textContent = fmtLong(s); }
+  $('#lvC').textContent = ME() ? `${WD[n.getDay()]}, ${fmtD(n)}${n.getFullYear()}` : `${WD[n.getDay()]}, ${fmtD(n)}${n.getFullYear()}, ${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+  const t = $('#lvT');
+  if (t) t.textContent = fmtS(st.k === 'lesson' ? secOf(st.L.end) - sec : st.k === 'over' ? sec - secOf(st.L.end) : secOf(st.next.start) - sec);
+  const lt = $('#lvL');
+  if (lt) lt.textContent = '+' + fmtS(sec - secOf(st.L.start));
+  const bt = $('#lvB'); if (bt && st.e?.mbs != null) bt.textContent = fmtS(sec - st.e.mbs);
+  const run = st.e?.mbs != null && typeof st.e.mb !== 'number';
+  if (run && sec - st.e.mbs >= 300) {
+    if (bt) bt.style.color = 'var(--danger)';
+    if (beepedFor !== st.e.mbs) { beepedFor = st.e.mbs; mbSignal(); }
+  }
+  syncWake(run);
+  const ot = $('#lvO'); if (ot && st.prevOpen) ot.textContent = '+' + fmtS(sec - secOf(st.prevOpen.end));
+  const p = $('#lvP');
+  if (p) p.style.width = (sec - secOf(st.L.start)) / (secOf(st.L.end) - secOf(st.L.start)) * 100 + '%';
+}
+// Fehltipps zurücknehmen: befores = { [key]: eintragVorherOderNull }
+let undoT = 0, undoFn = null;
+function offerUndo(msg, mk, befores) {
+  $('#undoMsg').textContent = msg; $('#undo').hidden = false;
+  undoFn = () => {
+    const w = editWeek(mk);
+    for (const [key, before] of Object.entries(befores)) {
+      if (before) w.e[key] = before; else delete w.e[key];
+      saveWeek(mk, 'e', key);
+    }
+    render(); liveSig = ''; tickLive();
+  };
+  clearTimeout(undoT); undoT = setTimeout(() => { $('#undo').hidden = true; undoFn = null; }, 1e4);
+}
+$('#undoBtn').onclick = () => { clearTimeout(undoT); $('#undo').hidden = true; undoFn?.(); undoFn = null; toast('Rückgängig gemacht'); };
+function record(L, mon, patch, msg) {
+  const mk = iso(mon), w = editWeek(mk), old = w.e[L.key];
+  const before = w.e[L.key] ? structuredClone(w.e[L.key]) : null;
+  w.e[L.key] = { s: 'ok', end: 0, late: 0, n: '', ...(old?.s === 'ok' ? old : {}), c: L.c, t: L.te, ...patch };
+  if ('end' in patch) delete w.e[L.key].pend;
+  if ('mbs' in patch && patch.mbs === undefined) delete w.e[L.key].mbs;
+  let nb = {};
+  if (patch.end !== undefined && w.e[L.key].s === 'ok') Object.assign(w.e[L.key], nb = noBreak(L, mon, w.e[L.key]));
+  saveWeek(mk, 'e', L.key); render(); liveSig = ''; tickLive(); offerUndo(nb.mb === 0 ? msg + ', Keine Pause: +5:00 min' : msg, mk, { [L.key]: before });
+}
+function allOnTime() {
+  const n = now(), mon = mondayOf(n), mk = iso(mon), ds = iso(n), w = editWeek(mk);
+  const secNow = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds();
+  const targets = lessonsOf(mon).filter(l => l.date === ds && toMin(l.end) * 60 <= secNow && !['cancelled', 'skipped'].includes(w.e[l.key]?.s) && (!w.e[l.key] || w.e[l.key].pend));
+  if (!targets.length) return;
+  const befores = {};
+  for (const l of targets) befores[l.key] = w.e[l.key] ? structuredClone(w.e[l.key]) : null;
+  for (const l of targets) {
+    const old = w.e[l.key];
+    w.e[l.key] = { s: 'ok', end: 0, late: 0, n: '', ...(old?.s === 'ok' ? old : {}), c: l.c, t: l.te, end: 0, ...breakStop(old, secOf(l.end)) };
+    delete w.e[l.key].pend;
+    if (w.e[l.key].mbs === undefined) delete w.e[l.key].mbs;
+    Object.assign(w.e[l.key], noBreak(l, mon, w.e[l.key]));
+    saveWeek(mk, 'e', l.key);
+  }
+  render(); liveSig = ''; tickLive();
+  offerUndo(`${targets.length} Stunden pünktlich eingetragen`, mk, befores);
+}
+$('#live').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const act = b.dataset.act;
+  if (act === 'clock') {
+    const n = now();
+    $('#cDate').value = iso(n); $('#cTime').value = `${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+    return $('#cdlg').showModal();
+  }
+  if (act === 'openfirst') { goToday(); return openLesson(b.dataset.key); }
+  if (act === 'cancel') { const st = liveState(), L = st.k === 'break' ? st.next : st.L; if (!L) return; return record(L, st.mon, { s: 'cancelled', end: 0 }, `${L.c} fällt aus`); }
+  if (act === 'allontime') return allOnTime();
+  const st = liveState(); if (!st.L) return;
+  if (act === 'mbstart') {
+    try { audioCtx ||= new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume?.(); } catch {}
+    return record(st.L, st.mon, { mbs: Math.floor(st.sec), ...(!st.e && { pend: true }) }, '5-Minuten-Pause läuft');
+  }
+  if (act === 'mbcancel') return record(st.L, st.mon, { mbs: undefined }, 'Pause zurückgesetzt');
+  if (act === 'mbnone') return record(st.L, st.mon, { mb: 0, mbs: undefined, ...(!st.e && { pend: true }) }, `Keine Pause: ${sgn(MB_LEN)} min`);
+  if (act === 'mbstop') { const mb = Math.max(0, Math.floor(st.sec) - st.e.mbs) / 60; return record(st.L, st.mon, { mb, mbs: undefined }, `Pause ${mmss(mb)}: ${sgn(MB_LEN - mb)} min`); }
+  if (act === 'prevend') { const L = st.prevOpen; if (!L) return; const end = Math.trunc(st.sec - secOf(L.end)) / 60; return record(L, st.mon, { end, ...breakStop(state.weeks[iso(st.mon)]?.e?.[L.key], st.sec) }, `${L.c}: ${sgn(end)} min eingetragen`); }
+  if (act === 'start' || act === 'inontime') {
+    const late = act === 'start' ? Math.floor(st.sec - secOf(st.L.start)) / 60 : 0;
+    const name = teacherName(st.L.te) || st.L.te;
+    if (!ME()) return record(st.L, st.mon, { late }, `${st.L.c}: ${mmss(late)} min später angefangen`);
+    record(st.L, st.mon, { late, in: true, ...(!st.e && { pend: true }) }, late ? `${name}: ${mmss(late)} min zu spät` : `${name} war pünktlich`);
+  }
+  else {
+    const end = act === 'ontime' ? 0 : Math.trunc(st.sec - secOf(st.L.end)) / 60;
+    record(st.L, st.mon, { end, ...breakStop(st.e, st.sec) }, `${st.L.c}: ${sgn(end)} min eingetragen`);
+  }
+});
+$('#cf').addEventListener('submit', e => {
+  e.preventDefault();
+  const [y, m, d] = $('#cDate').value.split('-').map(Number), [hh, mm, ss = 0] = $('#cTime').value.split(':').map(Number);
+  manualOffset = (manualOffset ?? 0) + (new Date(y, m - 1, d, hh, mm, ss) - now()); // Differenz zur angezeigten Berlin-Zeit
+  anchor = null; clockSrc = 'manual'; lsSet('pk-offset', manualOffset);
+  $('#cdlg').close(); goToday(); toast('Uhr gestellt');
+});
+$('#cReset').addEventListener('click', () => {
+  manualOffset = lastOff = null; anchor = null; clockSrc = 'device'; lsSet('pk-offset', null); lsSet('pk-lastoff', null);
+  $('#cdlg').close(); goToday();
+});
+
+// ---------- Eintrag zu einer Stunde ----------
+let cur = null;
+const END_MAX = 300;
+function readTime(inp, lo, hi) {
+  const raw = inp.value.trim(), v = parseMmss(raw), ok = !raw || (v !== null && v >= lo && v <= hi);
+  inp.setCustomValidity(ok ? '' : `Schreib Minuten oder Minuten:Sekunden, zum Beispiel 5:30 (bis ${hi} Minuten).`);
+  return { ok, v: ok ? v || 0 : 0 };
+}
+function endHint() {
+  const e = readTime($('#endIn'), -END_MAX, END_MAX);
+  if (!e.ok) {
+    $('#endHint').textContent = 'Schreib es als 5 oder 5:30';
+    $('#endHint').className = 'hint over';
+  } else {
+    $('#endHint').textContent = e.v > 0 ? `${mmss(e.v)} min überzogen` : e.v < 0 ? `${mmss(e.v)} min früher Schluss` : 'pünktlich';
+    $('#endHint').className = 'hint ' + (e.v > 0 ? 'over' : e.v < 0 ? 'early' : 'zero');
+  }
+  const l = readTime($('#lateIn'), 0, END_MAX);
+  if (!l.ok) {
+    $('#lateHint').textContent = 'Schreib es als 5 oder 5:30';
+    $('#lateHint').className = 'hint over';
+  } else {
+    $('#lateHint').className = 'hint zero';
+    if (ME() && cur && l.v) {
+      const t = toMin(cur.start) * 60 + Math.round(l.v * 60);
+      $('#lateHint').textContent = `Lehrer kam um ${fromMin(Math.floor(t / 60))}:${pad(t % 60)}`;
+    } else {
+      $('#lateHint').textContent = '';
+    }
+  }
+  const b = readTime($('#mbIn'), 0, END_MAX), raw = $('#mbIn').value.trim(), run = cur && state.weeks[iso(state.mon)]?.e?.[cur.key]?.mbs;
+  $('#mbHint').textContent = !b.ok ? 'Schreib es als 5 oder 5:30' : raw ? `${sgn(MB_LEN - b.v)} min` : run != null ? `Läuft seit ${fromMin(Math.floor(run / 60))}:${pad(run % 60)}` : 'Noch nicht erfasst';
+  $('#mbHint').className = 'hint ' + (!b.ok || (raw && b.v < MB_LEN) ? 'over' : raw && b.v > MB_LEN ? 'early' : 'zero');
+}
+function setStatus2(s) { $('#s-' + s).checked = true; $('#okFields').hidden = s !== 'ok'; $('#endIn').disabled = $('#lateIn').disabled = s !== 'ok'; $('#mbIn').disabled = s !== 'ok' || $('#mbWrap').hidden; }
+function openLesson(key) {
+  const L = lessonsOf(state.mon).find(l => l.key === key);
+  if (!L) return;
+  cur = L;
+  const e = state.weeks[iso(state.mon)]?.e?.[key];
+  $('#dTitle').textContent = L.c;
+  $('#dMeta').textContent = `${teacherLabel(L.te)}${L.r ? ', Raum ' + L.r : ''}, ${DAYS[L.d]} ${fmtD(fromIso(L.date))}, ${L.start}–${L.end}`;
+  $('#mbWrap').hidden = !(ME() && hasMidBreak(L, lessonsOf(state.mon).filter(l => l.d === L.d)) || typeof e?.mb === 'number' || e?.mbs != null);
+  setStatus2(e?.s || 'ok');
+  $('#endIn').value = timeIn(e?.end ?? 0); $('#lateIn').value = timeIn(e?.late ?? 0); $('#noteIn').value = e?.n || '';
+  $('#mbIn').value = typeof e?.mb === 'number' ? timeIn(e.mb) : '';
+  $$('[data-now]').forEach(b => b.hidden = L.date !== todayIso());
+  $('#delBtn').hidden = !e;
+  $('#hwWrap').hidden = !ME(); $('#hwIn').value = '';
+  $('#lateLbl').textContent = ME() ? 'Lehrer zu spät gekommen (m:ss)' : 'Später angefangen (m:ss)';
+  $('#lateNow').textContent = ME() ? 'Lehrer ist jetzt da' : "Jetzt geht's los";
+  endHint();
+  $('#dlg').showModal();
+}
+$('#lf').addEventListener('change', e => { if (e.target.name === 's') setStatus2(e.target.value); });
+$('#endIn').addEventListener('input', endHint);
+$('#lateIn').addEventListener('input', endHint);
+$('#mbIn').addEventListener('input', endHint);
+$('#lf').addEventListener('click', e => {
+  const st = e.target.closest('[data-step]'), nw = e.target.closest('[data-now]');
+  if (st) {
+    const [f, n] = st.dataset.step.split(':'), inp = $('#' + f + 'In');
+    inp.value = timeIn(clamp((parseMmss(inp.value) || 0) + +n, f === 'end' ? -END_MAX : 0, END_MAX));
+    endHint();
+  }
+  if (nw) {
+    const n = now(), sec = n.getHours() * 3600 + n.getMinutes() * 60 + n.getSeconds();
+    if (nw.dataset.now === 'end') $('#endIn').value = timeIn(clamp((sec - secOf(cur.end)) / 60, -END_MAX, END_MAX));
+    else $('#lateIn').value = timeIn(clamp((sec - secOf(cur.start)) / 60, 0, END_MAX));
+    endHint();
+  }
+});
+$('#lf').addEventListener('submit', e => {
+  e.preventDefault();
+  if (!addHomework()) return;
+  const mk = iso(state.mon), w = editWeek(mk), s = $('#lf').s.value;
+  const old = w.e[cur.key], raw = $('#mbIn').value.trim();
+  const entry = { s, c: cur.c, t: cur.te,
+    end: s === 'ok' ? parseMmss($('#endIn').value) ?? 0 : 0,
+    late: s === 'ok' ? parseMmss($('#lateIn').value) ?? 0 : 0,
+    n: $('#noteIn').value.trim().slice(0, 120) };
+  if (s === 'ok' && !$('#mbWrap').hidden) {
+    if (raw) entry.mb = typeof old?.mb === 'number' && raw === timeIn(old.mb) ? old.mb : parseMmss(raw);
+    else if (old?.mbs != null) entry.mbs = old.mbs;
+    else Object.assign(entry, noBreak(cur, state.mon, entry));
+  }
+  w.e[cur.key] = entry;
+  saveWeek(mk, 'e', cur.key); $('#dlg').close(); render(); liveSig = ''; tickLive();
+});
+$('#delBtn').addEventListener('click', () => {
+  const mk = iso(state.mon), w = editWeek(mk);
+  const before = w.e[cur.key] ? structuredClone(w.e[cur.key]) : null;
+  delete w.e[cur.key];
+  saveWeek(mk, 'e', cur.key); $('#dlg').close(); render(); liveSig = ''; tickLive(); offerUndo('Eintrag gelöscht', mk, { [cur.key]: before });
+});
+
+// ---------- Hausaufgabe (nur ME): wird ein Termin an der nächsten Stunde desselben Kurses ----------
+const byWhen = (a, b) => (a.d + a.t < b.d + b.t ? -1 : 1);
+function nextLessonOf(L) {
+  for (let w = 0; w < 10; w++) for (const l of lessonsOf(addDays(mondayOf(fromIso(L.date)), 7 * w)))
+    if (l.c === L.c && !offReason(l.date) && (l.date > L.date || (l.date === L.date && toMin(l.start) > toMin(L.start)))) return l;
+  return null;
+}
+function addHomework() {
+  const n = $('#hwIn').value.trim(); if (!n) return true;
+  const nx = nextLessonOf(cur);
+  if (!nx) { toast('Keine nächste Stunde in den nächsten Wochen gefunden.'); return false; }
+  P().events = [...(P().events || []), { d: nx.date, t: nx.start, n: `HA ${cur.c}: ${n}`, k: nx.key }].sort(byWhen);
+  $('#hwIn').value = ''; saveProfile(); render(); liveSig = '';
+  toast(`Hausaufgabe für ${DAYS[nx.d]} ${fmtD(fromIso(nx.date))} eingetragen`);
+  return true;
+}
+$('#hwAdd').onclick = addHomework;
+
+// ---------- Raum oder Lehrer nur für diese Stunde ----------
+$('#chOpen').onclick = () => {
+  const ch = state.weeks[iso(state.mon)]?.ch?.[cur.key] || {};
+  const pl = (plansAt(cur.date)[isA(state.mon) ? 'A' : 'B'] || []).find(l => l.d + '-' + l.s === cur.key);
+  $('#chMeta').textContent = `${cur.c}, ${DAYS[cur.d]} ${fmtD(fromIso(cur.date))}, laut Plan ${teacherLabel(pl.te)}${pl.r ? ', Raum ' + pl.r : ''}`;
+  $('#chR').value = ch.r || ''; $('#chT').value = ch.te || '';
+  $('#dlg').close(); $('#chdlg').showModal();
+};
+function setChange(r, te) {
+  const mk = iso(state.mon), w = editWeek(mk), c = {};
+  if (r) c.r = r;
+  if (te) c.te = te;
+  if (r || te) w.ch[cur.key] = c; else delete w.ch[cur.key];
+  saveWeek(mk, 'ch', cur.key); $('#chdlg').close(); render(); liveSig = ''; tickLive();
+}
+$('#chf').addEventListener('submit', e => { e.preventDefault(); setChange($('#chR').value.trim(), $('#chT').value.trim()); });
+$('#chClear').onclick = () => setChange('', '');
+
+// ---------- Tag schulfrei ----------
+let curDay = null, ddEditEv = null;
+function renderDdEv() {
+  if (!ME() || !curDay) return;
+  const items = (P().events || []).map((x, i) => ({ x, i })).filter(({ x }) => x.d === curDay && !x.k);
+  $('#ddEvList').innerHTML = items.map(({ x, i }) => `<li>${x.t ? `<span class="num">${x.t}</span> ` : ''}<b>${esc(x.n)}</b><span class="sp"></span><button type="button" class="linkbtn" data-ev="${i}" data-act="edit">Ändern</button><button type="button" class="linkbtn" data-ev="${i}" data-act="del">Löschen</button></li>`).join('') || '<li class="fine">Keine Termine an diesem Tag.</li>';
+}
+function addOrSaveDdEv() {
+  const n = $('#ddEvN').value.trim();
+  if (!n) return;
+  const t = $('#ddEvT').value;
+  if (ddEditEv) {
+    ddEditEv.t = t;
+    ddEditEv.n = n;
+    ddEditEv = null;
+    $('#ddEvAdd').textContent = 'Hinzufügen';
+  } else {
+    P().events = [...(P().events || []), { d: curDay, t, n }];
+  }
+  P().events.sort(byWhen);
+  $('#ddEvT').value = '';
+  $('#ddEvN').value = '';
+  saveProfile();
+  renderDdEv();
+  render();
+  liveSig = '';
+}
+function openDay(ds) {
+  curDay = ds;
+  const b = builtinOff(ds), c = customOff(ds), d = fromIso(ds);
+  $('#ddTitle').textContent = `${DAYS[(d.getDay() + 6) % 7]} ${fmtD(d)}${d.getFullYear()}`;
+  $('#ddInfo').textContent = b ? `${b}: hier ist sowieso keine Schule.` : c ? `Schulfrei: ${c}` : 'Ganzer Tag fällt aus? Dann zählt hier keine Stunde mit.';
+  $('#ddEdit').hidden = $('#ddSave').hidden = !!b;
+  $('#ddClear').hidden = !c || !!b;
+  $('#ddReason').value = c || '';
+  $('#ddEv').hidden = !ME() || !!b;
+  ddEditEv = null;
+  $('#ddEvT').value = '';
+  $('#ddEvN').value = '';
+  $('#ddEvAdd').textContent = 'Hinzufügen';
+  renderDdEv();
+  $('#ddlg').showModal();
+}
+function setDayOff(reason) {
+  const mk = iso(mondayOf(fromIso(curDay))), w = editWeek(mk);
+  if (reason) w.off[curDay] = reason; else delete w.off[curDay];
+  saveWeek(mk, 'off', curDay); $('#ddlg').close(); render(); liveSig = ''; tickLive();
+}
+$('#df').addEventListener('submit', e => { e.preventDefault(); setDayOff($('#ddReason').value.trim().slice(0, 40) || 'Schulfrei'); });
+$('#ddClear').addEventListener('click', () => setDayOff(null));
+$$('[data-close]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
+$('#ddEvAdd').onclick = addOrSaveDdEv;
+$('#ddEvN').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    addOrSaveDdEv();
+  }
+});
+$('#ddEvT').addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    $('#ddEvN').focus();
+  }
+});
+$('#ddEvList').addEventListener('click', e => {
+  const b = e.target.closest('[data-ev]'); if (!b) return;
+  const idx = +b.dataset.ev;
+  if (b.dataset.act === 'edit' || b.textContent === 'Ändern') {
+    const ev = P().events?.[idx];
+    if (!ev) return;
+    ddEditEv = ev;
+    $('#ddEvT').value = ev.t || '';
+    $('#ddEvN').value = ev.n || '';
+    $('#ddEvAdd').textContent = 'Speichern';
+    $('#ddEvN').focus();
+  } else if (b.dataset.act === 'del' || b.textContent === 'Löschen') {
+    if (ddEditEv === P().events?.[idx]) {
+      ddEditEv = null;
+      $('#ddEvT').value = '';
+      $('#ddEvN').value = '';
+      $('#ddEvAdd').textContent = 'Hinzufügen';
+    }
+    P().events.splice(idx, 1);
+    saveProfile();
+    renderDdEv();
+    render();
+    liveSig = '';
+  }
+});
+$('#hwList').addEventListener('change', e => {
+  const cb = e.target.closest('input[data-hw]');
+  if (!cb) return;
+  const ev = P().events?.[+cb.dataset.hw];
+  if (ev) {
+    ev.done = !ev.done;
+    saveProfile();
+    render();
+    liveSig = '';
+  }
+});
+
+// ---------- Navigation ----------
+$('#grid').addEventListener('click', e => {
+  const l = e.target.closest('.lesson'), h = e.target.closest('.dayhead');
+  if (l) openLesson(l.dataset.key);
+  else if (h) openDay(h.dataset.day);
+});
+$('#daytabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { state.day = +b.dataset.d; state.navigated = true; render(); } });
+$('#prev').onclick = () => { state.mon = addDays(state.mon, -7); state.navigated = true; render(); };
+$('#next').onclick = () => { state.mon = addDays(state.mon, 7); state.navigated = true; render(); };
+function goToday() { const t = now(); state.mon = mondayOf(t); state.day = t.getDay() >= 1 && t.getDay() <= 5 ? t.getDay() - 1 : 0; state.navigated = false; if (!$('#app').hidden) render(); liveSig = ''; tickLive(); }
+$('#today').onclick = goToday;
+$('#dayOff').onclick = () => openDay(iso(addDays(state.mon, state.day)));
+matchMedia('(max-width: 760px)').addEventListener('change', () => { if (!$('#app').hidden && state.view === 'week') renderWeek(); });
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-view]'); if (b) { state.view = b.dataset.view; render(); } });
+$('#sorts').addEventListener('click', e => {
+  const b = e.target.closest('[data-sort]'); if (!b) return;
+  state.sort = b.dataset.sort;
+  $$('#sorts button').forEach(x => x.classList.toggle('active', x === b));
+  render();
+});
+$('#ranges').addEventListener('click', e => {
+  const b = e.target.closest('[data-range]'); if (!b) return;
+  state.range = b.dataset.range;
+  $$('#ranges button').forEach(x => x.classList.toggle('active', x === b));
+  render();
+});
+$('#flip').onclick = () => {
+  const mk = iso(state.mon);
+  P().flips = P().flips.includes(mk) ? P().flips.filter(x => x !== mk) : [...P().flips, mk].sort();
+  saveProfile(); render(); liveSig = ''; tickLive();
+  toast(isA(state.mon) ? 'Ab hier: A-Woche' : 'Ab hier: B-Woche');
+};
+
+// ---------- Einstellungen ----------
+$('#sLogout').onclick = async () => {
+  await flush();
+  await api('POST', '/logout').catch(() => {});
+  const left = pending.profile || pending.weeks.size;
+  forgetSession(); show();
+  if (left) toast('Nicht Hochgeladenes bleibt auf diesem Gerät und wird nach dem nächsten Anmelden nachgeholt.');
+};
+$('#sExport').onclick = () => {
+  const blob = new Blob([JSON.stringify({ app: 'pausenklau', v: 2, username: state.username, profile: state.profile, weeks: state.weeks }, null, 1)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `pausenklau-${state.username}-${todayIso()}.json`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+$('#sImport').onclick = () => $('#sImportFile').click();
+$('#sImportFile').onchange = async e => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  try {
+    const text = await file.text();
+    let d;
+    try { d = JSON.parse(text); } catch { return toast('Das ist keine gültige Pausenklau-Datei.'); }
+    if (!d || d.app !== 'pausenklau' || !d.profile || typeof d.profile !== 'object' || Array.isArray(d.profile) || !d.weeks || typeof d.weeks !== 'object' || Array.isArray(d.weeks)) {
+      return toast('Das ist keine gültige Pausenklau-Datei.');
+    }
+    const n = Object.keys(d.weeks).length;
+    if (!confirm('Stundenplan und die ' + n + ' Wochen aus der Datei überschreiben deine aktuellen Daten. Fortfahren?')) return;
+    state.profile = { ...blankProfile(), ...d.profile, v: d.profile.v || 3 };
+    state.weeks = { ...state.weeks, ...d.weeks };
+    migrateV2(state.profile, state.weeks);
+    saveGen++;
+    pending.profile = true;
+    Object.keys(d.weeks).forEach(mk => pending.weeks.set(mk, null));
+    cacheLocal();
+    flush();
+    state.holidays = [];
+    loadHolidays();
+    render();
+    liveSig = '';
+    toast('Daten importiert');
+  } finally {
+    e.target.value = '';
+  }
+};
+$('#sEdit').onclick = () => openEditor({ plans: structuredClone({ A: P().plans.A, B: P().plans.B || [] }), teachers: structuredClone(P().teachers) }, {});
+$('#sReupload').onclick = () => { ob.results = {}; ob.reupload = true; $('#onb').dataset.ready = '1'; show(); goStep(3); };
+$('#sState').onchange = () => { P().state = $('#sState').value; state.holidays = []; saveProfile(); loadHolidays().then(renderSettings); };
+$('#sAb').onchange = () => {
+  P().ab = $('#sAb').value === '1';
+  if (P().ab && !P().anchor) P().anchor = iso(mondayOf(now()));
+  saveProfile(); renderSettings();
+  if (P().ab && !P().plans.B?.length) { toast('Trag jetzt die B-Woche ein'); $('#sEdit').click(); editing.v = 'B'; renderEditor(); }
+};
+$('#sEvForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const n = $('#evN').value.trim(); if (!n) return;
+  P().events = [...(P().events || []), { d: $('#evD').value, t: $('#evT').value, n }].sort(byWhen);
+  $('#sEvForm').reset(); saveProfile(); renderSettings(); liveSig = '';
+});
+$('#sEvList').addEventListener('click', e => {
+  const b = e.target.closest('[data-ev]'); if (!b) return;
+  P().events.splice(+b.dataset.ev, 1); saveProfile(); renderSettings(); liveSig = '';
+});
+$('#sDelForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  $('#sDelErr').textContent = '';
+  try {
+    await api('DELETE', '/account', { password: $('#sDelPw').value });
+    pending.profile = false; pending.weeks.clear();
+    forgetSession(); show(); toast('Konto gelöscht');
+  } catch (err) { $('#sDelErr').textContent = err.message; }
+});
+
+// ---------- Start ----------
+setInterval(tickLive, 250);
+setInterval(() => { if (!$('#app').hidden && state.view === 'week') renderWeek(); }, 30000);
+setInterval(() => { if (pending.profile || pending.weeks.size) flush(); }, 30000);
+window.addEventListener('online', flush);
+const resync = () => syncClock().then(() => { if (!state.navigated) goToday(); else { liveSig = ''; tickLive(); } });
+setInterval(resync, 10 * 60e3);
+// Nicht während Onboarding/Editor auffrischen, sonst gehen ungespeicherte Schritte verloren
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { resync(); if (!editing && P().onboarded && !ob.reupload) refresh(); } });
+resync();
+
+function loadCache() {
+  const c = lsGet(cacheKey());
+  if (!c) return false;
+  state.profile = { ...blankProfile(), ...c.profile, v: c.profile?.v || 3 };
+  state.weeks = c.weeks || {};
+  pending.profile = !!c.pending?.profile;
+  for (const w of c.pending?.weeks || []) Array.isArray(w) ? pending.weeks.set(w[0], w[1] && new Set(w[1])) : pending.weeks.set(w, null);
+  if (migrateV2(state.profile, state.weeks)) { pending.profile = true; Object.keys(state.weeks).forEach(mk => pending.weeks.set(mk, null)); }
+  loadHolidays();
+  return true;
+}
+
+// Gespeicherten Stand sofort zeigen (auch offline), dann vom Server auffrischen
+state.username = lsGet('pk-user') || '';
+const cached = state.token && state.username && loadCache();
+if (!state.token || cached) show();
+refresh();
+// Offline-Start: der Service Worker hält die Seite selbst vor, die Daten liegen ohnehin im localStorage
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('/pausenklau/sw.js').catch(() => {});
+</script>

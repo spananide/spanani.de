@@ -1,0 +1,159 @@
+<!--@style-->
+<style>
+  .tool-bands {
+    width: 100%;
+  }
+
+  .tool-band {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px 32px;
+    align-items: center;
+    padding: clamp(28px, 5vw, 56px) max(var(--pad-x), env(safe-area-inset-right)) clamp(28px, 5vw, 56px) max(var(--pad-x), env(safe-area-inset-left));
+    text-decoration: none;
+    background: var(--band-bg);
+    color: var(--band-ink);
+  }
+
+  @media (min-width: 820px) {
+    .tool-band {
+      grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+    }
+  }
+
+  .tool-band-info {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+  }
+
+  .tool-band-name {
+    margin: 0;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(30px, 8vw, 84px);
+    font-variation-settings: "wdth" 100;
+    line-height: 0.95;
+  }
+
+  .tool-band-line {
+    margin: 0;
+    font-size: clamp(16px, 2vw, 20px);
+    line-height: 1.4;
+    max-width: 44ch;
+  }
+
+  .tool-sample {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+    font-size: 16px;
+  }
+
+  @media (min-width: 820px) {
+    .tool-sample {
+      align-items: flex-end;
+      text-align: right;
+    }
+  }
+
+  .tool-sample-big {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(24px, 3.6vw, 40px);
+    line-height: 1;
+  }
+
+  .tool-sample-embed {
+    border-left: 4px solid currentColor;
+    padding-left: 12px;
+    text-align: left;
+  }
+
+  .tool-sample-embed b {
+    display: block;
+    font-size: 18px;
+  }
+
+  .tool-sample-motd {
+    background: #000000;
+    color: #aaaaaa;
+    padding: 10px 14px;
+    font-family: ui-monospace, Consolas, monospace;
+    font-size: clamp(16px, 2.2vw, 22px);
+    line-height: 1.3;
+  }
+
+  .tools-more {
+    padding: clamp(36px, 6vw, 64px) max(var(--pad-x), env(safe-area-inset-right)) clamp(36px, 6vw, 64px) max(var(--pad-x), env(safe-area-inset-left));
+    font-size: clamp(18px, 2.6vw, 26px);
+    line-height: 1.4;
+  }
+
+  .tools-more p {
+    margin: 0;
+    max-width: 44ch;
+  }
+
+  .tools-more a {
+    color: inherit;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+</style>
+
+<!--@main-->
+<div class="bands tool-bands">
+  <a class="band tool-band" href="/tools/discord-timestamp/">
+    <div class="tool-band-info">
+      <h2 class="tool-band-name">Timestamps</h2>
+      <p class="tool-band-line">Turn a date into <code>&lt;t:…&gt;</code> codes that every reader sees in their own time zone.</p>
+    </div>
+    <div class="tool-sample" aria-hidden="true">
+      <span class="tool-sample-big">in 5 minutes</span>
+      <code>&lt;t:1798275600:R&gt;</code>
+    </div>
+  </a>
+
+  <a class="band tool-band" href="/tools/discord-permissions/">
+    <div class="tool-band-info">
+      <h2 class="tool-band-name">Permissions</h2>
+      <p class="tool-band-line">Tick what your bot needs, get the permissions number and a ready invite link.</p>
+    </div>
+    <div class="tool-sample" aria-hidden="true">
+      <span class="tool-sample-big num">2147568640</span>
+      <span>permissions integer</span>
+    </div>
+  </a>
+
+  <a class="band tool-band" href="/tools/discord-embed/">
+    <div class="tool-band-info">
+      <h2 class="tool-band-name">Embeds</h2>
+      <p class="tool-band-line">Build an embed with a live preview, copy the JSON or post straight to a webhook.</p>
+    </div>
+    <div class="tool-sample" aria-hidden="true">
+      <div class="tool-sample-embed">
+        <b>Welcome to the server</b>
+        <span>Read the rules first, then pick your roles.</span>
+      </div>
+    </div>
+  </a>
+
+  <a class="band tool-band" href="/tools/minecraft-motd/">
+    <div class="tool-band-info">
+      <h2 class="tool-band-name">Server MOTD</h2>
+      <p class="tool-band-line">Colour codes for your server list message, with a preview and a ready <code>server.properties</code> line.</p>
+    </div>
+    <div class="tool-sample" aria-hidden="true">
+      <div class="tool-sample-motd"><span style="color:#ffaa00;font-weight:700">Survival</span> <span style="color:#55ffff">online</span></div>
+    </div>
+  </a>
+</div>
+
+<section class="tools-more" aria-label="More tools">
+  <p>Also on this site: the <a href="/clock/">clock</a>, the <a href="/rust/">Rust raid calculator</a>, the <a href="/tennis/">tennis tracker</a> and <a href="/tiktok-wrapped/">TikTok Wrapped</a> (in German).</p>
+</section>

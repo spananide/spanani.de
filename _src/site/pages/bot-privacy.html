@@ -1,0 +1,84 @@
+<!--@style-->
+<style>
+  .bot-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 20px;
+    margin-bottom: 24px;
+  }
+
+  .bot-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-weight: 600;
+  }
+</style>
+
+<!--@main-->
+<nav class="bot-links" aria-label="Spanani Bot pages">
+  <a href="/">Home</a>
+  <a href="/bot/privacy/" aria-current="page">Privacy Policy</a>
+  <a href="/bot/terms/">Terms of Service</a>
+  <a href="https://discord.gg/NfVExtZZJs" target="_blank" rel="noopener">Discord</a>
+</nav>
+
+<h2>Core Principle: Data Minimization</h2>
+<p>
+  At <strong>spanani.de</strong>, we strongly believe in minimal data footprint. <strong>Spanani Bot</strong> (Discord Application ID: <code>1564009935434416168</code>) only collects and processes data strictly necessary to provide its features.
+</p>
+<p>
+  We <strong>never</strong> sell, monetize, rent, or share user data with third-party advertisers, brokers, or external analytics networks.
+</p>
+
+<h2>What Data We Process &amp; Store</h2>
+<p>Data stored in our encrypted database is directly tied to your public Discord User ID:</p>
+<ul>
+  <li><strong>Community &amp; Levels (<code>/rank</code>):</strong> Accumulated experience points (XP) and last activity timestamp to calculate level progression and rank leaderboards.</li>
+  <li><strong>Mini-Games (<code>/duel</code>):</strong> Won games, lost games, and best reaction time in milliseconds.</li>
+  <li><strong>Reminders (<code>/remind</code>):</strong> Reminder text, scheduled due timestamp, and channel ID. Once a reminder triggers and is delivered, its database record is deleted immediately.</li>
+  <li><strong>Project Inquiries &amp; Quotes (<code>/ticket</code>):</strong> Project category (website, bot, mod), title, brief description, deadline, budget bracket, project stage (<code>brief</code>, <code>quoted</code>, <code>building</code>, <code>testing</code>, <code>delivered</code>), and official quote amount.</li>
+  <li><strong>Client Reviews (<code>/review</code>):</strong> Star rating (1–5), project summary, review text, and attribution (either public Discord username or marked as anonymous per client choice).</li>
+  <li><strong>Giveaways:</strong> User entries into community giveaways, automatically purged 30 days after drawing.</li>
+  <li><strong>Server Moderation:</strong> Moderation warnings and audit logs in the restricted <code>#mod-log</code> channel, retained for up to 90 days for community security.</li>
+</ul>
+
+<h2>What We NEVER Collect</h2>
+<ul>
+  <li>We do <strong>not</strong> log or store private messages, DMs, or general channel chat history.</li>
+  <li>We do <strong>not</strong> collect IP addresses, hardware fingerprints, or location data.</li>
+  <li>We do <strong>not</strong> collect payment card numbers, bank details, or passwords.</li>
+</ul>
+
+<h2>Data Retention &amp; Automatic Cleanup</h2>
+<p>We enforce automated lifecycle management to prevent data hoarding:</p>
+<ul>
+  <li><strong>Departed Members:</strong> If you leave the Spanani Discord server, your XP, duel stats, and reminders are automatically erased after 30 days.</li>
+  <li><strong>Ticket Transcripts:</strong> When a private project ticket is closed, a plain-text transcript is generated and sent exclusively to the private <code>#mod-log</code> channel for project verification. These logs are purged automatically after 90 days.</li>
+  <li><strong>Rejected Reviews:</strong> Submissions that are not approved expire and are permanently deleted after 30 days.</li>
+</ul>
+
+<h2>Your Rights &amp; Right to Erasure (GDPR / DSGVO)</h2>
+<p>
+  Under European data protection laws (GDPR / DSGVO), you have the right to access, inspect, and permanently delete all data stored about you at any time:
+</p>
+<ul>
+  <li><strong>Instant Data Inspection:</strong> Execute <code>/privacy info</code> in any channel on our Discord server to view an exact summary of data tied to your account.</li>
+  <li><strong>One-Click Permanent Deletion:</strong> Execute <code>/privacy delete</code> in Discord. This immediately and permanently wipes your XP, duel records, reminders, open quotes, and reviews from the database.</li>
+  <li><strong>Manual Inquiries:</strong> You can request a complete data export or ask data protection questions by emailing <code>spanani@tutamail.com</code>.</li>
+</ul>
+
+<h2>Data Security &amp; Hosting Location</h2>
+<p>
+  The Bot operates on dedicated private server infrastructure within the European Union (Germany). Data is stored in a secure SQLite database with Write-Ahead Logging (WAL) and strict file-system permissions. Automated backups are stored encrypted and retained for a rolling maximum of 14 days before being permanently overwritten.
+</p>
+
+<h2>Contact Details</h2>
+<p>
+  Responsible data controller for Spanani Bot and spanani.de:
+</p>
+<ul>
+  <li><strong>Entity:</strong> Spanani (Operator of spanani.de)</li>
+  <li><strong>Direct Contact:</strong> <code>spanani@tutamail.com</code></li>
+  <li><strong>Discord Server:</strong> <code>discord.gg/NfVExtZZJs</code></li>
+</ul>

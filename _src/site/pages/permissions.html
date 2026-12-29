@@ -1,0 +1,330 @@
+<!--@style-->
+<style>
+  .perm-hero {
+    background: var(--area-violet-bg);
+    color: var(--area-violet-ink);
+    padding: clamp(24px, 4vw, 48px) max(var(--pad-x), env(safe-area-inset-right)) clamp(24px, 4vw, 48px) max(var(--pad-x), env(safe-area-inset-left));
+  }
+
+  .perm-num-label {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+    margin-bottom: 8px;
+  }
+
+  .perm-num-fit {
+    container-type: inline-size;
+    width: 100%;
+  }
+
+  .perm-big-input {
+    display: block;
+    width: 100%;
+    min-height: 60px;
+    padding: 4px 0 10px;
+    background: transparent;
+    border: 0;
+    border-bottom: 3px solid currentColor;
+    border-radius: 0;
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 0.92;
+    font-size: clamp(28px, calc(100cqw / (var(--n, 1) * 0.68 + 0.2)), 180px);
+    color: inherit;
+    outline: none;
+  }
+
+  .perm-big-input:focus {
+    border-bottom-width: 5px;
+    padding-bottom: 8px;
+  }
+
+  .perm-unknown {
+    margin: 12px 0 0;
+    font-size: 15px;
+    min-height: 1.4em;
+  }
+
+  .perm-hero .actions {
+    margin-top: 16px;
+  }
+
+  .perm-invite-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    padding: clamp(28px, 4vw, 48px) max(var(--pad-x), env(safe-area-inset-right));
+    border-bottom: 1px solid var(--line);
+  }
+
+  .perm-invite-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px 40px;
+    align-items: start;
+  }
+
+  @media (min-width: 820px) {
+    .perm-invite-grid {
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    }
+  }
+
+  .perm-invite-out {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .perm-admin-note {
+    margin: 0;
+    color: var(--danger);
+    font-size: 15px;
+  }
+
+  .perm-groups {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+    gap: clamp(28px, 4vw, 48px);
+    padding: clamp(28px, 5vw, 56px) max(var(--pad-x), env(safe-area-inset-right)) clamp(40px, 6vw, 72px) max(var(--pad-x), env(safe-area-inset-left));
+  }
+
+  .perm-group {
+    border: 0;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+
+  .perm-group legend {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(22px, 3.2vw, 32px);
+    line-height: 1.08;
+    padding: 0;
+    margin-bottom: 12px;
+  }
+
+  .perm-grid {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .perm-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 44px;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    cursor: pointer;
+  }
+
+  .perm-row:has(input:checked),
+  .perm-row.is-checked {
+    background: var(--area-lavender-bg);
+    color: var(--area-lavender-ink);
+    border-bottom-color: transparent;
+  }
+
+  .perm-row-text {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 12px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .perm-row-name {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .perm-row code {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink-soft);
+    overflow-wrap: anywhere;
+  }
+
+  .perm-row:has(input:checked) code,
+  .perm-row.is-checked code {
+    color: inherit;
+    opacity: 0.9;
+  }
+</style>
+
+<!--@main-->
+<section class="perm-hero" aria-label="Permissions integer">
+  <form onsubmit="return false">
+    <label class="perm-num-label" for="perm-num-input">Permissions number</label>
+    <div class="perm-num-fit">
+      <input id="perm-num-input" class="perm-big-input num" inputmode="numeric" autocomplete="off" spellcheck="false" data-perm-number data-fit-number data-copy-target>
+    </div>
+    <p class="perm-unknown" data-perm-unknown></p>
+    <div class="actions">
+      <button class="btn btn-field-primary" type="button" data-perm-copy-number data-copy="">Copy number</button>
+      <button class="btn btn-field-secondary" type="button" data-perm-clear>Clear all</button>
+    </div>
+  </form>
+</section>
+
+<section class="perm-invite-sec" aria-labelledby="perm-invite-h">
+  <h2 class="tool-h2" id="perm-invite-h">Invite link</h2>
+  <div class="perm-invite-grid">
+    <div class="tool-field">
+      <label class="field-label" for="perm-client-id">Application ID</label>
+      <input id="perm-client-id" class="input num" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="From the Developer Portal, General Information" data-perm-client>
+      <label class="check"><input type="checkbox" checked data-perm-commands><span>Also allow slash commands (<code>applications.commands</code>)</span></label>
+    </div>
+
+    <div class="perm-invite-out">
+      <p class="output" data-perm-invite data-copy-target></p>
+      <div class="actions">
+        <button class="btn btn-solid" type="button" data-perm-copy-invite data-copy="">Copy link</button>
+        <a class="btn btn-outline" target="_blank" rel="noopener" data-perm-open>Open invite</a>
+      </div>
+      <p class="perm-admin-note" data-perm-admin hidden><strong>Administrator grants everything</strong> and ignores every channel override. Few bots need it, and careful server owners won't add a bot that asks for it.</p>
+    </div>
+  </div>
+</section>
+
+<div class="perm-groups" data-perm-groups></div>
+
+<p class="tool-cta">Need a bot that only asks for what it uses? <a href="/services/#discord-bots">That's how I build them</a>.</p>
+
+<!--@script-->
+<script>
+(function () {
+  'use strict';
+  // Bits and names from discord-api-docs, developers/topics/permissions.mdx (checked October 2026).
+  var GROUPS = [
+    ['General server', [
+      [3, 'ADMINISTRATOR', 'Administrator'], [10, 'VIEW_CHANNEL', 'View channels'], [4, 'MANAGE_CHANNELS', 'Manage channels'],
+      [28, 'MANAGE_ROLES', 'Manage roles'], [43, 'CREATE_GUILD_EXPRESSIONS', 'Create expressions'], [30, 'MANAGE_GUILD_EXPRESSIONS', 'Manage expressions'],
+      [7, 'VIEW_AUDIT_LOG', 'View audit log'], [19, 'VIEW_GUILD_INSIGHTS', 'View server insights'],
+      [41, 'VIEW_CREATOR_MONETIZATION_ANALYTICS', 'View subscription insights'], [29, 'MANAGE_WEBHOOKS', 'Manage webhooks'], [5, 'MANAGE_GUILD', 'Manage server']
+    ]],
+    ['Members', [
+      [0, 'CREATE_INSTANT_INVITE', 'Create invite'], [26, 'CHANGE_NICKNAME', 'Change nickname'], [27, 'MANAGE_NICKNAMES', 'Manage nicknames'],
+      [1, 'KICK_MEMBERS', 'Kick members'], [2, 'BAN_MEMBERS', 'Ban members'], [40, 'MODERATE_MEMBERS', 'Timeout members']
+    ]],
+    ['Text', [
+      [11, 'SEND_MESSAGES', 'Send messages and create posts'], [38, 'SEND_MESSAGES_IN_THREADS', 'Send messages in threads'],
+      [35, 'CREATE_PUBLIC_THREADS', 'Create public threads'], [36, 'CREATE_PRIVATE_THREADS', 'Create private threads'],
+      [14, 'EMBED_LINKS', 'Embed links'], [15, 'ATTACH_FILES', 'Attach files'], [6, 'ADD_REACTIONS', 'Add reactions'],
+      [18, 'USE_EXTERNAL_EMOJIS', 'Use external emoji'], [37, 'USE_EXTERNAL_STICKERS', 'Use external stickers'],
+      [17, 'MENTION_EVERYONE', 'Mention @everyone, @here and all roles'], [13, 'MANAGE_MESSAGES', 'Manage messages'],
+      [51, 'PIN_MESSAGES', 'Pin messages'], [52, 'BYPASS_SLOWMODE', 'Bypass slowmode'], [34, 'MANAGE_THREADS', 'Manage threads and posts'],
+      [16, 'READ_MESSAGE_HISTORY', 'Read message history'], [12, 'SEND_TTS_MESSAGES', 'Send text-to-speech messages'],
+      [46, 'SEND_VOICE_MESSAGES', 'Send voice messages'], [49, 'SEND_POLLS', 'Create polls']
+    ]],
+    ['Apps', [
+      [31, 'USE_APPLICATION_COMMANDS', 'Use application commands'], [50, 'USE_EXTERNAL_APPS', 'Use external apps'], [39, 'USE_EMBEDDED_ACTIVITIES', 'Use activities']
+    ]],
+    ['Voice and stage', [
+      [20, 'CONNECT', 'Connect'], [21, 'SPEAK', 'Speak'], [9, 'STREAM', 'Video'], [42, 'USE_SOUNDBOARD', 'Use soundboard'],
+      [45, 'USE_EXTERNAL_SOUNDS', 'Use external sounds'], [25, 'USE_VAD', 'Use voice activity'], [8, 'PRIORITY_SPEAKER', 'Priority speaker'],
+      [22, 'MUTE_MEMBERS', 'Mute members'], [23, 'DEAFEN_MEMBERS', 'Deafen members'], [24, 'MOVE_MEMBERS', 'Move members'],
+      [48, 'SET_VOICE_CHANNEL_STATUS', 'Set voice channel status'], [32, 'REQUEST_TO_SPEAK', 'Request to speak']
+    ]],
+    ['Events', [
+      [44, 'CREATE_EVENTS', 'Create events'], [33, 'MANAGE_EVENTS', 'Manage events']
+    ]]
+  ];
+
+  var number = document.querySelector('[data-perm-number]');
+  var unknown = document.querySelector('[data-perm-unknown]');
+  var client = document.querySelector('[data-perm-client]');
+  var commands = document.querySelector('[data-perm-commands]');
+  var invite = document.querySelector('[data-perm-invite]');
+  var copyInvite = document.querySelector('[data-perm-copy-invite]');
+  var openInvite = document.querySelector('[data-perm-open]');
+  var copyNumber = document.querySelector('[data-perm-copy-number]');
+  var admin = document.querySelector('[data-perm-admin]');
+  var wrap = document.querySelector('[data-perm-groups]');
+
+  var boxes = [];
+  var KNOWN = BigInt(0);
+  GROUPS.forEach(function (g) {
+    var set = document.createElement('fieldset');
+    set.className = 'perm-group';
+    set.innerHTML = '<legend></legend><div class="perm-grid"></div>';
+    set.querySelector('legend').textContent = g[0];
+    var grid = set.querySelector('.perm-grid');
+    g[1].forEach(function (p) {
+      var label = document.createElement('label');
+      label.className = 'perm-row';
+      label.innerHTML = '<input type="checkbox"><span class="perm-row-text"><span class="perm-row-name"></span><code></code></span>';
+      label.querySelector('.perm-row-name').textContent = p[2];
+      label.querySelector('code').textContent = p[1];
+      var box = label.querySelector('input');
+      box.bit = BigInt(1) << BigInt(p[0]);
+      KNOWN |= box.bit;
+      boxes.push(box);
+      grid.appendChild(label);
+    });
+    wrap.appendChild(set);
+  });
+
+  function fromBoxes() {
+    return boxes.reduce(function (v, b) { return b.checked ? v | b.bit : v; }, BigInt(0));
+  }
+
+  function syncCheckedRows() {
+    boxes.forEach(function (b) {
+      if (b.parentNode) b.parentNode.classList.toggle('is-checked', b.checked);
+    });
+  }
+
+  function update(value, fromNumber) {
+    if (fromNumber) boxes.forEach(function (b) { b.checked = (value & b.bit) !== BigInt(0); });
+    else {
+      number.value = value.toString();
+      number.dispatchEvent(new Event('fitnumber'));
+    }
+    syncCheckedRows();
+    var extra = value & ~KNOWN;
+    unknown.textContent = extra ? 'Contains bits this calculator doesn\'t know yet (' + extra.toString() + '). They stay in the number until you tick a box.' : '';
+    admin.hidden = !(value & (BigInt(1) << BigInt(3)));
+    copyNumber.setAttribute('data-copy', value.toString());
+
+    var id = client.value.trim();
+    var ok = /^\d{17,20}$/.test(id);
+    if (ok) {
+      var url = 'https://discord.com/oauth2/authorize?client_id=' + id + '&permissions=' + value + '&scope=bot' + (commands.checked ? '+applications.commands' : '');
+      invite.textContent = url;
+      copyInvite.setAttribute('data-copy', url);
+      copyInvite.setAttribute('data-copy-message', 'Copied the invite link');
+      openInvite.href = url;
+    } else {
+      invite.textContent = id ? 'An application ID is a number with 17 to 20 digits.' : 'Enter your application ID to build the link.';
+    }
+    copyInvite.disabled = !ok;
+    openInvite.hidden = !ok;
+  }
+
+  function typed() {
+    var digits = number.value.replace(/\D/g, '').slice(0, 24);
+    return digits ? BigInt(digits) : BigInt(0);
+  }
+  number.addEventListener('input', function () { update(typed(), true); });
+  wrap.addEventListener('change', function () { update(fromBoxes() | (typed() & ~KNOWN)); });
+  client.addEventListener('input', function () { update(typed(), true); });
+  commands.addEventListener('change', function () { update(typed(), true); });
+  document.querySelector('[data-perm-clear]').addEventListener('click', function () {
+    boxes.forEach(function (b) { b.checked = false; });
+    update(BigInt(0));
+  });
+
+  // A sensible starting point for a typical bot: view, send, embed, read history, slash commands.
+  [10, 11, 14, 16, 31].forEach(function (bit) {
+    boxes.forEach(function (b) { if (b.bit === BigInt(1) << BigInt(bit)) b.checked = true; });
+  });
+  update(fromBoxes());
+})();
+</script>

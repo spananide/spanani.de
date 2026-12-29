@@ -2,3 +2,7 @@
 .wrangler/
 node_modules/
 .claude/stand-tray.exe
+_src/dist/
+_src/dist-preview/
+__pycache__/
+*.blend1

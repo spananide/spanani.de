@@ -1,0 +1,1728 @@
+<!--@style-->
+<style>
+  .rust-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(32px, 5vw, 56px);
+    padding: clamp(28px, 5vw, 56px) max(var(--pad-x), env(safe-area-inset-right)) clamp(40px, 6vw, 72px) max(var(--pad-x), env(safe-area-inset-left));
+    align-items: start;
+  }
+
+  @media (min-width: 980px) {
+    .rust-layout {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    }
+
+    .rust-right {
+      position: sticky;
+      top: 16px;
+    }
+  }
+
+  .rust-left,
+  .rust-right {
+    display: flex;
+    flex-direction: column;
+    gap: clamp(32px, 5vw, 52px);
+    min-width: 0;
+  }
+
+  .rust-sec-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+
+  .rust-sec-head .tool-h2 {
+    margin-bottom: 0;
+  }
+
+  .hint {
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  .linkbtn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 15px;
+    font-weight: 600;
+    min-height: 44px;
+    padding: 4px 0;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+    cursor: pointer;
+  }
+
+  /* Category tabs */
+  .tabs {
+    display: flex;
+    gap: 20px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tab {
+    appearance: none;
+    flex: 0 0 auto;
+    min-height: 44px;
+    padding: 8px 0;
+    border: 0;
+    border-bottom: 4px solid transparent;
+    background: transparent;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(20px, 2.8vw, 24px);
+    color: var(--ink-soft);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .tab.on {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+  }
+
+  .tab .cnt {
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    margin-left: 6px;
+    color: var(--ink-soft);
+  }
+
+  /* Targets as full-width rows */
+  .tlist {
+    display: flex;
+    flex-direction: column;
+    margin-top: 8px;
+  }
+
+  .tcard {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 10px;
+    border-bottom: 1px solid var(--line);
+    min-width: 0;
+  }
+
+  .tcard.on {
+    background: var(--area-lavender-bg);
+    color: var(--area-lavender-ink);
+    border-bottom-color: transparent;
+  }
+
+  .ticon {
+    width: 56px;
+    height: 56px;
+    flex: 0 0 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .ticon img {
+    width: 52px;
+    height: 52px;
+    object-fit: contain;
+  }
+
+  .tinfo {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .tname {
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.25;
+  }
+
+  .tmeta {
+    font-size: 14px;
+    color: var(--ink-soft);
+    display: flex;
+    gap: 8px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+
+  .tcard.on .tmeta {
+    color: inherit;
+    opacity: 0.9;
+  }
+
+  .approx-mark {
+    font-size: 14px;
+    color: var(--warn);
+    font-weight: 600;
+  }
+
+  .tcard.on .approx-mark {
+    color: inherit;
+  }
+
+  .qty {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    gap: 2px;
+  }
+
+  .qbtn {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .qin {
+    width: 48px;
+    height: 44px;
+    border: 0;
+    border-bottom: 2px solid currentColor;
+    border-radius: 0;
+    background: transparent;
+    text-align: center;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 24px;
+    color: inherit;
+    outline: none;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+
+  .qin::-webkit-inner-spin-button,
+  .qin::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+
+  .tnote {
+    font-size: 14px;
+    color: var(--ink-soft);
+    margin: 12px 0 0;
+  }
+
+  /* Arsenal */
+  .presets {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 14px;
+    margin-bottom: 24px;
+  }
+
+  .agroup + .agroup {
+    margin-top: 24px;
+  }
+
+  .agroup-h {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+
+  .agroup-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  .agrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+    gap: 6px;
+  }
+
+  @media (max-width: 420px) {
+    .agrid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .acard {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 112px;
+    padding: 14px 8px;
+    border: 0;
+    border-radius: 0;
+    background: var(--tint);
+    color: var(--ink-soft);
+    text-align: center;
+    cursor: pointer;
+  }
+
+  .acard.on {
+    background: var(--area-lavender-bg);
+    color: var(--area-lavender-ink);
+  }
+
+  .acard img {
+    width: 40px;
+    height: 40px;
+    object-fit: contain;
+    opacity: 0.35;
+    filter: grayscale(1);
+  }
+
+  .acard.on img {
+    opacity: 1;
+    filter: none;
+  }
+
+  .aname {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    text-decoration: line-through;
+  }
+
+  .acard.on .aname {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .acost {
+    font-size: 14px;
+    color: var(--sulfur);
+  }
+
+  .acost.free {
+    color: inherit;
+  }
+
+  .acard.on .acost {
+    color: inherit;
+    font-weight: 600;
+  }
+
+  .acard .approx-mark {
+    position: absolute;
+    top: 6px;
+    right: 8px;
+  }
+
+  .glyph {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border: 2px solid currentColor;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 14px;
+  }
+
+  .crow .glyph {
+    width: 36px;
+    height: 36px;
+  }
+
+  .bhead .glyph {
+    width: 32px;
+    height: 32px;
+  }
+
+  .mcard .glyph {
+    width: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+
+  /* Planner options */
+  .opts {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+  }
+
+  .opt {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .opt-label {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink-soft);
+  }
+
+  /* Info details */
+  .info summary {
+    cursor: pointer;
+    font-family: var(--font-display);
+    font-size: clamp(20px, 3vw, 26px);
+    font-weight: 700;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    min-height: 44px;
+    border-top: 1px solid var(--line);
+    padding-top: 16px;
+  }
+
+  .info summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .info[open] summary {
+    margin-bottom: 14px;
+  }
+
+  .info p,
+  .info li {
+    font-size: 15px;
+    color: var(--ink-soft);
+    line-height: 1.6;
+  }
+
+  .info ul {
+    padding-left: 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .info p + p,
+  .info p + ul,
+  .info ul + p {
+    margin-top: 10px;
+  }
+
+  .info b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  /* Right column: giant violet sulfur result */
+  .rust-hero {
+    background: var(--area-violet-bg);
+    color: var(--area-violet-ink);
+    padding: clamp(20px, 3vw, 32px);
+    container-type: inline-size;
+  }
+
+  .rust-sulfur-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px 16px;
+  }
+
+  .rust-sulfur {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-weight: 800;
+    line-height: 0.88;
+    font-size: min(calc(100cqw / (var(--n, 1) * 0.68 + 0.2)), 220px);
+  }
+
+  .rust-sulfur-lbl {
+    font-size: clamp(18px, 2.5vw, 24px);
+    font-weight: 600;
+  }
+
+  .rust-summary-line {
+    margin: 16px 0 0;
+    font-size: clamp(16px, 2vw, 20px);
+    line-height: 1.4;
+  }
+
+  /* Craft rows */
+  .craft {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .crow {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .crow .cq {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 32px;
+    line-height: 1;
+    min-width: 2.3ch;
+    flex: 0 0 auto;
+  }
+
+  .crow img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+    flex: 0 0 36px;
+  }
+
+  .crow .cn {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .crow .cn b {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .crow .cn span {
+    display: block;
+    font-size: 14px;
+    color: var(--ink-soft);
+  }
+
+  .crow .cs {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sulfur);
+    text-align: right;
+    flex: 0 0 auto;
+  }
+
+  @media (max-width: 440px) {
+    .crow .cs {
+      display: none;
+    }
+  }
+
+  .empty {
+    padding: 16px 0;
+    color: var(--ink-soft);
+    font-size: 15px;
+  }
+
+  .empty.bad {
+    color: var(--bad);
+  }
+
+  /* Raw materials */
+  .mgrid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px 24px;
+  }
+
+  @media (max-width: 399px) {
+    .mgrid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  .mcard {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    min-width: 0;
+  }
+
+  .mcard.zero {
+    opacity: 0.35;
+  }
+
+  .mcard img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    flex: 0 0 28px;
+  }
+
+  .mcard span {
+    flex: 1;
+    min-width: 0;
+    font-size: 14px;
+  }
+
+  .mcard b {
+    font-size: 16px;
+    font-weight: 700;
+  }
+
+  .subhead {
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--ink-soft);
+    margin: 20px 0 8px;
+  }
+
+  .inter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px 20px;
+  }
+
+  .inter-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 15px;
+  }
+
+  .inter-item img {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+  }
+
+  .nodes {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 16px;
+    margin-top: 20px;
+    padding: 16px;
+    background: var(--tint);
+  }
+
+  .nodes .l {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .nodes img {
+    width: 32px;
+    height: 32px;
+    flex: 0 0 32px;
+  }
+
+  .nodes-title {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .nodes b {
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 800;
+    line-height: 1;
+  }
+
+  /* Per target */
+  .brk {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .bitem {
+    border-bottom: 1px solid var(--line);
+  }
+
+  .bhead {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 52px;
+    padding: 10px 0;
+    border: 0;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .bhead img {
+    width: 32px;
+    height: 32px;
+    object-fit: contain;
+    flex: 0 0 32px;
+  }
+
+  .bname {
+    flex: 1;
+    min-width: 0;
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .bname small {
+    display: block;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--ink-soft);
+  }
+
+  .bsul {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sulfur);
+    white-space: nowrap;
+  }
+
+  .chev {
+    width: 16px;
+    height: 16px;
+    flex: 0 0 16px;
+    color: var(--ink-soft);
+  }
+
+  .bitem.open .chev {
+    transform: rotate(180deg);
+  }
+
+  .bbody {
+    display: none;
+    padding: 4px 0 18px;
+  }
+
+  .bitem.open .bbody {
+    display: block;
+  }
+
+  .mselect {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .mselect select {
+    flex: 1;
+    min-height: 44px;
+    font-size: 16px;
+    padding: 6px 0;
+  }
+
+  table.alt {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+  }
+
+  table.alt th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--ink-soft);
+    padding: 6px;
+    border-bottom: 2px solid var(--line);
+  }
+
+  table.alt td {
+    padding: 8px 6px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  table.alt td.r,
+  table.alt th.r {
+    text-align: right;
+  }
+
+  table.alt tr.best td {
+    color: var(--accent);
+    font-weight: 700;
+  }
+
+  table.alt tr.off td {
+    color: var(--ink-faint);
+  }
+
+  /* Preferences sheet */
+  .sov {
+    position: fixed;
+    inset: 0;
+    z-index: 800;
+    background: light-dark(rgba(43, 15, 82, 0.45), rgba(10, 4, 20, 0.72));
+    opacity: 0;
+    visibility: hidden;
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .sov.open {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .sdr {
+    width: 380px;
+    max-width: 100vw;
+    height: 100%;
+    background: var(--area-violet-bg);
+    color: var(--area-violet-ink);
+    border: 0;
+    border-radius: 0;
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+    transform: translateX(100%);
+  }
+
+  .sov.open .sdr {
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .sov {
+      transition: opacity 200ms ease, visibility 200ms ease;
+    }
+
+    .sdr {
+      transition: transform 240ms cubic-bezier(0.2, 1, 0.3, 1);
+    }
+  }
+
+  .shead {
+    padding: 20px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 2px solid currentColor;
+  }
+
+  .shead-title {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 24px;
+  }
+
+  .iconbtn {
+    width: 44px;
+    height: 44px;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+  }
+
+  .iconbtn svg {
+    width: 22px;
+    height: 22px;
+  }
+
+  .sbody {
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 28px;
+    flex: 1;
+  }
+
+  .sg {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .sgl {
+    font-size: 16px;
+    font-weight: 600;
+  }
+
+  .sdr .hint {
+    color: inherit;
+    opacity: 0.9;
+  }
+
+  .sftr {
+    padding: 20px 24px;
+    display: flex;
+  }
+
+  .sres {
+    width: 100%;
+    min-height: 44px;
+    border: 2px solid currentColor;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    padding: 10px 16px;
+    cursor: pointer;
+  }
+
+  /* Mobile bottom bar */
+  .rust-mob-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 700;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 60px;
+    padding: 12px max(var(--pad-x), env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(var(--pad-x), env(safe-area-inset-left));
+    background: var(--area-deep-bg);
+    color: var(--area-deep-ink);
+    text-decoration: none;
+  }
+
+  .rust-mob-total {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  .rust-mob-num {
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: 28px;
+    line-height: 1;
+  }
+
+  .rust-mob-lbl {
+    font-size: 15px;
+    font-weight: 600;
+  }
+
+  .rust-mob-go {
+    font-size: 15px;
+    font-weight: 700;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  @media (min-width: 980px) {
+    .rust-mob-bar {
+      display: none !important;
+    }
+  }
+
+  .rust-mob-bar.is-over-footer {
+    display: none !important;
+  }
+
+  @media (max-width: 979px) {
+    .tool-rust .legal-footer-sec {
+      padding-bottom: max(88px, calc(76px + env(safe-area-inset-bottom)));
+    }
+
+    body.has-mob-bar .toast {
+      bottom: max(76px, calc(72px + env(safe-area-inset-bottom)));
+    }
+  }
+</style>
+
+<!--@head-->
+<div class="rust-head-actions tool-head-actions">
+  <button class="tool-link-btn" type="button" id="shareBtn" title="Copy a link to this raid">Share link</button>
+  <button class="tool-link-btn" type="button" id="setBtn" title="Preferences">Preferences</button>
+</div>
+
+<!--@main-->
+<div class="rust-layout">
+  <div class="rust-left">
+    <section aria-labelledby="h-raid">
+      <div class="rust-sec-head">
+        <h2 class="tool-h2" id="h-raid">What are you raiding?</h2>
+        <button class="linkbtn" type="button" id="clearBtn">Clear all</button>
+      </div>
+      <div class="tabs" id="catTabs" role="tablist" aria-label="Target categories"></div>
+      <div class="tlist" id="targetList"></div>
+      <p class="tnote" id="catNote"></p>
+    </section>
+
+    <section aria-labelledby="h-use">
+      <div class="rust-sec-head">
+        <h2 class="tool-h2" id="h-use">What can you use?</h2>
+        <span class="hint">Tap to allow or block</span>
+      </div>
+      <div id="arsenal"></div>
+    </section>
+
+    <section aria-labelledby="h-plan">
+      <div class="rust-sec-head">
+        <h2 class="tool-h2" id="h-plan">How should it plan?</h2>
+      </div>
+      <div class="opts">
+        <div class="opt">
+          <span class="opt-label">Optimize for</span>
+          <div class="seg" id="optGoal">
+            <button type="button" data-v="sulfur">Least sulfur</button>
+            <button type="button" data-v="count">Fewest items</button>
+          </div>
+        </div>
+        <div class="opt">
+          <span class="opt-label">Mix explosives on one target</span>
+          <div class="seg" id="optMix">
+            <button type="button" data-v="1">Allow mixing</button>
+            <button type="button" data-v="0">One type only</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <details class="info">
+      <summary><span>How raiding in Rust works</span><span aria-hidden="true">+</span></summary>
+      <p>Every building block, door and deployable has a fixed amount of <b>health</b>, and every explosive does a fixed amount of damage to it. How much depends on <b>what the target is made of</b>: a rocket does the same damage to a stone, sheet metal or armored wall, but those walls have 500, 1,000 and 2,000 HP. Doors take damage differently from walls, which is why an armored door (1,000 HP) only needs 2 C4.</p>
+      <p>The numbers this calculator uses for C4, rockets, satchels, explosive 5.56 and beancans are the vanilla raid values (the same counts RustLabs lists). Everything marked <b>≈</b> (eco, fire, melee, siege, HV/F1/40mm and deployables) is an estimate: no reliable published table exists for those. Check them on your server before you farm for them.</p>
+      <ul>
+        <li><b>Hard side vs. soft side.</b> Explosives do the same damage from either side. Melee tools only do real damage to the soft side (the inside face, with the support beams), so pick the "soft side" walls if you can reach the inside, e.g. through a window, a peek-down or from a neighbouring base.</li>
+        <li><b>Eco raiding</b> means getting in without sulfur, or with very little. Wooden doors and wood walls burn: 2 molotovs or 1 incendiary rocket open a wooden door, and fire arrows work too. A full hatchet, salvaged axe or a couple of wooden spears will chop through a wooden door. Beancans are the cheapest real explosive. Hit <b>Eco raid</b> above the tools to switch to these.</li>
+        <li><b>Melee counts</b> are in full-durability tools: "2 × Pickaxe" means you'll wear out about two pickaxes. Bring spares or repair at a workbench. It's slow and loud, so it works best on offline or abandoned bases.</li>
+        <li><b>Fire</b> only hurts wooden things, does nothing in rain, and stops when the owner puts it out or repairs. Fire counts are the most optimistic numbers here.</li>
+        <li><b>Siege weapons</b> (Primitive update): the battering ram takes about 10 hits on a stone wall and needs high-quality metal to repair between hits. Catapult propane bombs can also be placed by hand and lit with a torch, but they do less damage that way.</li>
+        <li><b>HV rockets and F1 grenades</b> are meant for players and turrets. They're listed so you can compare, but they're almost never worth it against buildings.</li>
+        <li><b>Explosive 5.56 is only cheap if every bullet lands.</b> Missed shots cost sulfur. In practice, budget 10-20% extra (there's an accuracy setting).</li>
+        <li><b>Satchels can dud.</b> They sometimes fail to go off and have to be picked up and relit. The count here assumes they all go off.</li>
+        <li><b>Floors, foundations, doorways and window frames</b> have the same HP as a wall of the same tier, so they cost the same to break.</li>
+        <li><b>Mixing:</b> when the cheapest single explosive overshoots a target's HP, finishing it with something smaller (for example, 3 C4 plus explosive ammo on a sheet metal wall) can save sulfur. The planner tries every two-explosive combination for each target (melee and siege are never mixed). Mixed counts can be off by a round or two, so bring a few spare.</li>
+        <li><b>Gunpowder:</b> 20 sulfur + 30 charcoal makes 10 gunpowder. 1 wood burns into about 1 charcoal.</li>
+      </ul>
+    </details>
+  </div>
+
+  <div class="rust-right" id="rust-result">
+    <section class="rust-hero" aria-label="Raid total">
+      <div class="rust-sulfur-wrap">
+        <span class="num rust-sulfur" id="totSulfur" data-fit-number>0</span>
+        <span class="rust-sulfur-lbl">sulfur</span>
+      </div>
+      <p class="rust-summary-line">
+        <span class="num" id="totGp">0</span> gunpowder,
+        <span class="num" id="totItems">0</span> items for
+        <span class="num" id="totTargets">0</span> targets with
+        <span class="num" id="totHp">0</span> HP
+      </p>
+    </section>
+
+    <section aria-labelledby="h-craft">
+      <div class="rust-sec-head">
+        <h2 class="tool-h2" id="h-craft">What to craft</h2>
+        <span class="hint" id="craftHint"></span>
+      </div>
+      <div class="craft" id="craftList"></div>
+    </section>
+
+    <section aria-labelledby="h-raw">
+      <div class="rust-sec-head">
+        <h2 class="tool-h2" id="h-raw">Raw materials</h2>
+      </div>
+      <div class="mgrid" id="matGrid"></div>
+      <div class="subhead">Crafted along the way</div>
+      <div class="inter" id="interList"></div>
+      <div class="nodes">
+        <div class="l">
+          <img src="/rust/images/node.png" alt="">
+          <div>
+            <div class="nodes-title">Sulfur nodes to farm</div>
+            <div class="hint">at <span id="rateLbl">1x</span> gather rate, 300 sulfur per node</div>
+          </div>
+        </div>
+        <b class="num" id="nodeCount">0</b>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-pertarget">
+      <div class="rust-sec-head">
+        <h2 class="tool-h2" id="h-pertarget">Per target</h2>
+        <span class="hint">Tap a target to compare or force a method</span>
+      </div>
+      <div class="brk" id="breakdown"></div>
+    </section>
+  </div>
+</div>
+
+<!--@after-->
+<a class="rust-mob-bar" id="mobileBar" href="#rust-result" hidden>
+  <span class="rust-mob-total">
+    <span class="rust-mob-num num" data-mirror="#totSulfur">0</span>
+    <span class="rust-mob-lbl">sulfur</span>
+  </span>
+  <span class="rust-mob-go">See result</span>
+</a>
+
+<div class="sov" id="sov">
+  <div class="sdr" role="dialog" aria-modal="true" aria-label="Preferences">
+    <div class="shead">
+      <span class="shead-title">Preferences</span>
+      <button class="iconbtn" type="button" id="sClose" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    </div>
+    <div class="sbody">
+      <div class="sg">
+        <label class="sgl" for="rateIn">Server gather rate</label>
+        <input type="number" id="rateIn" class="input num" min="0.1" step="0.5" value="1">
+        <span class="hint">Only changes how many sulfur nodes you need to hit.</span>
+      </div>
+      <div class="sg">
+        <label class="sgl" for="accIn">Explosive ammo accuracy</label>
+        <input type="number" id="accIn" class="input num" min="10" max="100" step="5" value="100">
+        <span class="hint">Percent of explosive 5.56 rounds that actually hit. 100 = perfect; 85 is a realistic budget.</span>
+      </div>
+    </div>
+    <div class="sftr">
+      <button class="sres" type="button" id="resetBtn">Reset everything</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<!--@script-->
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const IMG = '/rust/images/';
+const fmt = n => Math.round(n).toLocaleString('en-US');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+// ============================================================
+// GAME DATA (vanilla)
+// ============================================================
+
+// Raw resources shown in the materials grid.
+const RAW = {
+  sulfur:   { name: 'Sulfur',       img: 'sulfur.png' },
+  charcoal: { name: 'Charcoal',     img: 'charcoal.png' },
+  metal:    { name: 'Metal Frags',  img: 'metal.png' },
+  lgf:      { name: 'Low Grade',    img: 'lgf.png' },
+  cloth:    { name: 'Cloth',        img: 'cloth.png' },
+  tech:     { name: 'Tech Trash',   img: 'tech.png' },
+  pipe:     { name: 'Metal Pipes',  img: 'pipes.png' },
+  wood:     { name: 'Wood (incl. charcoal)', img: 'wood.png' },
+  stones:   { name: 'Stones',       img: null, glyph: 'ST' },
+  propane:  { name: 'Propane Tanks', img: null, glyph: 'PT' }
+};
+
+// Crafting recipes. `out` = how many one craft produces. ≈ = recipe not double-checked.
+const RECIPES = {
+  gp:         { name: 'Gunpowder',   img: 'gp.png',      out: 10, in: { sulfur: 20, charcoal: 30 } },
+  explosives: { name: 'Explosives',  img: 'gunpowder.png', out: 1, in: { gp: 50, lgf: 3, sulfur: 10, metal: 10 } },
+  beancan:    { name: 'Beancan Grenade', img: 'beancan.png', out: 1, in: { gp: 60, metal: 20 } },
+  stash:      { name: 'Small Stash', img: null,          out: 1, in: { cloth: 10 } },
+  rope:       { name: 'Rope',        img: null,          out: 1, in: { cloth: 15 } },
+  c4:         { out: 1, in: { explosives: 20, cloth: 5, tech: 2 } },
+  rocket:     { out: 1, in: { explosives: 10, gp: 150, pipe: 2 } },
+  satchel:    { out: 1, in: { beancan: 4, stash: 1, rope: 1 } },
+  explo:      { out: 2, in: { gp: 20, sulfur: 10, metal: 20 } },
+  hv:         { out: 1, in: { gp: 100, pipe: 1 } },
+  incen:      { out: 1, in: { gp: 150, lgf: 250, pipe: 2 } },          // ≈
+  f1:         { out: 1, in: { gp: 30, metal: 25 } },
+  bomb:       { out: 1, in: { propane: 1, gp: 150, explosives: 6 } },   // catapult propane bomb ≈
+  handmade:   { out: 2, in: { gp: 5, stones: 5 } },                      // ≈
+  molotov:    { out: 1, in: { cloth: 10, lgf: 50 } },
+  fireArrow:  { out: 1, in: { wood: 13, stones: 5, lgf: 5, cloth: 2 } }, // arrow + fuel ≈
+  pickaxe:    { out: 1, in: { wood: 100, metal: 125 } },
+  hatchet:    { out: 1, in: { wood: 100, metal: 75 } },
+  spear:      { out: 1, in: { wood: 300 } }
+};
+// Order in which crafted items get expanded into their ingredients (parents first).
+const EXPAND_ORDER = ['c4', 'rocket', 'incen', 'hv', 'bomb', 'satchel', 'explo', 'f1', 'handmade', 'molotov', 'fireArrow',
+  'pickaxe', 'hatchet', 'spear', 'beancan', 'stash', 'rope', 'explosives', 'gp'];
+
+// Raid tools.
+//   group:  section in the arsenal.   loot: not craftable, nothing counted.
+//   unit:   'item' (default) = one thrown/shot/placed item, 'tool' = one full-durability melee tool,
+//           'hits' = swings of a siege weapon.   approx: damage values are estimates.
+const TOOLS = {
+  c4:        { name: 'Timed Explosive (C4)', short: 'C4',          img: 'c4.png',      group: 'main',  needs: 'Workbench 3' },
+  rocket:    { name: 'Rocket',               short: 'Rocket',      img: 'rocket.png',  group: 'main',  needs: 'Rocket Launcher, WB3' },
+  satchel:   { name: 'Satchel Charge',       short: 'Satchel',     img: 'satchel.png', group: 'main',  needs: 'Workbench 1' },
+  explo:     { name: 'Explosive 5.56 Ammo',  short: 'Explo Ammo',  img: 'explo.png',   group: 'main',  needs: 'Any 5.56 rifle, WB3' },
+  beancan:   { name: 'Beancan Grenade',      short: 'Beancan',     img: 'beancan.png', group: 'main',  needs: 'Workbench 1' },
+
+  he40:      { name: '40mm HE Grenade',      short: '40mm HE',     img: '40mm_he.png', group: 'launch', needs: 'Grenade Launcher, loot', loot: true, approx: true },
+  hv:        { name: 'High Velocity Rocket', short: 'HV Rocket',   img: 'hv.png',      group: 'launch', needs: 'Rocket Launcher, WB2', approx: true },
+  f1:        { name: 'F1 Grenade',           short: 'F1 Grenade',  img: 'f1.png',      group: 'launch', needs: 'Workbench 2', approx: true },
+
+  molotov:   { name: 'Molotov Cocktail',     short: 'Molotov',     img: 'molotov.png', group: 'fire',  needs: 'Wood only, Workbench 1', approx: true },
+  fireArrow: { name: 'Fire Arrow',           short: 'Fire Arrow',  img: null, glyph: 'FA', group: 'fire', needs: 'Any bow, wood only', approx: true },
+  incen:     { name: 'Incendiary Rocket',    short: 'Incen Rocket', img: 'incen.png',  group: 'fire',  needs: 'Rocket Launcher, wood only', approx: true },
+  handmade:  { name: 'Handmade Shell',       short: 'Handmade Shell', img: 'handmade.png', group: 'fire', needs: 'Shotgun, wooden door / TC', approx: true },
+
+  jackhammer:{ name: 'Jackhammer',           short: 'Jackhammer',  img: 'jackhammer.png', group: 'melee', unit: 'tool', needs: 'Loot, soft side', loot: true, approx: true },
+  hatchet:   { name: 'Hatchet',              short: 'Hatchet',     img: null, glyph: 'HA', group: 'melee', unit: 'tool', needs: 'Workbench 1, soft side', approx: true },
+  pickaxe:   { name: 'Pickaxe',              short: 'Pickaxe',     img: 'pickaxe.png', group: 'melee', unit: 'tool', needs: 'Workbench 1, soft side', approx: true },
+  salvAxe:   { name: 'Salvaged Axe',         short: 'Salvaged Axe', img: null, glyph: 'SA', group: 'melee', unit: 'tool', needs: 'Loot / WB1, soft side', loot: true, approx: true },
+  spear:     { name: 'Wooden Spear',         short: 'Wooden Spear', img: null, glyph: 'SP', group: 'melee', unit: 'tool', needs: 'No workbench, wood only', approx: true },
+
+  ram:       { name: 'Battering Ram',        short: 'Ram',         img: null, glyph: 'BR', group: 'siege', unit: 'hits', needs: 'Siege weapon, HQM to repair', loot: true, lootText: 'build a ram', approx: true },
+  bomb:      { name: 'Catapult Propane Bomb', short: 'Propane Bomb', img: null, glyph: 'PB', group: 'siege', needs: 'Catapult (or placed by hand)', approx: true }
+};
+const GROUPS = [
+  ['main',   'Explosives'],
+  ['launch', 'Launchers & grenades'],
+  ['fire',   'Fire & shotgun (eco)'],
+  ['melee',  'Melee (eco): walls only from the soft side'],
+  ['siege',  'Siege weapons']
+];
+const PRESETS = {
+  boom: ['c4', 'rocket', 'satchel', 'explo', 'beancan'],
+  // Eco = things you can craft without much sulfur. Loot (jackhammer, salvaged axe) and siege stay off until you say you have them.
+  eco:  ['molotov', 'fireArrow', 'incen', 'handmade', 'hatchet', 'pickaxe', 'spear', 'beancan', 'satchel'],
+  all:  Object.keys(TOOLS)
+};
+const unitOf = k => TOOLS[k].unit || 'item';
+
+// Damage one unit deals to a target of each damage profile.
+// Main explosives are fitted to the vanilla raid tables (count = ceil(HP / damage)).
+// Everything else is an estimate (melee = damage over one tool's full durability, ram = per hit).
+const BOOM = {
+  //            C4    Rocket  Satchel Explo   Beancan  | estimates ->
+  wood:     { c4: 275, rocket: 137.5, satchel: 100, explo: 5.15,  beancan: 19.5, he40: 55,  hv: 60,  f1: 25, bomb: 250, ram: 100, molotov: 85,  fireArrow: 15, incen: 250 },
+  stone:    { c4: 275, rocket: 137.5, satchel: 52,  explo: 2.71,  beancan: 11,   he40: 36,  hv: 30,  f1: 8,  bomb: 170, ram: 50 },
+  metal:    { c4: 275, rocket: 137.5, satchel: 44,  explo: 2.504, beancan: 8.98, he40: 34,  hv: 25,  f1: 6,  bomb: 140, ram: 40 },
+  hqm:      { c4: 275, rocket: 137.5, satchel: 44,  explo: 2.504, beancan: 8.98, he40: 34,  hv: 25,  f1: 6,  bomb: 140, ram: 40 },
+  woodDoor: { c4: 400, rocket: 210,   satchel: 110, explo: 10.6,  beancan: 35,   he40: 70,  hv: 120, f1: 50, bomb: 300, ram: 100, molotov: 110, fireArrow: 20, incen: 250, handmade: 4.5,
+              jackhammer: 600, pickaxe: 250, salvAxe: 400, hatchet: 200, spear: 100 },
+  sheetDoor:{ c4: 400, rocket: 140,   satchel: 70,  explo: 3.98,  beancan: 14,   he40: 38,  hv: 50,  f1: 15, bomb: 170, ram: 50 },
+  garage:   { c4: 320, rocket: 210,   satchel: 70,  explo: 4.01,  beancan: 14.4, he40: 38,  hv: 50,  f1: 15, bomb: 170, ram: 50 },
+  armorDoor:{ c4: 550, rocket: 260,   satchel: 85,  explo: 5.01,  beancan: 17.5, he40: 40,  hv: 40,  f1: 12, bomb: 200, ram: 40 },
+  tc:       { c4: 300, rocket: 200,   satchel: 120, explo: 12,    beancan: 40,   he40: 60,  hv: 100, f1: 50, molotov: 100, fireArrow: 10, handmade: 5,
+              jackhammer: 400, pickaxe: 200, salvAxe: 200, hatchet: 200, spear: 100 },
+  turret:   { c4: 550, rocket: 275,   satchel: 100, explo: 10,    beancan: 30,   he40: 100, hv: 150, f1: 30 }
+};
+// Soft side of a wall: explosives do the same damage, but melee tools work too.
+const DMG = {
+  ...BOOM,
+  woodSoft:  { ...BOOM.wood,  jackhammer: 600, pickaxe: 300, salvAxe: 400, hatchet: 250, spear: 125 },
+  stoneSoft: { ...BOOM.stone, jackhammer: 500, pickaxe: 170, salvAxe: 100, hatchet: 70 },
+  metalSoft: { ...BOOM.metal, jackhammer: 250, pickaxe: 80,  salvAxe: 50,  hatchet: 35 },
+  hqmSoft:   { ...BOOM.hqm,   jackhammer: 200, pickaxe: 60,  salvAxe: 40,  hatchet: 25 }
+};
+
+// Targets. p = damage profile. approx = whole target is an estimate.
+const CATS = [
+  { id: 'build',  name: 'Building', note: 'Walls, floors, foundations, doorways and window frames of the same tier all share the same HP. The soft side is the inside face of a wall (the side with the support beams); only there can melee tools do real damage.' },
+  { id: 'doors',  name: 'Doors' },
+  { id: 'ext',    name: 'Externals', note: 'High external walls and gates.' },
+  { id: 'deploy', name: 'Deployables', note: 'Deployable values are estimates. Turrets and the TC are usually shot down with regular guns instead.' }
+];
+const TARGETS = [
+  { id: 'wWall',  cat: 'build', name: 'Wood Wall',            hp: 250,  p: 'wood',  img: 'wood_wall.png' },
+  { id: 'sWall',  cat: 'build', name: 'Stone Wall',           hp: 500,  p: 'stone', img: 'stone_wall.png' },
+  { id: 'mWall',  cat: 'build', name: 'Sheet Metal Wall',     hp: 1000, p: 'metal', img: 'metal_wall.png' },
+  { id: 'aWall',  cat: 'build', name: 'Armored Wall',         hp: 2000, p: 'hqm',   img: 'armored_wall.png' },
+  { id: 'wWallS', cat: 'build', name: 'Wood Wall (soft side)',        hp: 250,  p: 'woodSoft',  img: 'wood_wall.png' },
+  { id: 'sWallS', cat: 'build', name: 'Stone Wall (soft side)',       hp: 500,  p: 'stoneSoft', img: 'stone_wall.png' },
+  { id: 'mWallS', cat: 'build', name: 'Sheet Metal Wall (soft side)', hp: 1000, p: 'metalSoft', img: 'metal_wall.png' },
+  { id: 'aWallS', cat: 'build', name: 'Armored Wall (soft side)',     hp: 2000, p: 'hqmSoft',   img: 'armored_wall.png' },
+
+  { id: 'wDoor',  cat: 'doors', name: 'Wooden Door',          hp: 200,  p: 'woodDoor',  img: 'wood_door.png' },
+  { id: 'wDDoor', cat: 'doors', name: 'Wooden Double Door',   hp: 200,  p: 'woodDoor',  img: 'wood_door.png' },
+  { id: 'sDoor',  cat: 'doors', name: 'Sheet Metal Door',     hp: 250,  p: 'sheetDoor', img: 'sheet_door.png' },
+  { id: 'sDDoor', cat: 'doors', name: 'Sheet Metal Double Door', hp: 250, p: 'sheetDoor', img: 'sheet_door.png' },
+  { id: 'hatch',  cat: 'doors', name: 'Ladder Hatch',         hp: 250,  p: 'sheetDoor', img: 'ladder_hatch.png' },
+  { id: 'gDoor',  cat: 'doors', name: 'Garage Door',          hp: 600,  p: 'garage',    img: 'garage_door.png' },
+  { id: 'aDoor',  cat: 'doors', name: 'Armored Door',         hp: 1000, p: 'armorDoor', img: 'armored_door.png' },
+  { id: 'aDDoor', cat: 'doors', name: 'Armored Double Door',  hp: 1000, p: 'armorDoor', img: 'armored_door.png' },
+
+  { id: 'hwWall', cat: 'ext', name: 'High External Wood Wall',  hp: 500, p: 'wood',  img: 'wood_wall.png', approx: true },
+  { id: 'hwGate', cat: 'ext', name: 'High External Wood Gate',  hp: 500, p: 'wood',  img: 'wood_wall.png', approx: true },
+  { id: 'hsWall', cat: 'ext', name: 'High External Stone Wall', hp: 500, p: 'stone', img: 'high_stone.png' },
+  { id: 'hsGate', cat: 'ext', name: 'High External Stone Gate', hp: 500, p: 'stone', img: 'high_stone.png' },
+
+  { id: 'tc',     cat: 'deploy', name: 'Tool Cupboard',          hp: 100,  p: 'tc',     img: 'tc.png',     approx: true },
+  { id: 'turret', cat: 'deploy', name: 'Auto Turret',            hp: 1000, p: 'turret', img: 'turret.png', approx: true },
+  { id: 'glass',  cat: 'deploy', name: 'Reinforced Glass Window', hp: 500, p: 'metal',  img: 'glass.png',  approx: true }
+];
+const TBY = Object.fromEntries(TARGETS.map(t => [t.id, t]));
+
+// ============================================================
+// COST MODEL
+// ============================================================
+
+// Expand a bag of crafted items into raw materials, rounding up per craft batch.
+function expand(bag) {
+  const need = { ...bag };
+  const crafted = {};
+  for (const k of EXPAND_ORDER) {
+    const q = need[k] || 0;
+    if (q <= 0) continue;
+    const r = RECIPES[k];
+    if (!r) continue;
+    const crafts = Math.ceil(q / r.out);
+    crafted[k] = crafts * r.out;
+    delete need[k];
+    for (const [ing, n] of Object.entries(r.in)) need[ing] = (need[ing] || 0) + n * crafts;
+  }
+  return { raw: need, crafted };
+}
+
+// Fractional per-unit cost (no batch rounding) - used to rank strategies.
+const unitCache = {};
+function unitRaw(item) {
+  if (unitCache[item]) return unitCache[item];
+  const r = RECIPES[item];
+  const out = {};
+  if (!r) { out[item] = 1; return unitCache[item] = out; }
+  for (const [ing, n] of Object.entries(r.in)) {
+    for (const [raw, m] of Object.entries(unitRaw(ing))) out[raw] = (out[raw] || 0) + n * m / r.out;
+  }
+  return unitCache[item] = out;
+}
+function unitGp(item) {
+  const r = RECIPES[item];
+  if (!r || item === 'gp') return item === 'gp' ? 1 : 0;
+  let g = 0;
+  for (const [ing, n] of Object.entries(r.in)) g += n * unitGp(ing) / r.out;
+  return g;
+}
+const toolSulfur = k => TOOLS[k].loot ? 0 : (unitRaw(k).sulfur || 0);
+
+// ============================================================
+// STATE
+// ============================================================
+const KEY = 'spananiRaidV2';
+const DEF = { rate: 1, acc: 100, goal: 'sulfur', mix: true, cat: 'build',
+  tools: Object.fromEntries(Object.keys(TOOLS).map(k => [k, PRESETS.boom.includes(k)])),
+  qty: {}, force: {} };
+let S = structuredClone(DEF);
+
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s) {
+      delete s.ac;
+      S = { ...structuredClone(DEF), ...s, tools: { ...DEF.tools, ...(s.tools || {}) } };
+    }
+  } catch (e) {}
+  // A shared link (#t=id:n,id:n&x=tool,tool) overrides the stored targets.
+  const h = new URLSearchParams(location.hash.slice(1));
+  if (h.has('t')) {
+    S.qty = {};
+    h.get('t').split(',').forEach(p => { const [id, n] = p.split(':'); if (TBY[id] && +n > 0) S.qty[id] = Math.min(999, Math.floor(+n)); });
+    if (h.has('x')) {
+      const on = new Set(h.get('x').split(','));
+      Object.keys(TOOLS).forEach(k => S.tools[k] = on.has(k));
+    }
+    S.force = {};
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+
+// ============================================================
+// PLANNER
+// ============================================================
+
+function dmgOf(t, tool) {
+  let d = DMG[t.p][tool];
+  if (!d) return 0;
+  if (tool === 'explo') d *= Math.max(0.1, Math.min(1, S.acc / 100));
+  return d;
+}
+const countFor = (hp, d) => Math.ceil(hp / d - 1e-9);
+
+function stratCost(combo) {
+  let s = 0, n = 0;
+  for (const [k, q] of Object.entries(combo)) { s += toolSulfur(k) * q; n += q; }
+  return { sulfur: s, count: n };
+}
+
+function singles(t) {
+  return Object.keys(TOOLS).filter(k => dmgOf(t, k) > 0).map(k => {
+    const n = countFor(t.hp, dmgOf(t, k));
+    return { tool: k, combo: { [k]: n }, ...stratCost({ [k]: n }) };
+  });
+}
+
+function planFor(t) {
+  const forced = S.force[t.id];
+  if (forced && dmgOf(t, forced) > 0) {
+    const n = countFor(t.hp, dmgOf(t, forced));
+    return { combo: { [forced]: n }, ...stratCost({ [forced]: n }), forced: true };
+  }
+  const avail = Object.keys(TOOLS).filter(k => S.tools[k] && dmgOf(t, k) > 0);
+  if (!avail.length) return null;
+
+  const strats = [];
+  for (const k of avail) {
+    const n = countFor(t.hp, dmgOf(t, k));
+    strats.push({ combo: { [k]: n }, ...stratCost({ [k]: n }) });
+  }
+  if (S.mix && avail.length > 1) {
+    // Only mix consumables; melee tools and siege hits don't sensibly combine with explosives.
+    const mixable = avail.filter(k => unitOf(k) === 'item');
+    for (let i = 0; i < mixable.length; i++) {
+      for (let j = i + 1; j < mixable.length; j++) {
+        const a = mixable[i], b = mixable[j], da = dmgOf(t, a), db = dmgOf(t, b);
+        const maxA = countFor(t.hp, da);
+        for (let na = 1; na < maxA; na++) {
+          const nb = countFor(t.hp - na * da, db);
+          if (nb > 0) { const c = { [a]: na, [b]: nb }; strats.push({ combo: c, ...stratCost(c) }); }
+        }
+      }
+    }
+  }
+  strats.sort((x, y) => {
+    if (S.goal === 'count') return x.count - y.count || x.sulfur - y.sulfur;
+    return Math.abs(x.sulfur - y.sulfur) > 0.01 ? x.sulfur - y.sulfur : x.count - y.count;
+  });
+  return strats[0];
+}
+
+function calc() {
+  const rows = [];
+  const total = {};
+  const blocked = [];
+  let nTargets = 0, hp = 0;
+
+  for (const [id, q] of Object.entries(S.qty)) {
+    if (!q || !TBY[id]) continue;
+    const t = TBY[id];
+    nTargets += q;
+    hp += t.hp * q;
+    const plan = planFor(t);
+    rows.push({ t, q, plan });
+    if (!plan) blocked.push(t);
+    else for (const [k, n] of Object.entries(plan.combo)) total[k] = (total[k] || 0) + n * q;
+  }
+
+  // Only craftable items go through recipe expansion; loot items appear in the craft list but cost nothing.
+  const craftBag = {};
+  for (const [k, n] of Object.entries(total)) if (!TOOLS[k].loot) craftBag[k] = n;
+  const { raw, crafted } = expand(craftBag);
+  raw.wood = (raw.wood || 0) + (raw.charcoal || 0);
+  return { rows, total, raw, crafted, blocked, nTargets, hp };
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+function img(file, alt = '', glyph = '') {
+  if (file) return `<img src="${IMG}${file}" alt="${esc(alt)}" loading="lazy" onerror="this.style.visibility='hidden'">`;
+  return glyph ? `<span class="glyph" aria-hidden="true">${esc(glyph)}</span>` : '';
+}
+const toolImg = k => img(TOOLS[k].img, TOOLS[k].name, TOOLS[k].glyph);
+function unitText(k, n) {
+  const T = TOOLS[k];
+  if (unitOf(k) === 'hits') return `${fmt(n)} ${T.short} hit${n === 1 ? '' : 's'}`;
+  if (unitOf(k) === 'tool') return `${fmt(n)} × ${T.short} (full durability)`;
+  return `${fmt(n)} × ${T.short}`;
+}
+function comboText(combo) {
+  return Object.entries(combo).map(([k, n]) => unitText(k, n)).join(' + ');
+}
+// Short cost line for an arsenal card: sulfur if it uses any, otherwise its main material.
+function costLabel(k) {
+  const T = TOOLS[k];
+  if (T.loot) return { text: T.lootText || 'loot', free: true };
+  const s = toolSulfur(k);
+  if (s) return { text: fmt(s) + ' sulfur', free: false };
+  const r = unitRaw(k);
+  const main = ['lgf', 'metal', 'wood', 'cloth'].find(m => r[m]);
+  return { text: main ? `${fmt(r[main])} ${RAW[main].name.replace(/ \(.*\)/, '').toLowerCase()}` : 'no sulfur', free: true };
+}
+
+function renderTabs() {
+  const counts = {};
+  TARGETS.forEach(t => { counts[t.cat] = (counts[t.cat] || 0) + (S.qty[t.id] || 0); });
+  $('#catTabs').innerHTML = CATS.map(c =>
+    `<button type="button" role="tab" aria-selected="${S.cat === c.id ? 'true' : 'false'}" class="tab ${S.cat === c.id ? 'on' : ''}" data-cat="${c.id}">${c.name}${counts[c.id] ? `<span class="cnt">${counts[c.id]}</span>` : ''}</button>`).join('');
+  const cat = CATS.find(c => c.id === S.cat);
+  $('#catNote').textContent = cat.note || '';
+}
+
+function renderTargets() {
+  $('#targetList').innerHTML = TARGETS.filter(t => t.cat === S.cat).map(t => {
+    const q = S.qty[t.id] || 0;
+    return `<div class="tcard ${q ? 'on' : ''}" data-id="${t.id}">
+      <div class="ticon">${img(t.img, t.name)}</div>
+      <div class="tinfo">
+        <div class="tname" title="${esc(t.name)}">${esc(t.name)}</div>
+        <div class="tmeta"><span class="num">${fmt(t.hp)} HP</span>${t.approx ? '<span class="approx-mark" title="Estimated values">≈ est.</span>' : ''}</div>
+      </div>
+      <div class="qty">
+        <button type="button" class="qbtn" data-act="dec" aria-label="Remove one">−</button>
+        <input class="qin num" type="number" inputmode="numeric" min="0" max="999" value="${q}" aria-label="${esc(t.name)} quantity">
+        <button type="button" class="qbtn" data-act="inc" aria-label="Add one">+</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderArsenal() {
+  const group = (g, title) => {
+    const keys = Object.keys(TOOLS).filter(k => TOOLS[k].group === g);
+    const allOn = keys.every(k => S.tools[k]);
+    return `<div class="agroup">
+      <div class="agroup-h"><span class="agroup-title">${title}</span><button type="button" class="linkbtn" data-group="${g}">${allOn ? 'Block all' : 'Allow all'}</button></div>
+      <div class="agrid">${keys.map(k => {
+        const T = TOOLS[k];
+        const c = costLabel(k);
+        const on = Boolean(S.tools[k]);
+        return `<button type="button" class="acard ${on ? 'on' : ''}" aria-pressed="${on ? 'true' : 'false'}" data-tool="${k}" title="${esc(T.name)}: ${esc(T.needs)}">
+          ${T.approx ? '<span class="approx-mark" aria-hidden="true">≈</span>' : ''}
+          ${toolImg(k)}
+          <span class="aname">${esc(T.short)}</span>
+          <span class="acost ${c.free ? 'free' : ''} num">${esc(c.text)}${unitOf(k) === 'tool' ? ' / tool' : ''}</span>
+        </button>`;
+      }).join('')}</div>
+    </div>`;
+  };
+  const presets = `<div class="presets">
+    <button type="button" class="btn btn-outline" data-preset="boom">Boom only</button>
+    <button type="button" class="btn btn-outline" data-preset="eco">Eco raid</button>
+    <button type="button" class="btn btn-outline" data-preset="all">Everything</button>
+  </div>`;
+  $('#arsenal').innerHTML = presets + GROUPS.map(([g, t]) => group(g, t)).join('');
+}
+
+function renderOpts() {
+  document.querySelectorAll('#optGoal button').forEach(b => {
+    const on = b.dataset.v === S.goal;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  document.querySelectorAll('#optMix button').forEach(b => {
+    const on = (b.dataset.v === '1') === S.mix;
+    b.classList.toggle('on', on);
+    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+
+function renderResults() {
+  const R = calc();
+  const sulfur = R.raw.sulfur || 0;
+  const gp = R.crafted.gp || 0;
+  const items = Object.entries(R.total).reduce((a, [k, n]) => a + (unitOf(k) === 'item' ? n : 0), 0);
+
+  $('#totSulfur').textContent = fmt(sulfur);
+  $('#totGp').textContent = fmt(gp);
+  $('#totItems').textContent = fmt(items);
+  $('#totTargets').textContent = fmt(R.nTargets);
+  $('#totHp').textContent = fmt(R.hp);
+
+  const mobBar = $('#mobileBar');
+  if (mobBar) {
+    mobBar.hidden = R.nTargets === 0;
+    document.body.classList.toggle('has-mob-bar', R.nTargets > 0);
+  }
+
+  // Craft list
+  const craft = $('#craftList');
+  if (!R.nTargets) {
+    craft.innerHTML = '<div class="empty">Add targets on the left to see what to craft.</div>';
+    $('#craftHint').textContent = '';
+  } else {
+    const list = Object.entries(R.total).sort((a, b) => toolSulfur(b[0]) * b[1] - toolSulfur(a[0]) * a[1]);
+    let html = list.map(([k, n]) => {
+      const T = TOOLS[k];
+      const made = k === 'explo' && R.crafted.explo > n ? `, crafts ${fmt(R.crafted.explo)} (comes in 2s)` : '';
+      const unit = unitOf(k) === 'tool' ? ', full-durability tools' : unitOf(k) === 'hits' ? ', hits' : '';
+      const s = toolSulfur(k) * n;
+      return `<div class="crow">
+        <span class="cq num">${fmt(n)}×</span>
+        ${toolImg(k)}
+        <div class="cn"><b>${esc(T.name)}</b><span>${esc(T.needs)}${unit}${made}</span></div>
+        <span class="cs num">${T.loot ? (T.lootText || 'from loot') : s ? fmt(s) + ' S' : 'no sulfur'}</span>
+      </div>`;
+    }).join('');
+    if (R.blocked.length) {
+      html += `<div class="empty bad">Nothing you allowed can break: ${R.blocked.map(t => esc(t.name)).join(', ')}. Allow more tools.</div>`;
+    }
+    craft.innerHTML = html || '<div class="empty bad">Nothing allowed can break these targets.</div>';
+    $('#craftHint').textContent = S.acc < 100 && R.total.explo ? `explo at ${S.acc}% accuracy` : '';
+  }
+
+  // Raw materials
+  $('#matGrid').innerHTML = Object.entries(RAW).filter(([k, r]) => !r.glyph || R.raw[k]).map(([k, r]) => {
+    const v = R.raw[k] || 0;
+    return `<div class="mcard ${v ? '' : 'zero'}">${img(r.img, r.name, r.glyph)}<span>${r.name}</span><b class="num">${fmt(v)}</b></div>`;
+  }).join('');
+
+  const inter = ['gp', 'explosives', 'beancan', 'stash', 'rope'].map(k => {
+    // Beancans you throw are already in the craft list; only show the ones that go into satchels.
+    const n = (R.crafted[k] || 0) - (k === 'beancan' ? (R.total.beancan || 0) : 0);
+    return n > 0 ? `<span class="inter-item">${img(RECIPES[k].img)}<b class="num">${fmt(n)}</b> ${RECIPES[k].name}${k === 'beancan' ? ' (for satchels)' : ''}</span>` : '';
+  }).join('');
+  $('#interList').innerHTML = inter || '<span class="hint">Nothing yet.</span>';
+
+  $('#rateLbl').textContent = S.rate + 'x';
+  $('#nodeCount').textContent = fmt(Math.ceil(sulfur / (300 * S.rate)));
+
+  renderBreakdown(R);
+}
+
+const openRows = new Set();
+function renderBreakdown(R) {
+  const el = $('#breakdown');
+  if (!R.rows.length) { el.innerHTML = '<div class="empty">Add targets on the left to compare methods per target.</div>'; return; }
+  el.innerHTML = R.rows.map(({ t, q, plan }) => {
+    const opts = singles(t).sort((a, b) => a.sulfur - b.sulfur || a.count - b.count);
+    const bestKey = plan ? JSON.stringify(plan.combo) : '';
+    const table = `<table class="alt">
+      <thead><tr><th>Method (one target)</th><th class="r">Sulfur</th><th class="r">× ${q}</th></tr></thead>
+      <tbody>
+      ${plan && Object.keys(plan.combo).length > 1 ? `<tr class="best"><td>${comboText(plan.combo)} <span class="hint">(mixed)</span></td><td class="r num">${fmt(plan.sulfur)}</td><td class="r num">${fmt(plan.sulfur * q)}</td></tr>` : ''}
+      ${opts.map(o => {
+        const allowed = S.tools[o.tool];
+        const isBest = JSON.stringify(o.combo) === bestKey;
+        const T = TOOLS[o.tool];
+        return `<tr class="${isBest ? 'best' : allowed ? '' : 'off'}"><td>${comboText(o.combo)}${T.approx || t.approx ? ' ≈' : ''}${allowed ? '' : ' <span class="hint">(blocked)</span>'}</td>
+          <td class="r num">${T.loot ? 'loot' : fmt(o.sulfur)}</td><td class="r num">${T.loot ? '-' : fmt(o.sulfur * q)}</td></tr>`;
+      }).join('')}
+      </tbody></table>`;
+    const select = `<div class="mselect">Method
+      <select data-force="${t.id}">
+        <option value="">Auto (${S.goal === 'count' ? 'fewest items' : 'least sulfur'})</option>
+        ${opts.map(o => `<option value="${o.tool}" ${S.force[t.id] === o.tool ? 'selected' : ''}>${TOOLS[o.tool].name} only</option>`).join('')}
+      </select></div>`;
+    return `<div class="bitem ${openRows.has(t.id) ? 'open' : ''}" data-row="${t.id}">
+      <button type="button" class="bhead">
+        ${img(t.img, t.name)}
+        <span class="bname">${q} × ${esc(t.name)}
+          <small>${plan ? (plan.forced ? 'Forced: ' : '') + comboText(plan.combo) + ' each' : '<span style="color:var(--bad)">blocked: allow more tools</span>'}</small></span>
+        <span class="bsul num">${plan ? fmt(plan.sulfur * q) + ' S' : ''}</span>
+        <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+      </button>
+      <div class="bbody">${select}${table}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderSettings() {
+  $('#rateIn').value = S.rate;
+  $('#accIn').value = S.acc;
+}
+
+function renderAll() { renderTabs(); renderTargets(); renderArsenal(); renderOpts(); renderResults(); }
+function update() { save(); renderTabs(); renderResults(); }
+
+// ============================================================
+// EVENTS
+// ============================================================
+function setQty(id, n) {
+  n = Math.max(0, Math.min(999, Math.floor(+n) || 0));
+  if (n) S.qty[id] = n; else { delete S.qty[id]; delete S.force[id]; }
+  const card = document.querySelector(`.tcard[data-id="${id}"]`);
+  if (card) { card.classList.toggle('on', n > 0); const inp = card.querySelector('.qin'); if (+inp.value !== n) inp.value = n; }
+  update();
+}
+
+$('#catTabs').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]'); if (!b) return;
+  S.cat = b.dataset.cat; save(); renderTabs(); renderTargets();
+});
+$('#targetList').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const id = b.closest('.tcard').dataset.id;
+  setQty(id, (S.qty[id] || 0) + (b.dataset.act === 'inc' ? 1 : -1));
+});
+$('#targetList').addEventListener('input', e => {
+  if (!e.target.classList.contains('qin')) return;
+  const id = e.target.closest('.tcard').dataset.id;
+  if (e.target.value === '') return;
+  setQty(id, e.target.value);
+});
+$('#targetList').addEventListener('focusout', e => {
+  if (e.target.classList.contains('qin') && e.target.value === '') e.target.value = S.qty[e.target.closest('.tcard').dataset.id] || 0;
+});
+$('#targetList').addEventListener('focusin', e => { if (e.target.classList.contains('qin')) e.target.select(); });
+
+$('#arsenal').addEventListener('click', e => {
+  const pr = e.target.closest('[data-preset]');
+  const g = e.target.closest('[data-group]');
+  if (pr) {
+    Object.keys(TOOLS).forEach(k => S.tools[k] = PRESETS[pr.dataset.preset].includes(k));
+  } else if (g) {
+    const keys = Object.keys(TOOLS).filter(k => TOOLS[k].group === g.dataset.group);
+    const allOn = keys.every(k => S.tools[k]);
+    keys.forEach(k => S.tools[k] = !allOn);
+  } else {
+    const b = e.target.closest('[data-tool]'); if (!b) return;
+    S.tools[b.dataset.tool] = !S.tools[b.dataset.tool];
+  }
+  renderArsenal(); update();
+});
+$('#optGoal').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.goal = b.dataset.v; renderOpts(); update(); });
+$('#optMix').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; S.mix = b.dataset.v === '1'; renderOpts(); update(); });
+
+$('#breakdown').addEventListener('click', e => {
+  const h = e.target.closest('.bhead'); if (!h) return;
+  const row = h.closest('.bitem'); const id = row.dataset.row;
+  row.classList.toggle('open');
+  row.classList.contains('open') ? openRows.add(id) : openRows.delete(id);
+});
+$('#breakdown').addEventListener('change', e => {
+  const s = e.target.closest('[data-force]'); if (!s) return;
+  if (s.value) S.force[s.dataset.force] = s.value; else delete S.force[s.dataset.force];
+  update();
+});
+
+$('#clearBtn').addEventListener('click', () => { S.qty = {}; S.force = {}; save(); renderTabs(); renderTargets(); renderResults(); });
+
+// Settings
+const sov = $('#sov');
+$('#setBtn').addEventListener('click', () => { renderSettings(); sov.classList.add('open'); });
+$('#sClose').addEventListener('click', () => sov.classList.remove('open'));
+sov.addEventListener('click', e => { if (e.target === sov) sov.classList.remove('open'); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') sov.classList.remove('open'); });
+$('#rateIn').addEventListener('input', e => { const v = parseFloat(e.target.value); if (v > 0) { S.rate = v; update(); } });
+$('#accIn').addEventListener('input', e => { const v = parseFloat(e.target.value); if (v >= 10 && v <= 100) { S.acc = v; update(); } });
+$('#resetBtn').addEventListener('click', () => {
+  if (!confirm('Reset targets, tools and settings?')) return;
+  S = structuredClone(DEF); save(); renderSettings(); renderAll();
+});
+
+// Share
+function toast(msg) {
+  if (window.spananiSite && typeof window.spananiSite.showToast === 'function') {
+    window.spananiSite.showToast(msg);
+    return;
+  }
+  const t = $('#toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toast.h);
+  toast.h = setTimeout(() => t.classList.remove('show'), 2200);
+}
+$('#shareBtn').addEventListener('click', async () => {
+  const t = Object.entries(S.qty).map(([id, n]) => `${id}:${n}`).join(',');
+  if (!t) { toast('Add a target first'); return; }
+  const x = Object.keys(TOOLS).filter(k => S.tools[k]).join(',');
+  const url = `${location.origin}${location.pathname}#t=${t}&x=${x}`;
+  try { await navigator.clipboard.writeText(url); toast('Link copied'); }
+  catch (e) { prompt('Copy this link:', url); }
+});
+
+// Hide mobile bar while footer links are in view so it never covers them
+const mobBar = $('#mobileBar');
+const footerSec = document.querySelector('.legal-footer-sec');
+if (mobBar && footerSec && typeof IntersectionObserver === 'function') {
+  new IntersectionObserver(entries => {
+    mobBar.classList.toggle('is-over-footer', entries[0].isIntersecting);
+  }, { threshold: 0.05 }).observe(footerSec);
+}
+
+load();
+renderAll();
+</script>

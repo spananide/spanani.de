@@ -1,0 +1,1173 @@
+<!--@style-->
+<style>
+  .wr-pick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+  }
+
+  .wr-pick .btn {
+    min-height: 52px;
+    padding-inline: 22px;
+    font-size: 17px;
+  }
+
+  .wr-pick input:focus-visible + .btn {
+    outline: 3px solid currentColor;
+    outline-offset: 3px;
+  }
+
+  .wr-status {
+    flex-basis: 100%;
+    margin: 0;
+    min-height: 1.5em;
+    max-width: 60ch;
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .tool-wrapped.is-drop .tool-head {
+    outline: 6px solid currentColor;
+    outline-offset: -14px;
+  }
+
+  .wr-steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  .wr-steps li {
+    counter-increment: step;
+    display: grid;
+    grid-template-columns: clamp(56px, 14vw, 150px) minmax(0, 1fr);
+    gap: 16px;
+    align-items: center;
+    padding: clamp(16px, 2.6vw, 28px) 0;
+    border-top: 1px solid var(--line);
+    font-size: clamp(18px, 2.4vw, 26px);
+    line-height: 1.35;
+  }
+
+  .wr-steps li::before {
+    content: counter(step);
+    font-family: var(--font-display);
+    font-weight: 800;
+    font-size: clamp(64px, 14vw, 150px);
+    font-variation-settings: "wdth" 110;
+    line-height: 0.8;
+    color: var(--accent);
+  }
+
+  .wr-steps span {
+    max-width: 44ch;
+  }
+
+  .wr-safe {
+    background: var(--area-lavender-bg);
+    color: var(--area-lavender-ink);
+  }
+
+  .wr-safe p {
+    margin: 0 0 14px;
+    max-width: 56ch;
+    font-size: clamp(17px, 2vw, 21px);
+  }
+
+  .wr-safe p:last-child {
+    margin-bottom: 0;
+  }
+
+  /* The story. Its colours stay the same in light and dark. */
+  /* Registered, so its cqw is worked out once on the card and not again in every box inside. */
+  @property --pad {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 20px;
+  }
+
+  html:has(#story[open]) {
+    overflow: hidden;
+  }
+
+  .st {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: #160829;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .st::backdrop {
+    background: #160829;
+  }
+
+  .st-deck {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    outline: 0;
+    container-type: size;
+  }
+
+  @media (min-width: 701px) {
+    .st {
+      place-items: center;
+    }
+
+    .st[open] {
+      display: grid;
+    }
+
+    .st-deck {
+      width: auto;
+      height: min(100%, 900px);
+      aspect-ratio: 9 / 16;
+    }
+  }
+
+  .st-violet { --bg: #8a3fe0; --fg: #ffffff; --two: #cdb4f5; --three: #2b0f52; }
+  .st-lavender { --bg: #cdb4f5; --fg: #2b0f52; --two: #8a3fe0; --three: #ffffff; }
+  .st-deep { --bg: #2b0f52; --fg: #ffffff; --two: #cdb4f5; --three: #8a3fe0; }
+  .st-white { --bg: #ffffff; --fg: #2b0f52; --two: #8a3fe0; --three: #cdb4f5; }
+
+  /* Tap areas lie under the cards, which let taps through. Their focus ring is drawn on top of the cards. */
+  .st-tap {
+    position: absolute;
+    inset: 0 0 0 33.4%;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    touch-action: none;
+    cursor: pointer;
+  }
+
+  .st-prev {
+    inset: 0 66.6% 0 0;
+  }
+
+  .st-tap:focus-visible ~ .st-cards::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 0 33.4%;
+    z-index: 2;
+    border: 4px solid #2b0f52;
+    outline: 4px solid #ffffff;
+    outline-offset: -8px;
+    pointer-events: none;
+  }
+
+  .st-prev:focus-visible ~ .st-cards::after {
+    inset: 0 66.6% 0 0;
+  }
+
+  .st-card {
+    position: absolute;
+    inset: 0;
+    padding: calc(max(12px, env(safe-area-inset-top)) + 72px) var(--pad) max(24px, env(safe-area-inset-bottom));
+    background: var(--bg);
+    color: var(--fg);
+    pointer-events: none;
+    --pad: clamp(20px, 6.5cqw, 40px);
+  }
+
+  .st-card a,
+  .st-card button {
+    pointer-events: auto;
+  }
+
+  .st-in {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    container-type: size;
+  }
+
+  .st-label,
+  .st-text {
+    margin: 0;
+    font-size: clamp(19px, 5.6cqw, 28px);
+    font-weight: 600;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .st-text {
+    margin-top: 0.7em;
+    font-size: clamp(18px, 5.2cqw, 26px);
+    font-weight: 500;
+    text-wrap: pretty;
+  }
+
+  .st-note {
+    margin: 0.7em 0 0;
+    font-size: 17px;
+    line-height: 1.35;
+  }
+
+  /* --em is the width of the text at the font width --wd, both from fit() */
+  .st-big {
+    display: block;
+    margin-top: calc(0.12em + 6px);
+    font-family: "Anybody", system-ui, sans-serif;
+    font-weight: 800;
+    font-size: min(calc(99cqw / var(--em, 6)), var(--max, 34cqh));
+    font-variation-settings: "wdth" var(--wd, 100);
+    line-height: 0.84;
+    white-space: nowrap;
+    transform-origin: 0 100%;
+  }
+
+  .st-unit {
+    display: block;
+    margin-top: 0.12em;
+    font-family: "Anybody", system-ui, sans-serif;
+    font-weight: 800;
+    font-size: clamp(28px, 10cqw, 52px);
+    line-height: 1;
+  }
+
+  .st-art {
+    flex: 1;
+    min-height: 0;
+    margin-top: clamp(14px, 3cqh, 28px);
+    display: flex;
+    align-items: flex-end;
+  }
+
+  .st-art svg {
+    width: 100%;
+    height: 100%;
+  }
+
+  .st-bleed {
+    margin-inline: calc(var(--pad) * -1);
+    margin-bottom: calc(max(24px, env(safe-area-inset-bottom)) * -1);
+  }
+
+  .st-stack {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: flex-end;
+    gap: 2.4cqh;
+    container-type: size;
+  }
+
+  .st-stack .st-big {
+    margin: 0;
+    font-size: calc(min(99cqw, 84cqh) / var(--em, 3));
+  }
+
+  .st-bars {
+    gap: 4px;
+  }
+
+  .st-bar {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    height: 100%;
+    min-width: 0;
+    font-size: clamp(14px, 4cqw, 18px);
+    font-weight: 700;
+  }
+
+  .st-bar i {
+    display: block;
+    width: 100%;
+    height: max(3px, calc((100% - 44px) * var(--h)));
+    background: var(--two);
+    transform-origin: 0 100%;
+  }
+
+  .st-bar b {
+    display: grid;
+    place-items: center;
+    height: 44px;
+    white-space: nowrap;
+  }
+
+  .st-bar.is-top i {
+    background: var(--fg);
+  }
+
+  .st-split {
+    gap: 6px;
+  }
+
+  .st-split i {
+    display: block;
+    height: 82%;
+    background: var(--two);
+  }
+
+  .st-split i:first-child {
+    align-self: flex-start;
+    background: var(--three);
+  }
+
+  .st-day {
+    display: block;
+    position: relative;
+    align-self: center;
+    flex: 1;
+    height: min(calc(100% - 40px), 34cqh);
+    margin-bottom: 40px;
+    background: var(--three);
+  }
+
+  .st-day i {
+    position: absolute;
+    inset-block: 0;
+    background: var(--two);
+    transform-origin: 0 50%;
+  }
+
+  .st-day span {
+    position: absolute;
+    top: calc(100% + 6px);
+    transform: translateX(-50%);
+    font-size: 17px;
+    font-weight: 600;
+  }
+
+  .st-rank {
+    flex-direction: column;
+    align-items: stretch;
+    margin-block-start: clamp(14px, 3cqh, 28px);
+  }
+
+  .st-rank div {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 0;
+    padding-inline: var(--pad);
+    font-family: "Anybody", system-ui, sans-serif;
+    font-weight: 800;
+    font-size: min(8.4cqw, 6.4cqh);
+    font-variation-settings: "wdth" 78;
+    line-height: 1.15;
+  }
+
+  .st-rank div:first-child {
+    flex: 1.7;
+    font-size: min(12.5cqw, 9.5cqh);
+  }
+
+  .st-rank div:nth-child(odd) {
+    background: var(--two);
+    color: var(--bg);
+  }
+
+  .st-rank div:nth-child(even) {
+    background: var(--three);
+  }
+
+  .st-rank span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .st-tally {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2cqh 14px;
+    align-items: end;
+    margin-top: 2.4cqh;
+  }
+
+  .st-tally .st-big {
+    margin: 0;
+    font-size: min(calc(62cqw / var(--em, 6)), 13cqh);
+  }
+
+  .st-tally .st-label {
+    padding-bottom: 0.1em;
+  }
+
+  .st-emoji {
+    align-items: center;
+    gap: 18px;
+    font-size: min(38cqw, 22cqh);
+    line-height: 1;
+  }
+
+  .st-emoji .st-text {
+    margin: 0;
+    max-width: 12ch;
+  }
+
+  .st-years {
+    flex-basis: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+  }
+
+  .st-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding-bottom: 0.2em;
+  }
+
+  .st-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    padding: 10px 13px;
+    border: 2px solid var(--fg);
+    border-radius: 0;
+    background: transparent;
+    color: var(--fg);
+    font-size: 17px;
+    font-weight: 700;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .st-btn--main,
+  .st-btn[aria-pressed="true"] {
+    background: var(--fg);
+    color: var(--bg);
+  }
+
+  .st-copy-link {
+    align-self: flex-start;
+    margin-top: 20px;
+  }
+
+  .st-shot {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    object-fit: contain;
+  }
+
+  .st-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 14px;
+  }
+
+  .st-hud {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 4;
+    padding: max(12px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+    color: var(--fg);
+    pointer-events: none;
+  }
+
+  .st-progress {
+    display: flex;
+    gap: 3px;
+  }
+
+  .st-progress i {
+    flex: 1;
+    height: 4px;
+    background: var(--track);
+    overflow: hidden;
+  }
+
+  .st-progress i::before {
+    content: "";
+    display: block;
+    height: 100%;
+    background: var(--fg);
+    transform: scaleX(var(--p, 0));
+    transform-origin: 0 50%;
+  }
+
+  .st-violet { --track: #b98bf0; }
+  .st-lavender { --track: #a583dc; }
+  .st-deep { --track: #6a4a99; }
+  .st-white { --track: #cdb4f5; }
+
+  .st-row {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    font-size: 17px;
+    font-weight: 700;
+  }
+
+  .st-row span {
+    flex: 1;
+  }
+
+  .st-icon {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    pointer-events: auto;
+    cursor: pointer;
+  }
+
+  .st-icon svg {
+    width: 20px;
+    height: 20px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes st-wipe {
+      from { clip-path: var(--from); }
+      to { clip-path: inset(0); }
+    }
+
+    @keyframes st-widen {
+      from { font-variation-settings: "wdth" 50; }
+    }
+
+    @keyframes st-rise {
+      from { transform: translateY(28px); opacity: 0; }
+    }
+
+    @keyframes st-grow {
+      from { transform: scaleY(0); }
+    }
+
+    @keyframes st-grow-x {
+      from { transform: scaleX(0); }
+    }
+
+    @keyframes st-reveal {
+      from { clip-path: inset(100% 0 0 0); }
+      to { clip-path: inset(0); }
+    }
+
+    @keyframes st-flick {
+      from { transform: translateY(22%); }
+    }
+
+    .st-card.is-on {
+      animation: st-wipe 460ms cubic-bezier(0.7, 0, 0.2, 1);
+    }
+
+    .st-card.is-on .st-big {
+      animation: st-widen 800ms cubic-bezier(0.2, 1.3, 0.3, 1) calc(120ms + var(--i, 0) * 110ms) backwards;
+    }
+
+    .st-card.is-on .st-label,
+    .st-card.is-on .st-unit,
+    .st-card.is-on .st-text,
+    .st-card.is-on .st-note {
+      animation: st-rise 500ms cubic-bezier(0.2, 0.9, 0.3, 1) 260ms backwards;
+    }
+
+    .st-card.is-on .st-art > svg {
+      animation: st-reveal 900ms cubic-bezier(0.3, 0, 0.2, 1) 300ms backwards;
+    }
+
+    .st-card.is-on .st-bar i {
+      animation: st-grow 700ms cubic-bezier(0.2, 1.3, 0.3, 1) calc(280ms + var(--i, 0) * 40ms) backwards;
+    }
+
+    .st-card.is-on .st-day i {
+      animation: st-grow-x 700ms cubic-bezier(0.3, 0, 0.2, 1) 420ms backwards;
+    }
+
+    .st-card.is-on .st-split i:first-child {
+      animation: st-flick 500ms cubic-bezier(0.2, 1.4, 0.4, 1) 700ms backwards;
+    }
+
+    .st-card.is-on .st-rank div {
+      animation: st-grow-x 460ms cubic-bezier(0.3, 0, 0.2, 1) calc(240ms + var(--i, 0) * 90ms) backwards;
+      transform-origin: 0 50%;
+    }
+  }
+</style>
+
+<!--@head-->
+<div class="wr-pick">
+  <input class="sr-only" id="wrFile" type="file" accept=".zip,.json,application/zip,application/json">
+  <label class="btn btn-field-primary" for="wrFile">Datei auswählen</label>
+  <button class="btn btn-field-secondary" type="button" id="wrDemo">Beispiel ansehen</button>
+  <button class="btn btn-field-secondary" type="button" id="wrAgain" hidden>Story ansehen</button>
+  <p class="wr-status" id="wrStatus" role="status"></p>
+</div>
+
+<!--@main-->
+<section class="tool-sec" aria-labelledby="wr-how">
+  <h2 class="tool-h2" id="wr-how">So bekommst du deine Datei</h2>
+  <ol class="wr-steps">
+    <li><span>Öffne in der TikTok-App dein Profil, dann Einstellungen und Datenschutz, Konto, Daten herunterladen.</span></li>
+    <li><span>Wähl alle Daten aus und als Dateiformat JSON. Mit TXT klappt es nicht.</span></li>
+    <li><span>Fordere die Daten an. Bis sie fertig sind, kann es ein paar Tage dauern.</span></li>
+    <li><span>Lade die ZIP herunter und wähl sie hier aus. Entpacken musst du nichts.</span></li>
+  </ol>
+</section>
+
+<section class="tool-sec wr-safe" aria-labelledby="wr-safe">
+  <h2 class="tool-h2" id="wr-safe">Was mit deiner Datei passiert</h2>
+  <p>Dein Browser liest sie, sonst niemand. Sie wird nicht hochgeladen und nicht gespeichert, und wenn du die Seite schließt, ist alles weg.</p>
+  <p>Auf dem Bild zum Teilen stehen nur Zahlen und dein TikTok-Typ. Deine Suchen und die Namen aus deinen Chats siehst nur du in der Story.</p>
+  <p>Die Zeit ist geschätzt, weil TikTok nicht speichert, wie lange du ein Video ansiehst. Diese Seite gehört nicht zu TikTok.</p>
+</section>
+
+<!--@after-->
+<dialog class="st" id="story" aria-label="Dein TikTok Wrapped">
+  <div class="st-deck" id="stDeck" tabindex="-1" autofocus>
+    <button class="st-tap st-prev" type="button" id="stPrev" aria-label="Vorherige Karte"></button>
+    <button class="st-tap" type="button" id="stNext" aria-label="Nächste Karte"></button>
+    <div class="st-cards" id="stCards" aria-live="polite"></div>
+    <div class="st-hud" id="stHud">
+      <div class="st-progress" id="stProgress" aria-hidden="true"></div>
+      <div class="st-row">
+        <span id="stTitle"></span>
+        <button class="st-icon" type="button" id="stPause" aria-label="Anhalten"></button>
+        <button class="st-icon" type="button" id="stClose" aria-label="Schließen"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3 17 17M17 3 3 17" stroke="currentColor" stroke-width="3.4"/></svg></button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!--@script-->
+<script>
+(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const story = $('story');
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
+  const CARD_TIME = 7000;
+
+  /* Words and numbers */
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const num = (n, digits = 0) => n.toLocaleString('de-DE', { maximumFractionDigits: digits });
+  const some = (n, one, many) => `${num(n)} ${n === 1 ? one : many}`;
+  const date = (opts) => { const f = new Intl.DateTimeFormat('de-DE', opts); return (d) => f.format(typeof d === 'string' ? fromKey(d) : d); };
+  const fromKey = (key) => new Date(+key.slice(0, 4), key.slice(5, 7) - 1, +(key.slice(8) || 1));
+  const dayMonth = date({ day: 'numeric', month: 'long' });
+  const dayMonthYear = date({ day: 'numeric', month: 'long', year: 'numeric' });
+  const weekday = date({ weekday: 'long', day: 'numeric', month: 'long' });
+  const clock = date({ hour: '2-digit', minute: '2-digit' });
+  const monthName = date({ month: 'long' });
+
+  // Widths in em of Anybody 800 at "wdth" 50 and 150, measured in Safari and Edge. In between they grow evenly.
+  const WIDTH = {
+    0: [0.337, 0.943], 1: [0.296, 0.91], 2: [0.337, 0.973], 3: [0.331, 0.978], 4: [0.363, 0.931], 5: [0.332, 0.96], 6: [0.331, 0.974], 7: [0.292, 0.879], 8: [0.332, 0.956], 9: [0.331, 0.976],
+    '.': [0.177, 0.346], ',': [0.191, 0.467], ':': [0.177, 0.346], '%': [0.433, 1.135], ' ': [0.095, 0.425], Uhr: [1.012, 3.201], Alles: [1.368, 4.178], LIVE: [0.981, 3.394],
+    Januar: [2.043, 6.274], Februar: [2.268, 7.135], März: [1.464, 4.38], April: [1.361, 4.138], Mai: [1.071, 2.884], Juni: [1.185, 3.59], Juli: [1.018, 3.006], August: [1.946, 6.125],
+    September: [3.134, 9.761], Oktober: [2.296, 7.157], November: [2.982, 8.951], Dezember: [2.771, 8.768],
+    Nachteule: [2.908, 8.731], Speedscroller: [4.074, 12.409], Sammler: [2.546, 7.723], Quasselstrippe: [4.345, 13.316], Dauergast: [2.981, 9.201]
+  };
+
+  function widths(text) {
+    let a = 0;
+    let b = 0;
+    for (const part of text.match(/[A-Za-zÀ-ÿ]{2,}|[^]/gu) || []) {
+      const w = WIDTH[part] || [...part].reduce((s, c) => {
+        const x = /[mwMW@]/.test(c) ? [0.56, 1.6] : /[ijlI]/.test(c) ? [0.19, 0.48] : [0.36, 1.08];
+        return [s[0] + x[0], s[1] + x[1]];
+      }, [0, 0]);
+      a += w[0];
+      b += w[1];
+    }
+    return [a, b];
+  }
+
+  // Picks the font width at which the text is `em` wide, so short and long words both fill the card.
+  function fit(text, em = 2.6) {
+    const [a, b] = widths(text);
+    const wd = Math.max(50, Math.min(150, 50 + (100 * (em - a)) / (b - a)));
+    return `--em:${(a + ((b - a) * (wd - 50)) / 100).toFixed(3)};--wd:${wd.toFixed(1)}`;
+  }
+
+  const label = (text) => `<p class="st-label">${esc(text)}</p>`;
+  const text = (t) => `<p class="st-text">${esc(t)}</p>`;
+  const unit = (t) => `<span class="st-unit">${esc(t)}</span>`;
+  const word = (t, em) => `<strong class="st-big" style="${fit(t, em)}">${esc(t)}</strong>`;
+  const deco = (t, em, color, i) => `<span class="st-big" aria-hidden="true" style="${fit(t, em)};--i:${i};color:var(${color})">${esc(t)}</span>`;
+  const count = (n, { em, suffix = '' } = {}) => {
+    const t = num(n) + suffix;
+    return `<strong class="st-big" aria-hidden="true" data-count="${n}" data-suffix="${suffix}" style="${fit(t, em)}">${t}</strong><span class="sr-only">${t}</span>`;
+  };
+  const art = (inner, cls = '') => `<div class="st-art ${cls}" aria-hidden="true">${inner}</div>`;
+  const svg = (w, h, inner, align = 'xMinYMax') => `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="${align} meet">${inner}</svg>`;
+  const rect = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+  const FG = 'var(--fg)';
+  const TWO = 'var(--two)';
+  const THREE = 'var(--three)';
+
+  // n squares in rows; the last one is only filled as far as n says.
+  function squares(n, cols) {
+    let out = '';
+    for (let i = 0; i < Math.ceil(n); i++) {
+      const x = i % cols;
+      const y = Math.floor(i / cols);
+      const part = Math.min(1, n - i);
+      if (part < 1) out += rect(x, y, 0.88, 0.88, THREE);
+      out += rect(x, y, (0.88 * part).toFixed(3), 0.88, TWO);
+    }
+    return svg(cols, Math.ceil(n / cols), out);
+  }
+
+  function calendar(byDay) {
+    const months = new Map();
+    for (const d of byDay) {
+      const key = d.day.slice(0, 7);
+      if (!months.has(key)) months.set(key, []);
+      months.get(key).push(d);
+    }
+    const shown = [...months].slice(-24);
+    const cols = shown.length > 12 ? 4 : 3;
+    const busy = byDay.map((d) => d.n).sort((a, b) => a - b)[Math.floor(byDay.length * 0.9)] || 1;
+    const steps = ['#a66bea', '#c19cf3', '#dfcffa', '#ffffff'];
+    let out = '';
+    shown.forEach(([key, days], i) => {
+      const x = (i % cols) * 8;
+      const y = Math.floor(i / cols) * 8.2;
+      const first = (fromKey(key).getDay() + 6) % 7;
+      out += `<text x="${x}" y="${y + 1.1}" font-size="1.35" font-weight="700" fill="${FG}">${monthName(key).slice(0, 3)}</text>`;
+      for (const d of days) {
+        const cell = first + +d.day.slice(8) - 1;
+        const cx = x + (cell % 7);
+        const cy = y + 1.7 + Math.floor(cell / 7);
+        out += d.n
+          ? rect(cx, cy, 0.86, 0.86, steps[Math.min(3, Math.floor((d.n / busy) * 4))])
+          : `<rect x="${cx + 0.08}" y="${cy + 0.08}" width=".7" height=".7" fill="none" stroke="${FG}" stroke-width=".14"/>`;
+      }
+    });
+    return svg(cols * 8 - 1.1, Math.ceil(shown.length / cols) * 8.2, out);
+  }
+
+  function dial(byHour, peak) {
+    const max = byHour[peak];
+    let out = '';
+    byHour.forEach((n, h) => {
+      const a = (h / 24) * 2 * Math.PI - Math.PI / 2;
+      const r = 38 + (58 * n) / max;
+      out += `<line x1="${(36 * Math.cos(a)).toFixed(2)}" y1="${(36 * Math.sin(a)).toFixed(2)}" x2="${(r * Math.cos(a)).toFixed(2)}" y2="${(r * Math.sin(a)).toFixed(2)}" stroke="${h === peak ? FG : h < 6 || h > 21 ? THREE : TWO}" stroke-width="8"/>`;
+    });
+    for (const h of [0, 6, 12, 18]) {
+      const a = (h / 24) * 2 * Math.PI - Math.PI / 2;
+      out += `<text x="${(25 * Math.cos(a)).toFixed(1)}" y="${(25 * Math.sin(a) + 4.2).toFixed(1)}" text-anchor="middle" font-size="12" font-weight="700" fill="${FG}">${h}</text>`;
+    }
+    return `<svg viewBox="-97 -97 194 194">${out}</svg>`;
+  }
+
+  const TYPES = {
+    nachteule: ['Nachteule', (s) => `${num(s.nightShare * 100)} % deiner Videos liefen zwischen 23 und 5 Uhr.`,
+      `<path d="M62 6.2A46 46 0 1 0 92 64 40 40 0 0 1 62 6.2Z" fill="${TWO}"/>` + rect(78, 14, 7, 7, FG) + rect(92, 34, 5, 5, FG)],
+    speedscroller: ['Speedscroller', (s) => `${num(s.skipShare * 100)} % deiner Videos waren nach 2\u00a0Sekunden wieder weg.`,
+      [[0, FG], [22, TWO], [44, THREE]].map(([y, c]) => `<path d="M5 ${38 + y} 50 ${4 + y} 95 ${38 + y}V${56 + y}L50 ${22 + y} 5 ${56 + y}Z" fill="${c}"/>`).join('')],
+    sammler: ['Sammler', (s) => `Von 100 Videos hast du ${num(((s.likes + s.favorites) / s.videos) * 100)} gelikt oder gespeichert.`,
+      [[4, 66, 60, FG], [34, 40, 54, TWO], [12, 18, 40, THREE], [40, 2, 24, FG]].map(([x, y, w, c]) => rect(x, y, w, w > 50 ? 100 - y : 24, c)).join('')],
+    quasselstrippe: ['Quasselstrippe', (s) => `${num(s.comments + s.live.comments + s.messages)} Kommentare und Nachrichten gab es von dir und in deinen Chats.`,
+      `<path d="M4 8H74V56H34L18 74V56H4Z" fill="${TWO}"/><path d="M38 40H98V82H90V97L74 82H38Z" fill="${FG}"/>`],
+    dauergast: ['Dauergast', (s) => `${num(s.perDay)} Videos an einem Tag mit TikTok.`,
+      rect(14, 22, 72, 44, TWO) + rect(2, 44, 18, 44, FG) + rect(80, 44, 18, 44, FG) + rect(20, 60, 60, 22, THREE) + rect(8, 88, 8, 10, FG) + rect(84, 88, 8, 10, FG)]
+  };
+
+  /* The cards. Each returns its inner HTML or nothing when the export has no data for it. */
+
+  function cards(s, isDemo) {
+    const all = s.year === 'all';
+    const when = all ? dayMonthYear : dayMonth;
+    const list = [];
+    const add = (color, html) => { if (html) list.push({ color, html }); };
+    const name = all ? 'Alles' : String(s.year);
+
+    add('violet', label(all ? 'Dein TikTok' : 'Dein TikTok-Jahr')
+      + `<p class="sr-only">${name}</p>` + text(`Vom ${when(new Date(s.from))} bis ${when(new Date(s.to))}.`)
+      + '<p class="st-note">Tippen zum Weiterblättern, halten zum Anhalten.</p>'
+      + art(deco(name, 1.62, '--fg', 0) + deco(name, 2.6, '--two', 1) + deco(name, 3.8, '--three', 2), 'st-stack'));
+
+    if (s.videos) {
+      const unitSize = [10, 100, 1000, 10000, 100000].find((u) => s.videos / u <= 100) || 1000000;
+      add('lavender', label('So viele Videos hast du gesehen') + count(s.videos)
+        + text(`An einem Tag mit TikTok waren es im Schnitt ${num(s.perDay)}. Ein Quadrat sind ${num(unitSize)} Videos.`)
+        + art(squares(Math.max(1, Math.round(s.videos / unitSize)), 10)));
+
+      const long = s.hours >= 24;
+      const minutes = Math.round(s.hours * 60);
+      add('deep', label('Geschätzte Zeit auf TikTok') + count(minutes)
+        + unit(minutes === 1 ? 'Minute' : 'Minuten')
+        + text(long ? `Das sind ${num(s.hours / 24, 1)} ganze Tage, Tag und Nacht.` : `Das sind ${num((s.hours * 60) / s.activeDays)} Minuten an einem Tag mit TikTok.`)
+        + (long && s.hours / 24 <= 100 ? art(squares(s.hours / 24, s.hours / 24 > 49 ? 10 : s.hours / 24 > 16 ? 7 : 4)) : ''));
+
+      const p = Math.round(s.skipShare * 100);
+      add('white', p && count(p, { suffix: ' %' }) + text('der Videos hast du nach höchstens 2\u00a0Sekunden weggewischt.')
+        + art(`<i style="flex:${p}"></i><i style="flex:${100 - p}"></i>`, 'st-bleed st-split'));
+
+      const months = s.months.slice(-24);
+      add('violet', s.months.length > 1 && label('Dein stärkster Monat') + word(monthName(s.topMonth.key))
+        + text(`${some(s.topMonth.n, 'Video', 'Videos')} in einem Monat${all ? `, und zwar ${s.topMonth.key.slice(0, 4)}` : ''}.`)
+        + art(months.map((m, i) => `<div class="st-bar${m.key === s.topMonth.key ? ' is-top' : ''}" style="--i:${i}"><i style="--h:${(m.n / s.topMonth.n).toFixed(3)}"></i><b>${monthName(m.key)[0]}</b></div>`).join(''), 'st-bleed st-bars'));
+
+      add('lavender', s.activeDays > 1 && label('Dein Rekordtag') + count(s.record.n)
+        + text(`Videos an einem Tag: ${weekday(s.record.day)}${all ? ` ${s.record.day.slice(0, 4)}` : ''}. Sonst sind es ${num(s.perDay)}.`)
+        + art(`<div class="st-bar" style="flex:2.4"><i style="--h:1"></i><b>${dayMonth(s.record.day)}</b></div><div class="st-bar is-top" style="--i:4"><i style="--h:${(s.perDay / s.record.n).toFixed(3)}"></i><b>sonst</b></div>`, 'st-bleed st-bars'));
+
+      const next = (s.peakHour + 1) % 24;
+      add('deep', label('Deine Uhrzeit') + word(`${s.peakHour} Uhr`, 3)
+        + text(`Zwischen ${s.peakHour} und ${next} Uhr hast du die meisten Videos gesehen.${s.nights ? ` In ${some(s.nights, 'Nacht', 'Nächten')} lief TikTok noch nach 1\u00a0Uhr.` : ''}`)
+        + art(dial(s.byHour, s.peakHour)));
+
+      if (s.session.minutes) {
+        const start = new Date(s.session.start);
+        const end = new Date(s.session.start + s.session.minutes * 60000);
+        const from = ((start.getHours() + start.getMinutes() / 60) / 24) * 100;
+        const size = (s.session.minutes / 1440) * 100;
+        add('white', label('Deine längste Sitzung')
+          + count(s.session.minutes) + unit(s.session.minutes === 1 ? 'Minute' : 'Minuten')
+          + text(`${some(s.session.videos, 'Video', 'Videos')} am Stück, am ${when(start)} von ${clock(start)} bis ${clock(end)} Uhr.`)
+          + art(`<div class="st-day"><i style="left:${from.toFixed(2)}%;width:${Math.min(size, 100 - from).toFixed(2)}%"></i>${from + size > 100 ? `<i style="left:0;width:${(from + size - 100).toFixed(2)}%"></i>` : ''}${[6, 12, 18].map((x) => `<span style="left:${(x / 24) * 100}%">${x} Uhr</span>`).join('')}</div>`, 'st-bleed'));
+      }
+
+      add('violet', s.streak.days > 1 && label('Tage in Folge mit TikTok') + count(s.streak.days)
+        + text(`Vom ${when(s.streak.from)} bis ${when(s.streak.to)}. ${all ? 'Insgesamt' : 'Im ganzen Jahr'} ${s.zeroDays ? (s.zeroDays === 1 ? 'war nur 1 Tag' : `waren ${num(s.zeroDays)} Tage`) : 'war kein einziger Tag'} ohne TikTok.`)
+        + art(calendar(s.byDay)));
+    }
+
+    if (s.rewatch) {
+      const copies = Math.min(s.rewatch.n, 30);
+      const step = 46 / copies;
+      add('deep', label('Ein Video lief bei dir immer wieder') + count(s.rewatch.n) + unit('mal')
+        + (!isDemo && /^https:\/\/www\.tiktokv?\.com\//.test(s.rewatch.link) ? `<a class="st-btn st-copy-link" href="${esc(s.rewatch.link)}" target="_blank" rel="noopener noreferrer">Video auf TikTok öffnen</a>` : '')
+        + art(svg(94, 100, Array.from({ length: copies }, (_, i) => rect((i * step).toFixed(2), (i * step * 0.6).toFixed(2), 48, 72, i === copies - 1 ? FG : i % 2 ? TWO : THREE)).join(''))));
+    }
+
+    add('white', s.searches.top.length && label('Danach hast du gesucht')
+      + text(`${some(s.searches.total, 'Suche', 'Suchen')} waren es insgesamt.`)
+      + `<div class="st-art st-bleed st-rank">${s.searches.top.map((t, i) => `<div style="--i:${i}"><span>${esc(t.term)}</span><b>${num(t.n)}</b></div>`).join('')}</div>`);
+
+    const tally = [[s.likes, 'Like', 'Likes'], [s.favorites, 'Favorit', 'Favoriten'], [s.comments, 'Kommentar', 'Kommentare']].filter((t) => t[0]);
+    add('lavender', tally.length && label('Das hast du dagelassen')
+      + `<div class="st-tally">${tally.map(([n, one, many]) => `<div>${count(n, { em: 2.2 })}</div><p class="st-label">${n === 1 ? one : many}</p>`).join('')}</div>`
+      + (s.emoji && s.emoji.n > 1 ? `<div class="st-art st-emoji"><span>${esc(s.emoji.char)}</span><p class="st-text">Dein Emoji in den Kommentaren</p></div>` : ''));
+
+    if (s.chat) {
+      const rows = [[0, 62, TWO], [40, 60, FG], [0, 40, TWO], [28, 72, FG], [0, 78, TWO]];
+      add('violet', label('Am meisten geschrieben mit') + word(s.chat.name, 5).replace('st-big', 'st-big st-name')
+        + text(`${some(s.chat.n, 'Nachricht', 'Nachrichten')}${s.chat.shared ? `, davon ${some(s.chat.shared, 'geteiltes TikTok', 'geteilte TikToks')}` : ''}.`)
+        + art(svg(100, 94, rows.map(([x, w, c], i) => rect(x, i * 19, w, 15, c)).join(''))));
+    }
+
+    if (s.live.streams) {
+      const left = [s.live.comments && some(s.live.comments, 'Kommentar', 'Kommentare'), s.live.gifts && some(s.live.gifts, 'Geschenk', 'Geschenke')].filter(Boolean);
+      add('deep', label('LIVE warst du auch dabei') + count(s.live.streams)
+        + text(`${s.live.streams === 1 ? 'LIVE hast' : 'LIVEs hast'} du angeschaut.${left.length ? ` Dagelassen hast du ${left.join(' und ')}.` : ''}`)
+        + art(deco('LIVE', 1.7, '--two', 0) + deco('LIVE', 2.8, '--three', 1) + deco('LIVE', 4.2, '--fg', 2), 'st-stack'));
+    }
+
+    if (s.type) {
+      const [title, why, shape] = TYPES[s.type.id];
+      add('lavender', label('Dein TikTok-Typ') + word(title, 4.4) + text(why(s)) + art(svg(100, 100, shape, 'xMidYMax')));
+    }
+
+    add('deep', `<img class="st-shot" id="stShot" alt="${esc(shotAlt(s))}"><div class="st-actions" id="stActions"></div>`);
+    return list;
+  }
+
+  /* The picture for sharing: numbers only, no searches, no names, no links */
+
+  function tiles(s) {
+    return [
+      s.videos && [num(s.videos), 'Videos'],
+      s.hours && [num(s.hours * 60), 'Minuten, geschätzt'],
+      s.record && [num(s.record.n), `Videos am ${dayMonth(s.record.day)}`],
+      s.streak && [num(s.streak.days), s.streak.days === 1 ? 'Tag in Folge' : 'Tage in Folge'],
+      s.likes && [num(s.likes), 'Likes'],
+      s.comments && [num(s.comments), 'Kommentare'],
+      s.searches.total && [num(s.searches.total), 'Suchen']
+    ].filter(Boolean).slice(0, 4);
+  }
+
+  const shotAlt = (s) => `Zusammenfassung: ${tiles(s).map((t) => t.join(' ')).join(', ')}.${s.type ? ` TikTok-Typ: ${TYPES[s.type.id][0]}.` : ''}`;
+
+  async function picture(s, isDemo) {
+    await Promise.all([document.fonts.load('800 100px "Anybody"'), document.fonts.load('600 36px "Atkinson Hyperlegible Next"')]);
+    const W = 1080;
+    const PAD = 72;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = 1920;
+    const g = c.getContext('2d');
+    const area = (y, h, color) => { g.fillStyle = color; g.fillRect(0, y, W, h); };
+    const small = (t, x, y, color, size = 38, max = W - 2 * PAD) => { g.font = `600 ${size}px "Atkinson Hyperlegible Next", sans-serif`; g.fillStyle = color; g.fillText(t, x, y, max); };
+    const big = (t, x, y, color, max, limit) => {
+      const [a, b] = widths(t);
+      g.font = `800 ${Math.min(limit, max / ((a + b) / 2))}px "Anybody", sans-serif`;
+      g.fillStyle = color;
+      g.fillText(t, x, y, max);
+    };
+
+    area(0, 560, '#8a3fe0');
+    small(isDemo ? 'Mein TikTok (Beispiel)' : 'Mein TikTok', PAD, 128, '#ffffff', 56);
+    big(s.year === 'all' ? 'Alles' : String(s.year), PAD - 8, 470, '#ffffff', W - 2 * PAD, 400);
+
+    area(560, 560, '#cdb4f5');
+    tiles(s).forEach(([n, what], i) => {
+      const x = PAD + (i % 2) * 490;
+      const y = 740 + Math.floor(i / 2) * 250;
+      big(n, x, y, '#2b0f52', 440, 150);
+      small(what, x, y + 58, '#2b0f52', 38, 440);
+    });
+
+    area(1120, 400, '#ffffff');
+    const months = s.months.slice(-12);
+    if (months.length) {
+      const step = (W - 2 * PAD + 12) / months.length;
+      months.forEach((m, i) => {
+        const h = Math.max(4, (270 * m.n) / s.topMonth.n);
+        g.fillStyle = m.key === s.topMonth.key ? '#2b0f52' : '#8a3fe0';
+        g.fillRect(PAD + i * step, 1450 - h, step - 12, h);
+        g.textAlign = 'center';
+        small(monthName(m.key)[0], PAD + i * step + (step - 12) / 2, 1494, '#2b0f52', 32);
+        g.textAlign = 'left';
+      });
+    }
+
+    area(1520, 400, '#2b0f52');
+    if (s.type) {
+      small('Mein TikTok-Typ', PAD, 1610, '#cdb4f5', 42);
+      big(TYPES[s.type.id][0], PAD - 4, 1744, '#ffffff', W - 2 * PAD, 170);
+    }
+    small('Mach deins: spanani.de/tiktok-wrapped', PAD, 1848, '#cdb4f5', 42);
+    return new Promise((done) => c.toBlob(done, 'image/png'));
+  }
+
+  /* Playing it */
+
+  let data = null;
+  let list = [];
+  let at = 0;
+  let elapsed = 0;
+  let paused = false;
+  let held = false;
+  let shotUrl = '';
+  let build = 0;
+
+  const ICON = {
+    pause: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 2h4v16H4zM12 2h4v16h-4z" fill="currentColor"/></svg>',
+    play: '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 1 18 10 4 19z" fill="currentColor"/></svg>'
+  };
+  const WIPES = ['inset(100% 0 0 0)', 'inset(0 0 0 100%)', 'inset(0 0 100% 0)'];
+
+  function setPaused(on) {
+    paused = on;
+    $('stPause').innerHTML = on ? ICON.play : ICON.pause;
+    $('stPause').setAttribute('aria-label', on ? 'Abspielen' : 'Anhalten');
+  }
+
+  function progress() {
+    [...$('stProgress').children].forEach((seg, i) => {
+      seg.style.setProperty('--p', i < at ? 1 : i > at ? 0 : calm.matches || at === list.length - 1 ? 1 : Math.min(1, elapsed / CARD_TIME));
+    });
+  }
+
+  function countUp(card) {
+    if (calm.matches) return;
+    const nodes = [...card.querySelectorAll('[data-count]')];
+    const begin = performance.now();
+    (function step(now) {
+      const t = Math.min(1, Math.max(0, now - begin) / 900);
+      for (const n of nodes) n.textContent = num(Math.round(n.dataset.count * (1 - Math.pow(1 - t, 3)))) + n.dataset.suffix;
+      if (t < 1 && !card.hidden) requestAnimationFrame(step);
+    })(begin);
+  }
+
+  function go(to, back = false) {
+    if (to < 0 || to >= list.length) return;
+    const all = [...$('stCards').children];
+    const before = all[at];
+    at = to;
+    elapsed = 0;
+    const card = all[at];
+    all.forEach((c) => {
+      c.classList.toggle('is-on', c === card);
+      c.hidden = c !== card && c !== before;
+      c.inert = c !== card;
+      c.style.zIndex = c === card ? 1 : 0;
+    });
+    card.style.setProperty('--from', back ? 'inset(0 100% 0 0)' : WIPES[at % WIPES.length]);
+    // The card before stays underneath until the new one covers it.
+    if (before !== card) setTimeout(() => { if (all[at] !== before) before.hidden = true; }, calm.matches ? 0 : 480);
+    // The button that had the focus may just have disappeared, and the arrow keys with it.
+    if (!story.contains(document.activeElement) || $('stCards').contains(document.activeElement)) $('stDeck').focus({ preventScroll: true });
+    $('stHud').className = `st-hud st-${list[at].color}`;
+    countUp(card);
+    progress();
+  }
+
+  function play() {
+    let last = performance.now();
+    (function frame(now) {
+      if (!story.open) return;
+      if (!paused && !held && !document.hidden && !calm.matches && at < list.length - 1) {
+        elapsed += Math.min(100, Math.max(0, now - last));
+        if (elapsed >= CARD_TIME) go(at + 1);
+        progress();
+      }
+      last = now;
+      requestAnimationFrame(frame);
+    })(last);
+  }
+
+  async function show(year) {
+    const mine = ++build;
+    const s = window.TikTokWrapped.stats(data, year);
+    const isDemo = data.demo === true;
+    list = cards(s, isDemo);
+    $('stCards').innerHTML = list.map((c) => `<section class="st-card st-${c.color}" hidden><div class="st-in">${c.html}</div></section>`).join('');
+    $('stProgress').innerHTML = '<i></i>'.repeat(list.length);
+    $('stTitle').textContent = (year === 'all' ? 'Alles' : year) + (isDemo ? ', Beispiel' : '');
+    actions(year);
+    setPaused(false);
+    at = 0;
+    if (!story.open) {
+      story.showModal();
+      play();
+    }
+    go(0);
+
+    const blob = await picture(s, isDemo);
+    if (mine !== build || !blob) return;
+    if (shotUrl) URL.revokeObjectURL(shotUrl);
+    shotUrl = URL.createObjectURL(blob);
+    $('stShot').src = shotUrl;
+    const file = new File([blob], `tiktok-wrapped-${year === 'all' ? 'alles' : year}.png`, { type: 'image/png' });
+    const save = $('stActions').querySelector('[data-save]');
+    save.href = shotUrl;
+    save.download = file.name;
+    const share = $('stActions').querySelector('[data-share]');
+    share.hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
+    // Closing the share sheet rejects too, that needs no message.
+    share.onclick = () => navigator.share({ files: [file] }).catch(() => {});
+  }
+
+  function actions(year) {
+    const ys = window.TikTokWrapped.years(data).map((y) => y.year);
+    const again = '<button class="st-btn" type="button" data-again>Nochmal</button>';
+    const pick = ys.length > 1 ? [...ys, 'all'].map((y) => `<button class="st-btn" type="button" data-year="${y}" aria-pressed="${y === year}">${y === 'all' ? 'Alles' : y}</button>`).join('') : '';
+    $('stActions').innerHTML = `<button class="st-btn st-btn--main" type="button" data-share hidden>Bild teilen</button><a class="st-btn" data-save>Bild speichern</a><div class="st-years">${again}${pick}</div>`;
+  }
+
+  $('stCards').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    if ('again' in b.dataset) { setPaused(false); go(0); }
+    if (b.dataset.year) show(b.dataset.year === 'all' ? 'all' : +b.dataset.year);
+  });
+
+  // Tap, hold and swipe on the two areas. A click that ends a hold or a swipe does not count as a tap.
+  let downX = 0;
+  let timer = 0;
+  let ignore = false;
+  for (const [zone, dir] of [[$('stPrev'), -1], [$('stNext'), 1]]) {
+    zone.addEventListener('pointerdown', (e) => {
+      ignore = false;
+      downX = e.clientX;
+      clearTimeout(timer);
+      timer = setTimeout(() => { held = true; ignore = true; }, 250);
+    });
+    const up = (e) => {
+      clearTimeout(timer);
+      held = false;
+      const dx = e.clientX - downX;
+      if (e.type === 'pointerup' && Math.abs(dx) >= 40) {
+        ignore = true;
+        go(at + (dx < 0 ? 1 : -1), dx > 0);
+      }
+    };
+    zone.addEventListener('pointerup', up);
+    zone.addEventListener('pointercancel', up);
+    zone.addEventListener('mousedown', (e) => e.preventDefault()); // a tap must not take the focus
+    zone.addEventListener('contextmenu', (e) => e.preventDefault());
+    zone.addEventListener('click', () => {
+      if (ignore) { ignore = false; return; }
+      go(at + dir, dir < 0);
+    });
+  }
+  window.addEventListener('pointerup', () => { clearTimeout(timer); held = false; });
+
+  story.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight') go(at + 1);
+    else if (e.key === 'ArrowLeft') go(at - 1, true);
+    else if (e.key === ' ' && !e.target.closest('button, a')) setPaused(!paused);
+    else return;
+    e.preventDefault();
+  });
+  $('stPause').addEventListener('click', () => setPaused(!paused));
+  $('stClose').addEventListener('click', () => story.close());
+
+  /* Getting a file */
+
+  const PROBLEM = {
+    txt: 'Das ist der Export als TXT. Fordere ihn bei TikTok noch einmal im Format JSON an.',
+    nojson: 'In dieser ZIP liegt keine JSON-Datei. Es muss die ZIP von TikTok sein.',
+    badzip: 'Diese ZIP lässt sich nicht öffnen. Lade sie bei TikTok noch einmal herunter.',
+    badjson: 'Diese Datei ist kein TikTok-Export. Wähl die ZIP oder die JSON-Datei von TikTok.',
+    notiktok: 'Diese Datei ist kein TikTok-Export. Wähl die ZIP oder die JSON-Datei von TikTok.',
+    old: 'Dein Browser kann die ZIP nicht entpacken. Entpacke sie selbst und wähl die JSON-Datei aus.',
+    empty: 'In diesem Export steht keine Aktivität.'
+  };
+
+  const say = (t) => { $('wrStatus').textContent = t; };
+  const favourite = () => window.TikTokWrapped.years(data).reduce((a, b) => (b.n > a.n ? b : a)).year;
+
+  async function load(getData) {
+    say('Wird gelesen …');
+    await new Promise((r) => setTimeout(r, 50)); // lets the browser paint that line first
+    try {
+      const fresh = await getData();
+      if (!window.TikTokWrapped.years(fresh).length) throw Object.assign(new Error('empty'), { code: 'empty' });
+      data = fresh;
+      $('wrAgain').hidden = false;
+      say('');
+      await show(favourite());
+    } catch (e) {
+      if (!e.code) console.error(e);
+      say(PROBLEM[e.code] || 'Das hat nicht geklappt. Versuch es noch einmal.');
+    }
+  }
+
+  $('wrFile').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (file) load(() => window.TikTokWrapped.readExport(file)).then(() => { e.target.value = ''; });
+  });
+  $('wrDemo').addEventListener('click', () => load(async () => window.TikTokWrapped.demo()));
+  $('wrAgain').addEventListener('click', () => show(favourite()));
+
+  const drop = (on) => document.body.classList.toggle('is-drop', on);
+  document.addEventListener('dragover', (e) => { if (e.dataTransfer.types.includes('Files')) { e.preventDefault(); drop(true); } });
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) drop(false); });
+  document.addEventListener('drop', (e) => {
+    const file = e.dataTransfer.files[0];
+    drop(false);
+    if (!file) return;
+    e.preventDefault();
+    load(() => window.TikTokWrapped.readExport(file));
+  });
+})();
+</script>
